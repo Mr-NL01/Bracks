@@ -10,12 +10,15 @@ export interface RouteKnobs {
   straightness: number
   /** Longest allowed straight run, in cells. */
   maxStraight: number
+  /** Most rows and columns together that may stay empty (clue 0). */
+  maxEmptyLines: number
 }
 
 export const DEFAULT_ROUTE_KNOBS: RouteKnobs = {
   coverage: [0.4, 0.55],
   straightness: 0.35,
   maxStraight: 7,
+  maxEmptyLines: 2,
 }
 
 export interface Route {
@@ -57,6 +60,11 @@ function randomBorderPort(rng: Rng, w: number, h: number): Port {
 /** Distance to the nearest border cell. */
 function borderDistance(w: number, h: number, r: number, c: number): number {
   return Math.min(r, c, h - 1 - r, w - 1 - c)
+}
+
+/** Rows plus columns that no cell of the route touches. */
+function emptyLines(w: number, h: number, cells: { r: number; c: number }[]): number {
+  return h - new Set(cells.map((x) => x.r)).size + (w - new Set(cells.map((x) => x.c)).size)
 }
 
 /** Weighted random order of the three directions out of a cell. */
@@ -126,7 +134,7 @@ function walkOnce(rng: Rng, w: number, h: number, knobs: RouteKnobs, budget: num
       const exits = outwardSides(w, h, top.r, top.c).filter(
         (s) => s !== top.inSide && !(top.r === entry.r && top.c === entry.c),
       )
-      if (exits.length > 0 && dist >= minPortDistance) {
+      if (exits.length > 0 && dist >= minPortDistance && emptyLines(w, h, frames) <= knobs.maxEmptyLines) {
         const exitSide = pick(rng, exits)
         const moves = frames.slice(1).map((f) => f.move!).join('')
         let turns = 0

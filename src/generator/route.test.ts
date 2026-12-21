@@ -37,6 +37,20 @@ describe('makeRoute', () => {
     })
   }
 
+  it('leaves at most 2 rows and columns together empty', () => {
+    for (const [w, h] of [
+      [8, 8],
+      [12, 16],
+    ] as const) {
+      for (let seed = 1; seed <= 100; seed++) {
+        const route = makeRoute(createRng(seed), w, h, DEFAULT_ROUTE_KNOBS)
+        expect(route, `${w}×${h} seed ${seed}`).not.toBeNull()
+        const { rows, cols } = levelFromPath({ id: 't', w, h, ...route! })
+        expect([...rows, ...cols].filter((n) => n === 0).length).toBeLessThanOrEqual(2)
+      }
+    }
+  })
+
   it('is repeatable: same seed, same route', () => {
     const a = makeRoute(createRng(9), 10, 10, DEFAULT_ROUTE_KNOBS)
     const b = makeRoute(createRng(9), 10, 10, DEFAULT_ROUTE_KNOBS)
