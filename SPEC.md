@@ -2,7 +2,9 @@
 
 > **Bracks** (tracks + Bram) is a relaxing logic puzzle about laying a railway. The player uses number clues to work out where the track runs.
 >
-> Status: **v0.3 (agreed)** · 2026-12-21 · Repo: `github.com/Mr-NL01/Bracks` · Build plan: [PLAN.md](PLAN.md)
+> Status: **v0.3 (agreed)** + dark mode addition · 2026-12-21 · Repo: `github.com/Mr-NL01/Bracks` · Build plan: [PLAN.md](PLAN.md)
+
+**Addition after v0.3**: **dark mode is a requirement**, and by default it **follows the phone's system setting** (§9.1).
 
 **Changes in v0.3**: controls redesigned (§4.2: tap = X, double tap = track, slide from empty/X = chain of X, slide from track = lay track) · level select confirmed as a grid of **4 pages × 25 levels** · timer always shown at the top · 12×16 confirmed as max · no auto-X assist · open questions resolved.
 
@@ -343,7 +345,7 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
 | **Game** | Top bar: back · Level N · **timer** · settings. Second row: hearts · progress bar. Board with clues. Under the board: Undo. Bottom: Smart Hint 💡 and Reveal 🔍 with ticket costs. |
 | **Level stats** | §9.4: short stats card + **Next level**. |
 | **Your stats** | Overall: levels solved, total stars, 3-star rate, total play time, average time per size, hints used. |
-| **Settings** | Reduced motion, dark mode (auto/light/dark), haptics (Android only), replay tutorial, reset progress (with confirm). |
+| **Settings** | Reduced motion, dark mode (**auto** = follow system, default / light / dark), haptics (Android only), replay tutorial, reset progress (with confirm). |
 
 ---
 
@@ -355,7 +357,12 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
 - **No mascot, no characters, no trains as figures.** The track itself is the hero.
 - **Palette**: light warm grey board, cream cells, wood brown `#C98A4B` sleepers, navy rails `#1F2A44`, success green `#3BB273`, mistake red `#E5484D`, accent signal yellow `#FFC531`. Each pack tints the backdrop and accents.
 - **Typography**: rounded, friendly sans (e.g. *Nunito* or *Baloo 2*), self-hosted. Tabular figures for clues, timer and score.
-- **Dark mode**: "night railway" palette (deep blue board, warm lamp glow on sleepers).
+- **Dark mode** (required): "night railway" palette (deep blue board, warm lamp glow on sleepers).
+  - **Default = Auto**: the theme follows the phone/OS system setting (`prefers-color-scheme`). If the phone switches between light and dark (e.g. automatically at sunset), the app follows **live**, without a reload.
+  - Settings can override this with **Light** or **Dark**; **Auto** is always the first and default option.
+  - All colours are defined as theme tokens (CSS variables) from the first screen on, so every screen and the board work in both themes. No hard-coded colours in components.
+  - The browser chrome follows too: `<meta name="color-scheme" content="light dark">` and a `theme-color` per scheme, so the status bar matches when installed on the home screen.
+  - The theme is applied before the first paint (no white flash when opening the app in dark mode).
 - All graphics are **SVG**, so they stay sharp at every size and are small to download.
 
 ### 9.2 Micro-animations (in game)
@@ -471,7 +478,7 @@ The **engine and solver have no UI dependencies**, so the game, the generator an
   levels: { [id]: { solved: boolean, stars: 0-3, bestTimeMs: number, bestScore: number } },
   tickets: number,
   current: { levelId, edges, xs, hearts, score, elapsedMs, history } | null,  // resume mid-level
-  settings: { reducedMotion, theme, haptics },
+  settings: { reducedMotion, theme: 'auto' | 'light' | 'dark' /* default 'auto' */, haptics },
   stats: { solved, threeStars, totalTimeMs, trackLaid, hintsUsed, bestCombo }
 }
 ```
@@ -518,6 +525,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-21 | No mascot or characters · finish = light runs along the track → stats page (time) → Next level · English only · 100 levels, 8×8 minimum · no audio in v1 · cloud-first workflow |
 | 2026-12-21 | Level grid with 4 pages × 25 · timer always visible at the top · 12×16 max · no auto-X · controls per §4.2 |
 | 2026-12-21 | Hosting on Netlify instead of GitHub Pages (private repo, preview link per pull request) · build follows PLAN.md with a test checkpoint after each step |
+| 2026-12-21 | **Dark mode required**, default **Auto** = follows the phone's system setting live; manual Light/Dark override in settings (§9.1) |
 
 **Still to confirm in playtest**: the double-tap timing (~250 ms) and whether "slide back to remove" is wanted (PLAN.md step 7).
 

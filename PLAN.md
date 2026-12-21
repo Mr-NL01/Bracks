@@ -50,6 +50,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 - GitHub Actions check on every pull request: type check, tests, build.
 - `netlify.toml` (build command, output folder, previews per pull request).
 - Placeholder page: "Bracks" plus the build number and date, so you can see which version you're looking at.
+- Theme foundation: colours as CSS variables with a light and a dark set, following the system setting (`prefers-color-scheme`) by default (SPEC §9.1). The placeholder page already switches with the phone.
 
 **Your part (one time, ~5 minutes)**: go to netlify.com → sign up with GitHub → **Add new site → Import an existing project → GitHub** → allow access to `Bracks` → **Deploy**. The settings come from `netlify.toml`.
 
@@ -57,6 +58,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 - [ ] The session could read the repo and open a pull request (this is the access check).
 - [ ] The Netlify preview link opens on your iPhone and shows the build number.
 - [ ] Safari → Share → **Add to Home Screen** works (full install polish comes in step 15).
+- [ ] Switch the iPhone between light and dark (Control Center): the placeholder page follows without reloading.
 
 ---
 
@@ -185,10 +187,11 @@ Steps can be reordered or split if a checkpoint shows we need to.
 
 **Built**
 - **Two style directions** you can switch between in the preview, e.g. *Warm wood* (cream board, chunky wooden sleepers) and *Clean modern* (flat, crisp, minimal), both following SPEC §9.1.
-- Typography, colours, pack accent colours, dark mode.
+- Typography, colours, pack accent colours, dark mode ("night railway"), following the system setting by default (SPEC §9.1).
 
 **Test checkpoint**
 - [ ] Compare both styles on your phone, in light and dark mode. Pick one, or mix parts of both.
+- [ ] Toggle the iPhone's system appearance mid-level: the board switches theme live, nothing becomes unreadable.
 
 ### Step 10 — Micro-animations
 
@@ -222,7 +225,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 **Test checkpoint**
 - [ ] Swipe through the 4 pages; tiles show stars and best times.
 - [ ] Close the app completely mid-level and reopen: everything restored.
-- [ ] Settings work (dark mode, reduced motion, reset progress with confirmation).
+- [ ] Settings work (dark mode Auto/Light/Dark with Auto as default, reduced motion, reset progress with confirmation).
 
 ### Step 13 — Stars, tickets and hints
 
