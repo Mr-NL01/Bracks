@@ -322,6 +322,8 @@ This solver works on the edge model from §4.1 and applies **human techniques**,
 
 Difficulty score = weighted sum of technique uses + a bonus for how often the solver had no easy move. Packs pick levels by **tier + score range + size**, so difficulty rises smoothly.
 
+**As built in step 4**: T1–T9 live in `src/solver/rules.ts`, every player-facing text in `src/solver/techniques.ts`, and the score weights in `src/data/config.ts`. The generator can be told to make levels that need only techniques up to tier 1 or 2 (`npm run gen -- --tier 2`). Levels it makes with all its logic can need T10–T12, so those have no tier until step 5.
+
 ### 7.5 Tooling for level work
 
 - `npm run gen -- --size 12x14 --tier 3 --count 200` produces candidates.

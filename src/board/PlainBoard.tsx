@@ -42,16 +42,30 @@ function portStub(p: Port): string {
   return `M ${x} ${y} L ${x + dx * STUB} ${y + dy * STUB}`
 }
 
+/** Cells to point out, e.g. a solver step or a hint. */
+export interface Highlight {
+  /** A whole row or column. */
+  line?: { kind: 'row' | 'column'; index: number }
+  /** The cell the reasoning is about. */
+  focus?: { r: number; c: number }
+  /** The cells that change. */
+  cells?: { r: number; c: number }[]
+}
+
 export interface PlainBoardProps {
   level: Level
   board: Board
+  highlight?: Highlight
   /** Ref to the SVG element, e.g. to measure its rendered size. */
   svgRef?: (el: SVGSVGElement | null) => void
 }
 
-export function PlainBoard({ level, board, svgRef }: PlainBoardProps) {
+export function PlainBoard({ level, board, highlight, svgRef }: PlainBoardProps) {
   const { w, h } = level
   const given = new Set(level.givens.map((g) => `${g.r},${g.c}`))
+  const line = highlight?.line
+  // One step can change two sides of the same cell: highlight each cell once.
+  const lit = new Map(highlight?.cells?.map(({ r, c }) => [`${r},${c}`, { r, c }]))
   const cells = []
   const tracks = []
   for (let r = 0; r < h; r++) {
@@ -73,6 +87,13 @@ export function PlainBoard({ level, board, svgRef }: PlainBoardProps) {
       const view = cellView(board, r, c)
       const d = trackPath(view, r, c)
       if (d) tracks.push(<path key={key} d={d} />)
+      if (view.kind === 'unknownTrack') {
+        tracks.push(
+          <text key={key} x={c + 0.5} y={r + 0.5} fill="var(--rail)" stroke="none" fontSize={0.6} fontWeight={700} textAnchor="middle" dominantBaseline="central">
+            ?
+          </text>,
+        )
+      }
       if (view.kind === 'x') {
         tracks.push(<path key={key} d={`M ${c + 0.3} ${r + 0.3} L ${c + 0.7} ${r + 0.7} M ${c + 0.7} ${r + 0.3} L ${c + 0.3} ${r + 0.7}`} />)
       }
@@ -88,6 +109,34 @@ export function PlainBoard({ level, board, svgRef }: PlainBoardProps) {
       aria-label={`${w} by ${h} board`}
     >
       <g>{cells}</g>
+      {highlight && (
+        <g fill="var(--accent)" data-testid="highlight">
+          {line && (
+            <rect
+              x={line.kind === 'row' ? 0 : line.index}
+              y={line.kind === 'row' ? line.index : 0}
+              width={line.kind === 'row' ? w : 1}
+              height={line.kind === 'row' ? 1 : h}
+              opacity={0.25}
+            />
+          )}
+          {[...lit].map(([key, { r, c }]) => (
+            <rect key={key} className="lit-cell" x={c} y={r} width={1} height={1} opacity={0.5} />
+          ))}
+          {highlight.focus && (
+            <rect
+              x={highlight.focus.c + 0.05}
+              y={highlight.focus.r + 0.05}
+              width={0.9}
+              height={0.9}
+              rx={0.1}
+              fill="none"
+              stroke="var(--accent)"
+              strokeWidth={0.1}
+            />
+          )}
+        </g>
+      )}
       <g fill="none" stroke="var(--rail)" strokeWidth={TRACK_WIDTH} strokeLinecap="round">
         {tracks}
         <path d={portStub(level.entry)} />

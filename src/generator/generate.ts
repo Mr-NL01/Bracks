@@ -1,13 +1,21 @@
 import { levelFromPath, parseSolution, type Given, type Level, type SolutionGrid } from '../engine/level'
 import { createRng, shuffle, type Rng } from '../engine/random'
 import { deduce } from '../solver/exact'
+import { isDecided, solveByRules } from '../solver/rules'
+import type { Tier } from '../solver/techniques'
+import type { Puzzle } from '../solver/types'
 import { DEFAULT_ROUTE_KNOBS, makeRoute, type RouteKnobs } from './route'
 
 /** Knobs for the whole generator. */
 export interface GenerateKnobs extends RouteKnobs {
   /** Extra givens kept on purpose after minimising (easier levels). */
   extraGivens: number
-  /** Let the logic use the short look-ahead (T12): fewer givens, harder levels. */
+  /**
+   * Which logic must be able to solve the level: human techniques up to this tier
+   * (rule solver, SPEC §7.4), or 'all' for everything the exact solver can deduce.
+   */
+  logic: Tier | 'all'
+  /** With logic 'all': also use the short look-ahead (T12), for fewer givens and harder levels. */
   lookAhead: boolean
   /** How many routes to try before giving up. */
   maxRoutes: number
@@ -16,6 +24,7 @@ export interface GenerateKnobs extends RouteKnobs {
 export const DEFAULT_KNOBS: GenerateKnobs = {
   ...DEFAULT_ROUTE_KNOBS,
   extraGivens: 0,
+  logic: 'all',
   lookAhead: true,
   maxRoutes: 20,
 }
@@ -54,7 +63,8 @@ export function generateLevel(
 
   const solve: Solve = (level, givens) => {
     stats.solverCalls++
-    return deduce({ ...level, givens }, { probe: k.lookAhead })
+    const puzzle = { ...level, givens }
+    return k.logic === 'all' ? deduce(puzzle, { probe: k.lookAhead }) : deduceByRules(puzzle, k.logic)
   }
 
   for (let attempt = 0; attempt < k.maxRoutes; attempt++) {
@@ -76,14 +86,24 @@ export function generateLevel(
     const minimal = removeUnneededGivens(rng, level, givens, solve)
     const final = addExtraGivens(rng, truth, minimal, k.extraGivens)
     stats.turns = route.turns
+    const made: Level = { ...level, givens: sortGivens(final), seed }
+    const { difficulty } = solveByRules(made)
+    if (difficulty) made.difficulty = difficulty
     stats.ms = Math.round(now() - start)
-    return { level: { ...level, givens: sortGivens(final), seed }, stats }
+    return { level: made, stats }
   }
   stats.ms = Math.round(now() - start)
   return null
 }
 
 type Solve = (level: Level, givens: Given[]) => ReturnType<typeof deduce>
+
+/** The rule solver's result in the same shape as `deduce`. */
+function deduceByRules(p: Puzzle, tier: Tier): ReturnType<typeof deduce> {
+  const { solved, impossible, board } = solveByRules(p, tier)
+  const decided = Array.from({ length: p.h }, (_, r) => Array.from({ length: p.w }, (_, c) => isDecided(board, r, c)))
+  return { solved, impossible, decided }
+}
 
 /** Adds true pieces where logic is stuck, until logic solves the whole level. */
 function addGivensUntilUnique(rng: Rng, level: Level, truth: SolutionGrid, solve: Solve): Given[] | null {
