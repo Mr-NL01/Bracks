@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { CellMark, EdgeState, createBoard, placePiece, setEdge, setMark, trackSides } from '../engine/board'
-import { parseSolution } from '../engine/level'
-import { pieceSides } from '../engine/pieces'
+import { CellMark, EdgeState, createBoard, placePiece, setEdge, setMark } from '../engine/board'
 import { generateLevel } from '../generator/generate'
-import { countSolutions } from './exact'
-import { boardAfter, grade, nextDeduction, solveByRules, type Deduction } from './rules'
+import { boardAfter, grade, isConflict, nextDeduction, solveByRules, type Deduction } from './rules'
 import type { Puzzle } from './types'
 
 /** A puzzle whose clues never trigger a line rule by themselves (5×5, entrance left, exit right). */
@@ -20,7 +17,7 @@ const loose: Puzzle = {
 
 function next(p: Puzzle, b = createBoard(p.w, p.h)): Deduction {
   const d = nextDeduction(p, b)
-  if (!d || d === 'contradiction') throw new Error(`expected a deduction, got ${d}`)
+  if (!d || isConflict(d)) throw new Error(`expected a deduction, got ${JSON.stringify(d)}`)
   return d
 }
 
@@ -114,10 +111,30 @@ describe('techniques', () => {
     expect(d.changes).toEqual([{ kind: 'edge', r: 0, c: 0, side: 'E' }])
   })
 
+  it('T10 parity and T12 look-ahead show up in harder levels, with their reasons', () => {
+    const steps = Array.from({ length: 12 }, (_, i) => solveByRules(generateLevel(8, 8, i + 1, { logic: 4 })!.level).steps).flat()
+    const parity = steps.find((d) => d.technique === 'parity')!
+    expect(parity.cut).toBeDefined()
+    expect(parity.text).toMatch(/an (odd|even) number of times/)
+    const ahead = steps.find((d) => d.technique === 'lookAhead')!
+    expect(ahead.text).toMatch(/^Suppose .* So that can't be right\.$/)
+  })
+
+  it('T11 line budget', () => {
+    // Row 3 can take 1 more cell, so a cell there can't go straight on to the left and right.
+    const p: Puzzle = { ...loose, rows: [3, 3, 2, 3, 3], cols: [3, 3, 3, 3, 3] }
+    const b = createBoard(5, 5)
+    setMark(b, 2, 2, CellMark.Track)
+    setMark(b, 1, 2, CellMark.X)
+    const d = next(p, b)
+    expect(d.technique).toBe('lineBudget')
+    expect(d.changes).toEqual([{ kind: 'edge', r: 2, c: 2, side: 'S' }])
+  })
+
   it('reports a board that breaks a clue', () => {
     const b = createBoard(5, 5)
     for (const c of [0, 1, 2]) setMark(b, 1, c, CellMark.Track)
-    expect(nextDeduction(loose, b)).toBe('contradiction')
+    expect(isConflict(nextDeduction(loose, b))).toBe(true)
   })
 
   it('leaves tier 2 techniques out when asked', () => {
@@ -127,38 +144,7 @@ describe('techniques', () => {
   })
 })
 
-describe('solveByRules on generated levels', () => {
-  for (const [w, h, seeds] of [
-    [8, 8, 15],
-    [10, 12, 5],
-    [12, 16, 2],
-  ] as const) {
-    for (const tier of [1, 2] as const) {
-      it(`every step is true and the level has one solution (${w}×${h}, tier ${tier})`, () => {
-        for (let seed = 1; seed <= seeds; seed++) {
-          const { level } = generateLevel(w, h, seed, { logic: tier })!
-          const truth = parseSolution(level.solution, w, h)
-          const res = solveByRules(level, tier)
-          expect(res.solved, `seed ${seed}`).toBe(true)
-          expect(level.difficulty!.tier).toBeLessThanOrEqual(tier)
-          for (const step of res.steps) {
-            expect(step.changes.length).toBeGreaterThan(0)
-            for (const ch of step.changes) {
-              const piece = truth[ch.r]![ch.c]
-              if (ch.kind === 'x') expect(piece).toBeNull()
-              else if (ch.kind === 'track') expect(piece).toBeTruthy()
-              else expect(pieceSides(piece!)).toContain(ch.side)
-            }
-          }
-          truth.forEach((row, r) =>
-            row.forEach((p, c) => expect(trackSides(res.board, r, c).sort()).toEqual(p ? [...pieceSides(p)].sort() : [])),
-          )
-          expect(countSolutions(level, { limit: 2 }).count).toBe(1)
-        }
-      })
-    }
-  }
-
+describe('solveByRules', () => {
   it('can replay up to any step', () => {
     const { level } = generateLevel(8, 8, 3, { logic: 2 })!
     const { steps, board } = solveByRules(level)

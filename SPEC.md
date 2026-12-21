@@ -322,12 +322,13 @@ This solver works on the edge model from §4.1 and applies **human techniques**,
 
 Difficulty score = weighted sum of technique uses + a bonus for how often the solver had no easy move. Packs pick levels by **tier + score range + size**, so difficulty rises smoothly.
 
-**As built in step 4**: T1–T9 live in `src/solver/rules.ts`, every player-facing text in `src/solver/techniques.ts`, and the score weights in `src/data/config.ts`. The generator can be told to make levels that need only techniques up to tier 1 or 2 (`npm run gen -- --tier 2`). Levels it makes with all its logic can need T10–T12, so those have no tier until step 5.
+**As built in steps 4 and 5**: T1–T12 live in `src/solver/rules.ts`, every player-facing text in `src/solver/techniques.ts`, and the score weights and look-ahead length (2 steps) in `src/data/config.ts`. Every step ends in something the player can see (an X, a `?` or track), so the same steps work as hints. The generator can be told to make levels that need only techniques up to a tier (`npm run gen -- --tier 3`).
 
 ### 7.5 Tooling for level work
 
 - `npm run gen -- --size 12x14 --tier 3 --count 200` produces candidates.
-- **Level lab page** (dev only, deployed to a hidden URL so you can use it on your phone): view any generated level, step through the rule solver move by move, see the techniques used, approve or reject, and set the order of the 100 levels.
+- `npm run pool` makes the candidate pool in `src/data/pool.json`: 13 levels for each of the 8 sizes and 4 tiers (416 in total), after the quality filter (§7.2 step 6). It takes about half a minute.
+- **Level lab page** (dev only, deployed to a hidden URL so you can use it on your phone): view any generated level, step through the rule solver move by move, see the techniques used, approve or reject with a note, and set the order of the 100 levels. Votes are kept on the phone; **Copy my picks** turns them into text to paste in a comment.
 - **Automated tests** check every shipped level: unique, rule-solvable at its tier, clues match the solution, entrance and exit on the border.
 
 ### 7.6 Risks and mitigations

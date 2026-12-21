@@ -19,7 +19,8 @@ Generate levels from the command line (prints timings; `--out` writes JSON):
 
 ```bash
 npm run gen -- --size 12x16 --count 10 --seed 1
-npm run gen -- --size 8x8 --tier 1 --count 10   # only techniques up to tier 1 (or 2)
+npm run gen -- --size 8x8 --tier 1 --count 10   # only techniques up to tier 1 (up to 4)
+npm run pool                                    # remake the candidate pool for the Level lab
 ```
 
 Hosting: Netlify, configured in `netlify.toml`. Every pull request gets a preview link.

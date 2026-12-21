@@ -4,7 +4,7 @@
  *   npm run gen -- --size 12x16 --count 10 --seed 1 [--out levels.json]
  *
  * Knobs: --coverage 0.4-0.55  --straightness 0.35  --max-straight 5  --extra-givens 0  --no-look-ahead
- * --tier 1|2 makes levels that need only human techniques up to that tier.
+ * --tier 1|2|3|4 makes levels that need only human techniques up to that tier.
  * Prints a table of stats; writes the levels as JSON to --out (or nothing).
  */
 import { writeFileSync } from 'node:fs'
@@ -12,6 +12,7 @@ import { generateLevel, type GenerateKnobs } from '../src/generator/generate'
 import { countSolutions } from '../src/solver/exact'
 import { validateLevel } from '../src/engine/validate'
 import type { Level } from '../src/engine/level'
+import type { Tier } from '../src/solver/techniques'
 
 function arg(name: string, fallback?: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`)
@@ -29,8 +30,8 @@ if (arg('max-straight')) knobs.maxStraight = Number(arg('max-straight'))
 if (arg('extra-givens')) knobs.extraGivens = Number(arg('extra-givens'))
 if (process.argv.includes('--no-look-ahead')) knobs.lookAhead = false
 const tier = arg('tier')
-if (tier === '1' || tier === '2') knobs.logic = tier === '1' ? 1 : 2
-else if (tier) throw new Error('--tier must be 1 or 2')
+if (tier && !/^[1-4]$/.test(tier)) throw new Error('--tier must be 1, 2, 3 or 4')
+if (tier) knobs.logic = Number(tier) as Tier
 
 const levels: Level[] = []
 const times: number[] = []

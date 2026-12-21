@@ -1,7 +1,7 @@
 import type { Side } from '../engine/pieces'
 
 /**
- * The human techniques T1–T9 (SPEC §7.4) with their player-facing texts.
+ * The human techniques T1–T12 (SPEC §7.4) with their player-facing texts.
  * These texts become the Smart Hint cards, so all wording lives in this file.
  */
 export type TechniqueId =
@@ -14,8 +14,11 @@ export type TechniqueId =
   | 'cornerCell'
   | 'noLoops'
   | 'noEarlyFinish'
+  | 'parity'
+  | 'lineBudget'
+  | 'lookAhead'
 
-export type Tier = 1 | 2
+export type Tier = 1 | 2 | 3 | 4
 
 export const TECHNIQUES: Record<TechniqueId, { code: string; title: string; tier: Tier }> = {
   zeroLine: { code: 'T3', title: 'Zero line', tier: 1 },
@@ -27,6 +30,9 @@ export const TECHNIQUES: Record<TechniqueId, { code: string; title: string; tier
   cornerCell: { code: 'T7', title: 'Two ways, use both', tier: 2 },
   noLoops: { code: 'T8', title: 'No loops', tier: 2 },
   noEarlyFinish: { code: 'T9', title: 'Not finished yet', tier: 2 },
+  parity: { code: 'T10', title: 'Count the crossings', tier: 3 },
+  lineBudget: { code: 'T11', title: 'Not enough left', tier: 3 },
+  lookAhead: { code: 'T12', title: 'Think ahead', tier: 4 },
 }
 
 const SIDE_WORD: Record<Side, string> = { N: 'up', E: 'right', S: 'down', W: 'left' }
@@ -64,4 +70,38 @@ export const explain = {
     if (early.length > 0) parts.push(`Going ${words(early)} would connect the entrance to the exit before all the numbers are met.`)
     return `${parts.join(' ')} It must go ${SIDE_WORD[to]}.`
   },
+  /** T10. `cut` is the line in the grid just before row or column `index`. */
+  parity: (cut: LineRef, odd: boolean, crossings: number, mustCross: boolean) => {
+    const { kind, index } = cut
+    const ends = odd ? 'on different sides' : 'on the same side'
+    const count = crossings === 0 ? 'no crossings' : crossings === 1 ? '1 crossing' : `${crossings} crossings`
+    return (
+      `Look at the line between ${kind}s ${index} and ${index + 1}. The entrance and exit are ${ends} of it, ` +
+      `so the track crosses it an ${odd ? 'odd' : 'even'} number of times. There ${crossings === 1 ? 'is' : 'are'} ${count} so far ` +
+      `and only one open spot left, so the track ${mustCross ? 'must cross there.' : "can't cross there. That settles the highlighted cells."}`
+    )
+  },
+  /** T11, for a track cell. */
+  lineBudget: (line: LineRef, needed: number, sure: Side[]) =>
+    `${lineName(line)} can take only ${needed} more track cell${needed === 1 ? '' : 's'}. ` +
+    `Every way through this cell that fits goes ${sure.map((s) => SIDE_WORD[s]).join(' and ')}.`,
+  /** T11, for an open cell that no route fits through. */
+  lineBudgetEmpty: (line: LineRef, needed: number) =>
+    `${lineName(line)} can take only ${needed} more track cell${needed === 1 ? '' : 's'}. Every way through this cell needs too much track, so it must be empty.`,
+  /** T12. `conflict` is one of the texts below. */
+  lookAhead: (idea: 'track' | 'x' | Side, steps: number, conflict: string) => {
+    const what = idea === 'track' ? 'this cell had track' : idea === 'x' ? 'this cell were empty' : `the track went ${SIDE_WORD[idea]} here`
+    const after = steps === 0 ? 'Right away' : steps === 1 ? 'One step later' : `${steps} steps later`
+    return `Suppose ${what}. ${after}, ${conflict}. So that can't be right.`
+  },
+}
+
+/** What goes wrong in a dead position, worded to follow "Right away, ...". */
+export const conflictText = {
+  tooMany: (line: LineRef) => `${lineName(line).toLowerCase()} would have too much track`,
+  tooFew: (line: LineRef) => `${lineName(line).toLowerCase()} could no longer get enough track`,
+  stuck: (r: number, c: number) => `the track in row ${r + 1}, column ${c + 1} would be stuck`,
+  branch: (r: number, c: number) => `the track in row ${r + 1}, column ${c + 1} would split`,
+  loop: () => 'the track would have nowhere to go without a loop or an early finish',
+  crossings: () => 'the track would cross a line the wrong number of times',
 }

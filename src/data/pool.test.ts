@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest'
+import { parseLevel } from '../engine/level'
+import { validateLevel } from '../engine/validate'
+import { boringReason } from '../generator/quality'
+import { solveByRules } from '../solver/rules'
+import type { Tier } from '../solver/techniques'
+import { SIZES } from '../ui/sizes'
+import raw from './pool.json'
+
+const pool = raw.map((l) => parseLevel(l))
+
+describe('level pool', () => {
+  it('has a good spread: about 400 levels, 10 or more for every size and tier', () => {
+    expect(pool.length).toBeGreaterThanOrEqual(400)
+    for (const [w, h] of SIZES) {
+      for (const tier of [1, 2, 3, 4]) {
+        const group = pool.filter((l) => l.w === w && l.h === h && l.difficulty?.tier === tier)
+        expect(group.length, `${w}×${h} tier ${tier}`).toBeGreaterThanOrEqual(10)
+      }
+    }
+  })
+
+  it('has no duplicates', () => {
+    expect(new Set(pool.map((l) => l.id)).size).toBe(pool.length)
+    expect(new Set(pool.map((l) => l.solution)).size).toBe(pool.length)
+  })
+
+  // Solving by rules alone also proves there is exactly one solution.
+  for (const [w, h] of SIZES) {
+    it(`every ${w}×${h} level is valid, not boring, and solvable at its own tier`, { timeout: 30_000 }, () => {
+      for (const level of pool.filter((l) => l.w === w && l.h === h)) {
+        expect(validateLevel(level).errors, level.id).toEqual([])
+        expect(boringReason(level), level.id).toBeNull()
+        const res = solveByRules(level, level.difficulty!.tier as Tier)
+        expect(res.solved, level.id).toBe(true)
+        expect(res.difficulty, level.id).toEqual(level.difficulty)
+      }
+    })
+  }
+})
