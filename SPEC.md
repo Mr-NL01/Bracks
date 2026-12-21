@@ -2,7 +2,9 @@
 
 > **Bracks** (tracks + Bram) is a relaxing logic puzzle about laying a railway. The player uses number clues to work out where the track runs.
 >
-> Status: **Draft v0.2** · 2026-12-21 · Repo: `github.com/Mr-NL01/Bracks`
+> Status: **v0.3 (agreed)** · 2026-12-21 · Repo: `github.com/Mr-NL01/Bracks` · Build plan: [PLAN.md](PLAN.md)
+
+**Changes in v0.3**: controls redesigned (§4.2: tap = X, double tap = track, slide from empty/X = chain of X, slide from track = lay track) · level select confirmed as a grid of **4 pages × 25 levels** · timer always shown at the top · 12×16 confirmed as max · no auto-X assist · open questions resolved.
 
 **Changes in v0.2**: mascot removed (no train or character anywhere) · after each level the light runs along the track, then a short **stats page with solve time** and a **Next level** button · English only · **100 levels**, grids from **8×8 up to 12×16** · level select brainstorm (§6.3) · no sound or music in v1 · cloud workflow (§15).
 
@@ -98,18 +100,26 @@ This model makes partial knowledge natural ("I know the track goes up from here,
 
 ### 4.2 Controls
 
-| Gesture | Result |
-|---|---|
-| **Drag** across cells | Lays track along the drag path (edges between consecutive cells become `track`) |
-| **Tap** an empty cell | Marks X |
-| **Tap** an X | Clears it |
-| **Drag starting on an X** | Paints X across the swept empty cells |
-| **Long-press** a cell | Opens a piece tray: `?` (track, shape unknown), ─, │, ┌, ┐, └, ┘ |
-| **Tap** a player-placed track | Selects it and shows the piece tray (change or delete) |
-| **Two-finger pinch / drag** | Zoom and pan (large boards, §6.2) |
-| **Undo** button | Steps back (mistakes are never placed, so undo never refunds a heart) |
+There are no modes or tool buttons. **Where your finger starts decides what happens.**
 
-A small **tool toggle** (Track / X / Erase) sits under the board for players who prefer explicit modes. Gestures stay the default. *Playtest this early: the reference app's gesture split was not fully clear from the video.*
+| Gesture | Starts on… | Result |
+|---|---|---|
+| **Tap** (once) | empty cell | **X** |
+| **Tap** (once) | X | clears the X (back to empty) |
+| **Double tap** | empty cell or X | **track, direction unknown** (`?` tile) |
+| **Slide** | empty cell **or** X | **chain of X** across every *empty* cell the finger passes (cells with track or X are skipped, never overwritten) |
+| **Slide** | any cell with track (given piece, `?` tile, stub, full piece, entrance/exit) | **lays track** along the finger's path: each step into a neighbouring cell connects the two cells. Sliding straight along a row of 10 completes it in one motion. |
+| **Two-finger pinch / drag** | anywhere | zoom and pan (large boards, §6.2) |
+| **Undo** button | — | steps back one action (a whole slide counts as one action) |
+
+Details that matter:
+
+- **Single vs double tap**: after a single tap the X appears *immediately* on screen, but it is only **checked against the solution after the double-tap window (~250 ms)**. If a second tap arrives in time, the X turns into a `?` track instead. This way a player who double-taps a track cell never loses a heart for the X that briefly appeared.
+- **Slides are checked step by step.** In a track slide, each new connection is validated as the finger enters the next cell. At the first wrong step the slide stops, that cell shakes, one heart is lost, and everything laid before it stays. In an X chain, the first wrong X stops the chain the same way.
+- **Diagonal or jittery movement**: the finger's path is turned into a clean chain of neighbouring cells (it snaps to the nearest cell-centre direction), so a slightly wobbly swipe still lays a straight line.
+- **Slide back** over the cell you just came from (during the same slide): removes the last laid step, if you placed it in this slide. This handles small overshoots before they're checked. *Decide in playtest whether this is needed or whether instant checking makes it irrelevant.*
+- **No erase tool is needed**: wrong moves are never placed (instant checking, §4.3), so everything on the board is correct. Undo exists for comfort.
+- **Changing a `?` tile** into a specific piece happens by sliding track out of it. Its shape fills in once both connections are known.
 
 ### 4.3 Mistakes and hearts
 
@@ -124,7 +134,7 @@ A small **tool toggle** (Track / X / Erase) sits under the board for players who
 
 - The timer **starts at your first move** (not when the board appears) and **stops when the last piece is placed**.
 - It **pauses** when the pause sheet is open or the app goes to the background.
-- In game, a small `mm:ss` shows in the top bar. You can hide it in settings and it is still recorded.
+- The timer is **always shown at the top of the game screen** (`mm:ss`, tabular figures so it doesn't jitter).
 - Time doesn't affect stars. It's a personal record to beat on replay.
 
 ### 4.5 Feedback while solving
@@ -133,7 +143,7 @@ A small **tool toggle** (Track / X / Erase) sits under the board for players who
 - **Progress bar**: percentage of solution facts known (track cells + X cells).
 - **Score**: each newly correct fact gives points. Quick consecutive correct moves (within ~2.5 s) build a **combo**: ×1 → ×2 → … The combo word appears briefly above the board:
   *Nice → Smooth → On Track! → Full Steam! → Express! → Bullet Train!*
-- **Assist (setting, default off)**: when a line's clue is satisfied, fill the rest of that line with X automatically.
+- **No auto-fill**: the game never places X cells for you. Marking them is part of the puzzle.
 
 ### 4.6 Stars and tickets
 
@@ -147,7 +157,7 @@ A small **tool toggle** (Track / X / Erase) sits under the board for players who
 - **Tickets 🎟** are the hint currency:
   - Start with **5 tickets**.
   - Earn **+1 ticket for every 3 new stars** (stars counted once per level, at your best result).
-  - **+3 tickets bonus** for finishing a pack of 20 levels.
+  - **+3 tickets bonus** for finishing a pack of 25 levels.
   - All numbers live in one config file so they are easy to tune.
 
 ---
@@ -171,17 +181,16 @@ Using a hint counts against stars (§4.6).
 
 ### 6.1 The 100 levels
 
-Levels come in **5 packs of 20**. Each pack has its own accent colour and a clear step up in size and logic. Size makes a level *longer*; the technique tier (§7.4) makes it *harder*. Both rise together, with a few easier "breather" levels in each pack.
+Levels come in **4 packs of 25**. Each pack is one page of the level grid (§6.3), has its own accent colour, and is a clear step up in size and logic. Size makes a level *longer*; the technique tier (§7.4) makes it *harder*. Both rise together, with a few easier "breather" levels in each pack.
 
 | Pack | Levels | Grid sizes | Techniques (§7.4) |
 |---|---|---|---|
-| 1 · Meadow | 1–20 | 8×8 → 9×9 | Tier 1 (levels 1–3 are the tutorial) |
-| 2 · Valley | 21–40 | 9×9 → 10×10, 10×12 | Tier 1–2 |
-| 3 · Harbour | 41–60 | 10×12 → 11×11, 12×12 | Tier 2 |
-| 4 · Mountain | 61–80 | 12×12 → 12×14 | Tier 2–3 |
-| 5 · Night | 81–100 | 12×14 → 12×16 | Tier 3 (a few tier 4) |
+| 1 · Meadow | 1–25 | 8×8 → 9×9 → 10×10 | Tier 1 (levels 1–3 are the tutorial) |
+| 2 · Valley | 26–50 | 10×10 → 10×12 → 11×11 | Tier 1–2 |
+| 3 · Harbour | 51–75 | 12×12 → 12×14 | Tier 2–3 |
+| 4 · Night | 76–100 | 12×14 → 12×16 | Tier 3 (a few tier 4) |
 
-**Tutorial (levels 1–3, 8×8 with extra givens)**: interactive overlays show each gesture (draw track, mark X, long-press tray) and one rule per level. No hearts lost. It can be replayed from settings.
+**Tutorial (levels 1–3, 8×8 with extra givens)**: interactive overlays show each gesture (tap = X, double tap = track, slide from track = lay track, slide from empty = chain of X) and one rule per level. No hearts lost. It can be replayed from settings.
 
 ### 6.2 Large boards on a phone
 
@@ -198,22 +207,17 @@ An iPhone screen is about 390 pt wide. After the clue column and margins, roughl
 Design decisions:
 
 - **Use the tall screen.** Above 10 columns, levels grow **taller instead of wider** (10×12, 12×14, 12×16). A portrait phone has room for ~16 rows.
-- **Cap width at 12 columns** for v1, so every board fits on screen without zooming.
+- **Cap width at 12 columns** for v1, so every board fits on screen without zooming. **12×16 is the maximum size** (confirmed).
 - **Zoom is still available** (two-finger pinch/pan, double-tap to fit). With zoomed in, the **clue numbers stay pinned** to the screen edges so you can always read them.
 - **Forgiving input**: dragging snaps to the nearest cell centre direction, and taps get a slightly larger invisible hit area than the visible cell.
 - Wider boards (14×14, 15×15) with zoom-first play are a candidate for later packs (§14).
 
-### 6.3 Level select (brainstorm)
+### 6.3 Level select (decided: simple level grid)
 
-The reference app has none: the home screen only shows "Level 297". Three options:
-
-| Option | What it is | For | Against |
-|---|---|---|---|
-| **A · None** | Home shows only **Continue · Level N** | Simplest, focused, like the reference | No way to replay a level and beat your time; stars and best times have nowhere to live |
-| **B · Simple level grid** ⭐ *recommended* | A screen with 5 pages (one per pack) of 20 numbered tiles. Each tile shows ✓, stars and best time. Levels unlock in order; solved ones can be replayed. | Makes the **time component meaningful** (replay to beat your best), cheap to build, clean | One extra screen |
-| **C · Themed map** | Scrollable illustrated rail map with stations | Pretty | Lots of art for little gameplay value; leans towards "fluff" |
-
-**Recommendation: B.** Home stays minimal ("Continue · Level N" is the big button), and a secondary **Levels** button opens the grid.
+- Home stays minimal: **Continue · Level N** is the big button; a secondary **Levels** button opens the grid.
+- The grid has **4 pages, one per pack, each a 5 × 5 grid of 25 tiles**. Swipe left/right between pages; dots show which page you're on, and the page title shows the pack name with its total stars (e.g. *Meadow · 61/75 ★*).
+- Each tile shows the level number, its stars and its best time. Solved tiles can be replayed. The next unsolved level pulses. Later levels are locked (dimmed with a small lock) and unlock in order.
+- Opening the grid jumps straight to the page with your current level.
 
 ---
 
@@ -299,7 +303,7 @@ This solver works on the edge model from §4.1 and applies **human techniques**,
 | T9 | **No early finish** | Connecting entrance to exit before all clues are met is impossible | 2 |
 | T10 | **Parity** | Any cut through the grid is crossed an odd/even number of times depending on which side entrance and exit are on | 3 |
 | T11 | **Line budget** | A row's remaining count forces a segment to turn (or not) | 3 |
-| T12 | **Short look-ahead** | "If this were track, a clue would break in 1–2 steps" → so it's X | 4 (only a few levels in pack 5) |
+| T12 | **Short look-ahead** | "If this were track, a clue would break in 1–2 steps" → so it's X | 4 (only a few levels in pack 4) |
 
 Difficulty score = weighted sum of technique uses + a bonus for how often the solver had no easy move. Packs pick levels by **tier + score range + size**, so difficulty rises smoothly.
 
@@ -326,7 +330,7 @@ Difficulty score = weighted sum of technique uses + a bonus for how often the so
 ```
 Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next level (Game)
             │        └─▶ Pause sheet (resume · restart · settings · home)
-            ├─▶ Levels (grid, if option B)
+            ├─▶ Levels (4 pages × 25)
             ├─▶ Your stats
             └─▶ Settings
 ```
@@ -335,11 +339,11 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
 |---|---|
 | **Splash** | Logo animates in (rails draw left → right, sleepers drop in) and fades into Home. Under 1.5 s. |
 | **Home** | Bracks logo (animated rails underline), big **Continue · Level N** button, **Levels** button, ticket + star counters, settings cog. Clean and typographic, with no characters. |
-| **Levels** | §6.3 option B: 5 pack pages × 20 tiles (✓, stars, best time). |
-| **Game** | Top bar: back · Level N · timer · settings. Second row: hearts · progress bar. Board with clues. Under the board: tool toggle + Undo. Bottom: Smart Hint 💡 and Reveal 🔍 with ticket costs. |
+| **Levels** | §6.3: 4 pages × 25 tiles (5 × 5), with stars and best time. |
+| **Game** | Top bar: back · Level N · **timer** · settings. Second row: hearts · progress bar. Board with clues. Under the board: Undo. Bottom: Smart Hint 💡 and Reveal 🔍 with ticket costs. |
 | **Level stats** | §9.4: short stats card + **Next level**. |
 | **Your stats** | Overall: levels solved, total stars, 3-star rate, total play time, average time per size, hints used. |
-| **Settings** | Show timer, assist auto-X, reduced motion, dark mode (auto/light/dark), haptics (Android only), replay tutorial, reset progress (with confirm). |
+| **Settings** | Reduced motion, dark mode (auto/light/dark), haptics (Android only), replay tutorial, reset progress (with confirm). |
 
 ---
 
@@ -432,7 +436,8 @@ A short card, readable in about 3 seconds:
 | Storage | `localStorage` (versioned JSON) | Progress, stars, times, tickets, settings, in-progress board |
 | PWA | `vite-plugin-pwa` (manifest + service worker) | Install to home screen, offline play |
 | Tests | **Vitest**; Playwright for a few end-to-end checks | Engine, solvers, every shipped level, main flows |
-| Hosting | **GitHub Pages** via GitHub Actions | Free; deploys on every merge to `main` |
+| Hosting | **Netlify** (free plan), connected to the GitHub repo | Works with a private repo (GitHub Pages needs a paid GitHub plan for that); deploys every merge to `main`, plus a **preview link for every pull request** so each step can be tested on the phone before merging |
+| CI | GitHub Actions | Type check, tests and build on every pull request |
 
 **Code layout**
 
@@ -466,7 +471,7 @@ The **engine and solver have no UI dependencies**, so the game, the generator an
   levels: { [id]: { solved: boolean, stars: 0-3, bestTimeMs: number, bestScore: number } },
   tickets: number,
   current: { levelId, edges, xs, hearts, score, elapsedMs, history } | null,  // resume mid-level
-  settings: { showTimer, autoX, reducedMotion, theme, haptics },
+  settings: { reducedMotion, theme, haptics },
   stats: { solved, threeStars, totalTimeMs, trackLaid, hintsUsed, bestCombo }
 }
 ```
@@ -475,15 +480,16 @@ The **engine and solver have no UI dependencies**, so the game, the generator an
 
 ## 12. Milestones
 
-| # | Milestone | Done when |
+The detailed step-by-step build plan, with a test checkpoint after every step, is in **[PLAN.md](PLAN.md)**. In short:
+
+| Phase | What | Steps in PLAN.md |
 |---|---|---|
-| **M0** | Project setup | Vite + TS + React repo, CI, deploy to GitHub Pages, empty app online and openable on your iPhone |
-| **M1** | **Engine + solvers + generator** (riskiest, so first) | Generates unique, graded levels from 8×8 to 12×16 in acceptable time; Level lab shows the rule solver step by step; tests green |
-| **M2** | Playable board | Draw track, X, piece tray, undo, hearts, timer, clue states, zoom, win detection (plain visuals); **playtest gestures on 12×16 on the phone** |
-| **M3** | Look and feel | Art direction, all micro-animations, light-run finish, stats page, transitions |
-| **M4** | Game loop | Home, levels grid, stars, tickets, Smart Hint + Reveal, tutorial, settings, saving, PWA install |
-| **M5** | Content and tuning | 100 curated levels, difficulty curve, playtest, balance numbers |
-| **M6** | Release v1 | Polished, offline, installed on your phone |
+| 0 | Setup: repo, deploy, cloud workflow | 1 |
+| 1 | **Engine, solvers and generator** (riskiest, so first) | 2–5 |
+| 2 | Playable board with the agreed controls | 6–8 |
+| 3 | Look and feel, finish animation, stats page | 9–11 |
+| 4 | Game loop: home, level grid, saving, hints, tutorial, PWA | 12–15 |
+| 5 | 100 levels, tuning, release | 16–17 |
 
 ---
 
@@ -504,19 +510,22 @@ The **engine and solver have no UI dependencies**, so the game, the generator an
 
 ---
 
-## 14. Open questions
+## 14. Decisions log
 
-1. **Level select**: go with option B (simple level grid), or A (none)?
-2. **Timer in game**: visible by default, or hidden by default and only shown on the stats page?
-3. **Gesture scheme**: confirm after the M2 playtest (drag = track, tap = X versus an explicit tool toggle).
-4. **Max size**: is 12×16 big enough for level 100, or do you want wider boards with zoom in v1?
-5. **Auto-X assist**: default off (more puzzle) or on (less tedium) for pack 1?
+| Date | Decision |
+|---|---|
+| 2026-12-21 | Web app / PWA · hearts with instant checking · hints cost tickets earned with stars · spec as SPEC.md in the repo |
+| 2026-12-21 | No mascot or characters · finish = light runs along the track → stats page (time) → Next level · English only · 100 levels, 8×8 minimum · no audio in v1 · cloud-first workflow |
+| 2026-12-21 | Level grid with 4 pages × 25 · timer always visible at the top · 12×16 max · no auto-X · controls per §4.2 |
+| 2026-12-21 | Hosting on Netlify instead of GitHub Pages (private repo, preview link per pull request) · build follows PLAN.md with a test checkpoint after each step |
+
+**Still to confirm in playtest**: the double-tap timing (~250 ms) and whether "slide back to remove" is wanted (PLAN.md step 7).
 
 ---
 
 ## 15. Workflow (cloud-first)
 
 - All work happens in **Claude Code on the web** (cloud sessions on the GitHub repo); nothing needs to run on this Mac.
-- Each task runs on its own branch and is delivered as a **pull request**. You review on GitHub (also works on your phone) and merge.
-- Every merge to `main` deploys to **GitHub Pages**, so you can play the latest build on your iPhone right away.
+- Each step of [PLAN.md](PLAN.md) runs in its own session on its own branch and is delivered as a **pull request**. You review on GitHub (also works on your phone) and merge.
+- Every pull request gets a **Netlify preview link** to test on the iPhone before merging; every merge to `main` updates the main Netlify address.
 - The two reference videos stay local and out of the repo; this spec contains everything needed from them.
