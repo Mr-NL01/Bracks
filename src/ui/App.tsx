@@ -1,7 +1,8 @@
+import { DebugPage } from './DebugPage'
 import { buildDate, buildLabel } from './buildInfo'
 import { useSystemTheme } from './useSystemTheme'
 
-export function App() {
+function Placeholder() {
   const theme = useSystemTheme()
   return (
     <main className="placeholder">
@@ -18,6 +19,15 @@ export function App() {
         <div>{buildDate(__BUILD_INFO__)}</div>
       </div>
       <div className="theme-badge">System appearance: {theme}</div>
+      <a className="debug-link" href="/debug">
+        Debug
+      </a>
     </main>
   )
+}
+
+/** Tiny path-based routing until the real screens arrive (step 12). */
+export function App({ path = window.location.pathname }: { path?: string }) {
+  if (path.replace(/\/+$/, '') === '/debug') return <DebugPage />
+  return <Placeholder />
 }

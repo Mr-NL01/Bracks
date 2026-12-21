@@ -2,51 +2,38 @@
  * Theme tokens (SPEC §9.1). Every colour in the app comes from these variables;
  * components never hard-code colours, so everything works in light and dark.
  *
- * Default ("auto"): follows the system setting via prefers-color-scheme, live.
- * Override: <html data-theme="light|dark"> (set from settings, step 12).
+ * Each token is light-dark(<light>, <dark>). Which one applies follows color-scheme:
+ * - default ("auto"): both, so the browser follows the system setting live;
+ * - override: <html data-theme="light|dark"> (set from settings, step 12).
  */
-:root,
-:root[data-theme='light'] {
-  color-scheme: light;
-  --bg: #f4f1ec;
-  --surface: #fffaf2;
-  --text: #1f2a44;
-  --text-muted: #6b7286;
-  --rail: #1f2a44;
-  --sleeper: #c98a4b;
-  --accent: #ffc531;
-  --success: #3bb273;
-  --mistake: #e5484d;
-  --border: #e3ddd3;
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(#f4f1ec, #121a2e);
+  --surface: light-dark(#fffaf2, #1b2540);
+  --text: light-dark(#1f2a44, #eef0f6);
+  --text-muted: light-dark(#6b7286, #9aa3bb);
+  --border: light-dark(#e3ddd3, #2b3656);
+
+  /* Board */
+  --cell: light-dark(#fffaf2, #1b2540);
+  --grid-line: light-dark(#d9d1c4, #33406a);
+  --given: light-dark(#e6dccd, #2c3a63);
+
+  /* Track (night railway: warm lamp glow on sleepers) */
+  --rail: light-dark(#1f2a44, #c9d1e6);
+  --sleeper: light-dark(#c98a4b, #e0a565);
+
+  /* Signals */
+  --accent: light-dark(#ffc531, #ffd25e);
+  --success: light-dark(#3bb273, #4cc685);
+  --mistake: light-dark(#e5484d, #f0646a);
 }
 
-/* Night railway: deep blue board, warm lamp glow on sleepers. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --bg: #121a2e;
-    --surface: #1b2540;
-    --text: #eef0f6;
-    --text-muted: #9aa3bb;
-    --rail: #c9d1e6;
-    --sleeper: #e0a565;
-    --accent: #ffd25e;
-    --success: #4cc685;
-    --mistake: #f0646a;
-    --border: #2b3656;
-  }
+:root[data-theme='light'] {
+  color-scheme: light;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #121a2e;
-  --surface: #1b2540;
-  --text: #eef0f6;
-  --text-muted: #9aa3bb;
-  --rail: #c9d1e6;
-  --sleeper: #e0a565;
-  --accent: #ffd25e;
-  --success: #4cc685;
-  --mistake: #f0646a;
-  --border: #2b3656;
 }
