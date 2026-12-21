@@ -1,0 +1,30 @@
+# Bracks: house rules for every session
+
+Bracks is a train-tracks logic puzzle, built as a web app / PWA for the iPhone first.
+
+## Before you start
+- Read **SPEC.md** (the single source of truth) and **PLAN.md** (the step-by-step build plan).
+- A request like "Do step N of PLAN.md" means: build exactly that step, nothing from later steps.
+
+## How we work
+- One step = one session = one branch = one pull request. Never push to `main` directly.
+- At the end of a step, tell the user what to test, following the step's **Test checkpoint** in PLAN.md.
+- In the same pull request, tick the step off in PLAN.md's status table (⬜ → ✅) once the user is happy.
+- If a decision changes, update SPEC.md and add a line to its decisions log (§14).
+- The user writes in plain language and tests on an iPhone. Keep explanations short and non-technical.
+- Never use em dashes in text written for the user.
+
+## Code rules
+- `src/engine` and `src/solver` are pure TypeScript with **no UI dependencies** (enforced by ESLint).
+  UI lives in `src/ui`, `src/board`, `src/fx`. Layout: SPEC §10.
+- **Every step adds tests** (Vitest). CI runs typecheck, lint, tests and build on every pull request.
+- **Mobile first**: portrait iPhone, safe areas (notch / home bar), touch before mouse.
+- **Theming**: every colour comes from the CSS variables in `src/ui/theme.css`. No hard-coded colours
+  in components. Dark mode follows the system setting by default (SPEC §9.1); check both themes.
+- Respect reduced motion (`prefers-reduced-motion`) for every animation.
+- Tunable numbers (timings, ticket rewards, ...) go in one config file, not scattered in code.
+
+## Commands
+- `npm run dev` · dev server
+- `npm run typecheck` · `npm run lint` · `npm test` · `npm run build`
+- Run all four before pushing.

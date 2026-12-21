@@ -1,0 +1,20 @@
+# Netlify reads these settings when the repo is imported (PLAN.md step 1).
+# Every merge to main deploys the main address; every pull request gets a preview link.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Single-page app: unknown paths (e.g. /debug later) serve index.html.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
