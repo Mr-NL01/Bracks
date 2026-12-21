@@ -12,7 +12,7 @@ import { GUTTER, MARGIN } from './geometry'
  */
 
 const STUB = 0.22
-const TRACK_WIDTH = 0.16
+const TRACK_WIDTH = 0.2
 
 const SIDE_POINT: Record<Side, [number, number]> = {
   N: [0.5, 0],
