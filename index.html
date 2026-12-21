@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Dark mode follows the phone's system setting by default (SPEC §9.1). -->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f4f1ec" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121a2e" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Bracks" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Bracks</title>
+    <script>
+      // Apply a manual Light/Dark override before the first paint, so there is no flash.
+      // With no override ("auto"), CSS follows prefers-color-scheme on its own.
+      try {
+        var saved = JSON.parse(localStorage.getItem('bracks') || 'null')
+        var theme = saved && saved.settings && saved.settings.theme
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

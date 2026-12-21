@@ -1,0 +1,52 @@
+/*
+ * Theme tokens (SPEC §9.1). Every colour in the app comes from these variables;
+ * components never hard-code colours, so everything works in light and dark.
+ *
+ * Default ("auto"): follows the system setting via prefers-color-scheme, live.
+ * Override: <html data-theme="light|dark"> (set from settings, step 12).
+ */
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f1ec;
+  --surface: #fffaf2;
+  --text: #1f2a44;
+  --text-muted: #6b7286;
+  --rail: #1f2a44;
+  --sleeper: #c98a4b;
+  --accent: #ffc531;
+  --success: #3bb273;
+  --mistake: #e5484d;
+  --border: #e3ddd3;
+}
+
+/* Night railway: deep blue board, warm lamp glow on sleepers. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #121a2e;
+    --surface: #1b2540;
+    --text: #eef0f6;
+    --text-muted: #9aa3bb;
+    --rail: #c9d1e6;
+    --sleeper: #e0a565;
+    --accent: #ffd25e;
+    --success: #4cc685;
+    --mistake: #f0646a;
+    --border: #2b3656;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #121a2e;
+  --surface: #1b2540;
+  --text: #eef0f6;
+  --text-muted: #9aa3bb;
+  --rail: #c9d1e6;
+  --sleeper: #e0a565;
+  --accent: #ffd25e;
+  --success: #4cc685;
+  --mistake: #f0646a;
+  --border: #2b3656;
+}
