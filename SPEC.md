@@ -261,13 +261,15 @@ Output per level (JSON):
   "rows": [3, 2, 4, 1, 5, 3, 2, 6, 4, 2, 3, 5],
   "cols": [4, 3, 5, 6, 2, 4, 7, 3, 4, 2],
   "givens": [{ "r": 2, "c": 3, "p": "SE" }, { "r": 5, "c": 5, "p": "H" }],
-  "solution": "....SE H V ...",
+  "solution": ". . SE H H SW . . . . / . . V . . V . . . . / …",
   "difficulty": { "tier": 2, "score": 37, "techniques": ["fullLine", "deadEnd", "forced"] },
   "seed": 88231
 }
 ```
 
 Piece codes: `H` (W–E), `V` (N–S), `NE`, `NW`, `SE`, `SW` (named after the two sides they connect).
+
+`solution` format: rows from top to bottom separated by ` / `, cells from left to right separated by a space, `.` for a cell without track. `entry` and `exit` give the border cell plus the side that faces outside the grid. Rows and columns count from 0 at the top left.
 
 ### 7.3 Exact solver (uniqueness checker)
 

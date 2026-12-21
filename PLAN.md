@@ -19,7 +19,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 | # | Step | Phase | Status |
 |---|---|---|---|
 | 1 | Setup, hosting and access check | 0 · Setup | ✅ |
-| 2 | Board model and level format | 1 · Engine | ⬜ |
+| 2 | Board model and level format | 1 · Engine | ✅ |
 | 3 | Level generator + uniqueness solver | 1 · Engine | ⬜ |
 | 4 | Rule solver + Level lab | 1 · Engine | ⬜ |
 | 5 | Advanced techniques + level pool | 1 · Engine | ⬜ |

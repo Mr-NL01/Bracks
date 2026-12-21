@@ -65,3 +65,92 @@ body {
     transition: none;
   }
 }
+
+.debug-link {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+/* Debug page */
+.debug {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.debug-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.debug-header h1 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.debug-back {
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 15px;
+}
+
+.segmented {
+  display: flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 3px;
+}
+
+.segmented button {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 8px 0;
+  border-radius: 8px;
+}
+
+.segmented button[aria-selected='true'] {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.plain-board {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.debug-info {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.debug-info dt {
+  color: var(--text-muted);
+}
+
+.debug-info dd {
+  margin: 0;
+}
+
+.debug-info .ok {
+  color: var(--success);
+}
+
+.debug-info .bad {
+  color: var(--mistake);
+}

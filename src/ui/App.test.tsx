@@ -35,7 +35,7 @@ afterEach(() => {
 describe('placeholder page', () => {
   it('shows the name and build info', () => {
     mockMatchMedia(false)
-    render(<App />)
+    render(<App path="/" />)
     expect(screen.getByRole('heading', { name: 'Bracks' })).toBeTruthy()
     expect(screen.getByText('Build PR #1 · a1b2c3d')).toBeTruthy()
   })
@@ -43,7 +43,7 @@ describe('placeholder page', () => {
   it('follows the system appearance live', () => {
     vi.stubGlobal('__BUILD_INFO__', { commit: 'x', pr: null, context: 'local', builtAt: '2026-12-21T00:00:00Z' })
     const media = mockMatchMedia(false)
-    render(<App />)
+    render(<App path="/" />)
     expect(screen.getByText('System appearance: light')).toBeTruthy()
     act(() => media.set(true))
     expect(screen.getByText('System appearance: dark')).toBeTruthy()
