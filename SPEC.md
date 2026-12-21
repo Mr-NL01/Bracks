@@ -24,7 +24,8 @@
 | **Business model** | None: no ads, no shop, no accounts |
 | **Audio** | None in v1 |
 | **Not included** | Multiplayer, leaderboards, fake social stats ("68% of players…"), ads, mascots |
-| **Later** | Daily puzzle + streak, endless mode, sound, extra mechanics (§13) |
+| **Endless mode** | New levels generated on the phone, with generator settings in Settings (§6.4) |
+| **Later** | Daily puzzle + streak, sound, extra mechanics (§13) |
 
 **Design pillars**
 
@@ -216,10 +217,18 @@ Design decisions:
 
 ### 6.3 Level select (decided: simple level grid)
 
-- Home stays minimal: **Continue · Level N** is the big button; a secondary **Levels** button opens the grid.
+- Home stays minimal: **Continue · Level N** is the big button; secondary **Levels** (opens the grid) and **Endless** (§6.4) buttons.
 - The grid has **4 pages, one per pack, each a 5 × 5 grid of 25 tiles**. Swipe left/right between pages; dots show which page you're on, and the page title shows the pack name with its total stars (e.g. *Meadow · 61/75 ★*).
 - Each tile shows the level number, its stars and its best time. Solved tiles can be replayed. The next unsolved level pulses. Later levels are locked (dimmed with a small lock) and unlock in order.
 - Opening the grid jumps straight to the page with your current level.
+
+### 6.4 Endless mode and generator settings
+
+Besides the 100 fixed levels, the game can make new levels on the phone with the same generator (§7.2).
+
+- **Settings → Level generator** holds the generator settings: grid size, coverage (share of cells on the route), straightness, longest straight run, extra givens and look-ahead. Defaults are the values tuned in PLAN step 3 (coverage 40–55 %, straightness 0.35, longest straight 7, no extra givens, look-ahead on). A **Reset to defaults** button restores them. Saved on the phone (§11).
+- **Endless** on the Home screen generates a level with these settings in the background and plays it like any other level (timer, hearts, hints, stats card). Every endless level is checked the same way as the fixed ones: one solution, solvable by logic alone.
+- Endless levels don't count towards pack stars or tickets; they keep their own small stats (levels played, best time per size).
 
 ---
 
@@ -349,7 +358,7 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
 | **Game** | Top bar: back · Level N · **timer** · settings. Second row: hearts · progress bar. Board with clues. Under the board: Undo. Bottom: Smart Hint 💡 and Reveal 🔍 with ticket costs. |
 | **Level stats** | §9.4: short stats card + **Next level**. |
 | **Your stats** | Overall: levels solved, total stars, 3-star rate, total play time, average time per size, hints used. |
-| **Settings** | Reduced motion, dark mode (**auto** = follow system, default / light / dark), haptics (Android only), replay tutorial, reset progress (with confirm). |
+| **Settings** | Level generator (§6.4), reduced motion, dark mode (**auto** = follow system, default / light / dark), haptics (Android only), replay tutorial, reset progress (with confirm). |
 
 ---
 
@@ -482,7 +491,9 @@ The **engine and solver have no UI dependencies**, so the game, the generator an
   levels: { [id]: { solved: boolean, stars: 0-3, bestTimeMs: number, bestScore: number } },
   tickets: number,
   current: { levelId, edges, xs, hearts, score, elapsedMs, history } | null,  // resume mid-level
-  settings: { reducedMotion, theme: 'auto' | 'light' | 'dark' /* default 'auto' */, haptics },
+  settings: { reducedMotion, theme: 'auto' | 'light' | 'dark' /* default 'auto' */, haptics,
+              generator: { size, coverage, straightness, maxStraight, extraGivens, lookAhead } },
+  endless: { played: number, bestTimeMs: { [size]: number } },
   stats: { solved, threeStars, totalTimeMs, trackLaid, hintsUsed, bestCombo }
 }
 ```
@@ -499,15 +510,14 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 1 | **Engine, solvers and generator** (riskiest, so first) | 2–5 |
 | 2 | Playable board with the agreed controls | 6–8 |
 | 3 | Look and feel, finish animation, stats page | 9–11 |
-| 4 | Game loop: home, level grid, saving, hints, tutorial, PWA | 12–15 |
-| 5 | 100 levels, tuning, release | 16–17 |
+| 4 | Game loop: home, level grid, saving, hints, tutorial, PWA, endless mode | 12–16 |
+| 5 | 100 levels, tuning, release | 17–18 |
 
 ---
 
 ## 13. Future ideas (not in v1)
 
 - **Daily puzzle + streak**: one seeded level per day (no server needed), streak counter, week calendar.
-- **Endless mode**: generate levels on the device at a chosen size and difficulty.
 - **Sound**: soft SFX (track click, clue chime) as an option.
 - **More packs** beyond level 100, including wider zoom-first boards (14×14, 15×15).
 - **New mechanics** for later packs (each needs solver support):
@@ -530,6 +540,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-21 | Level grid with 4 pages × 25 · timer always visible at the top · 12×16 max · no auto-X · controls per §4.2 |
 | 2026-12-21 | Hosting on Netlify instead of GitHub Pages (private repo, preview link per pull request) · build follows PLAN.md with a test checkpoint after each step |
 | 2026-12-21 | Generator accepts only levels that logic alone solves without guessing (§7.2 steps 3–4, §7.3); this proves uniqueness and is ~20× faster than the plain search |
+| 2026-12-21 | Longest straight run default 7 cells · **Endless mode moves into v1**: the generator settings live in the game's Settings, and the game can make new levels on the phone (§6.4, PLAN step 16) |
 | 2026-12-21 | **Dark mode required**, default **Auto** = follows the phone's system setting live; manual Light/Dark override in settings (§9.1) |
 
 **Still to confirm in playtest**: the double-tap timing (~250 ms) and whether "slide back to remove" is wanted (PLAN.md step 7).

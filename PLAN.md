@@ -33,8 +33,9 @@ Steps can be reordered or split if a checkpoint shows we need to.
 | 13 | Stars, tickets and hints | 4 · Game loop | ⬜ |
 | 14 | Tutorial | 4 · Game loop | ⬜ |
 | 15 | Installable app + offline | 4 · Game loop | ⬜ |
-| 16 | The 100 levels | 5 · Content | ⬜ |
-| 17 | Playtest, polish, release v1 | 5 · Content | ⬜ |
+| 16 | Endless mode + generator settings | 4 · Game loop | ⬜ |
+| 17 | The 100 levels | 5 · Content | ⬜ |
+| 18 | Playtest, polish, release v1 | 5 · Content | ⬜ |
 
 ---
 
@@ -118,7 +119,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 - Level lab: filter by size/tier, **approve / reject** buttons, notes.
 
 **Test checkpoint**
-- [ ] Browse the pool in the lab; approve a handful of favourites and reject some duds (this trains your eye for step 16).
+- [ ] Browse the pool in the lab; approve a handful of favourites and reject some duds (this trains your eye for step 17).
 - [ ] Is there enough variety at every size?
 
 ---
@@ -251,11 +252,25 @@ Steps can be reordered or split if a checkpoint shows we need to.
 - [ ] Airplane mode: the game still works.
 - [ ] After a new version is merged, the app picks it up.
 
+### Step 16 — Endless mode + generator settings
+
+**Goal**: besides the 100 fixed levels, the game can make new levels on your phone, with the generator settings you choose (SPEC §6.4).
+
+**Built**
+- **Settings → Level generator**: size, coverage, straightness, longest straight, extra givens, look-ahead. Defaults are the values tuned in step 3; a **Reset to defaults** button. Saved on the phone.
+- **Endless** button on Home: a new level is generated with those settings (in the background, so the screen never freezes) and played like any other level, with timer, hearts and hints.
+- A small endless stats line: levels played, best time per size.
+
+**Test checkpoint**
+- [ ] Change a setting (e.g. size 12×16, longest straight 4), start Endless: the level follows the settings.
+- [ ] Close and reopen the app: the settings are still there.
+- [ ] Making a 12×16 level on the iPhone feels quick enough (target: a few seconds at most).
+
 ---
 
 ## Phase 5 · Content and release
 
-### Step 16 — The 100 levels
+### Step 17 — The 100 levels
 
 **Built**: final generation run; curation in the Level lab; ordering into 4 packs of 25 following the size and tier curve (SPEC §6.1); automated test that checks all 100 levels.
 
@@ -263,7 +278,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 - [ ] Play the first, middle and last few levels of each pack: does difficulty rise smoothly?
 - [ ] Swap out any level you don't like (the lab has the pool).
 
-### Step 17 — Playtest, polish, release v1
+### Step 18 — Playtest, polish, release v1
 
 **Built**: fixes from your playtest notes, performance check on 12×16, final polish, version **v1.0** on the main Netlify address.
 
@@ -275,4 +290,4 @@ Steps can be reordered or split if a checkpoint shows we need to.
 
 ## After v1
 
-Ideas from SPEC §13 (daily puzzle + streak, endless mode, sound, more packs, new mechanics) become new steps here once v1 is done.
+Ideas from SPEC §13 (daily puzzle + streak, sound, more packs, new mechanics) become new steps here once v1 is done.
