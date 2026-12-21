@@ -154,3 +154,144 @@ body {
 .debug-info .bad {
   color: var(--mistake);
 }
+
+.debug-next {
+  margin-left: auto;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 15px;
+}
+
+/* Generator page */
+.gen-controls {
+  display: flex;
+  gap: 10px;
+  align-items: end;
+}
+
+.gen-controls label,
+.gen-knobs label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.gen-controls select,
+.gen-controls input {
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS from zooming in on focus */
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 8px;
+  width: 7em;
+}
+
+.gen-knobs {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+.gen-knobs[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 12px;
+}
+
+.gen-knobs summary {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.gen-knobs input[type='range'] {
+  width: 100%;
+  accent-color: var(--sleeper);
+}
+
+.gen-knobs .range-pair {
+  display: flex;
+  gap: 8px;
+}
+
+.gen-knobs .check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+
+.gen-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.gen-actions button,
+button.small {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.gen-actions button {
+  flex: 1;
+}
+
+button.small {
+  padding: 7px 10px;
+}
+
+.gen-actions button.primary {
+  background: var(--rail);
+  color: var(--bg);
+  border-color: var(--rail);
+}
+
+.gen-actions button:disabled {
+  opacity: 0.5;
+}
+
+.busy {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.bad {
+  color: var(--mistake);
+}
+
+.gen-batch-title {
+  font-size: 15px;
+  margin: 8px 0;
+}
+
+.gen-batch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.gen-thumb {
+  font: inherit;
+  font-size: 12px;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}

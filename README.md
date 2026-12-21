@@ -15,4 +15,10 @@ npm run dev
 
 Checks (also run in CI on every pull request): `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
 
+Generate levels from the command line (prints timings; `--out` writes JSON):
+
+```bash
+npm run gen -- --size 12x16 --count 10 --seed 1
+```
+
 Hosting: Netlify, configured in `netlify.toml`. Every pull request gets a preview link.

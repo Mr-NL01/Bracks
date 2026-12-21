@@ -17,8 +17,8 @@ export default tseslint.config(
     },
   },
   {
-    // The engine and solver must stay free of UI code (SPEC §10).
-    files: ['src/engine/**', 'src/solver/**'],
+    // The engine, solver and generator must stay free of UI code (SPEC §10).
+    files: ['src/engine/**', 'src/solver/**', 'src/generator/**'],
     rules: {
       'no-restricted-imports': [
         'error',
