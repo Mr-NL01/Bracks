@@ -95,12 +95,12 @@ export function PlainBoard({ level, board, svgRef }: PlainBoardProps) {
       </g>
       <g fill="var(--text)" fontSize={0.5} fontWeight={700} textAnchor="middle" dominantBaseline="central" style={{ fontVariantNumeric: 'tabular-nums' }}>
         {level.cols.map((n, c) => (
-          <text key={`c${c}`} x={c + 0.5} y={-0.62}>
+          <text key={`c${c}`} x={c + 0.5} y={-0.72}>
             {n}
           </text>
         ))}
         {level.rows.map((n, r) => (
-          <text key={`r${r}`} x={-0.66} y={r + 0.5}>
+          <text key={`r${r}`} x={-0.7} y={r + 0.5}>
             {n}
           </text>
         ))}

@@ -34,6 +34,9 @@ export function DebugPage() {
           ‹ Home
         </a>
         <h1>Debug · Levels</h1>
+        <a href="/debug/generator" className="debug-next">
+          Generator ›
+        </a>
       </header>
 
       <div className="segmented" role="tablist" aria-label="Level">

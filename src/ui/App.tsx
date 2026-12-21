@@ -1,4 +1,5 @@
 import { DebugPage } from './DebugPage'
+import { GeneratorPage } from './GeneratorPage'
 import { buildDate, buildLabel } from './buildInfo'
 import { useSystemTheme } from './useSystemTheme'
 
@@ -28,6 +29,8 @@ function Placeholder() {
 
 /** Tiny path-based routing until the real screens arrive (step 12). */
 export function App({ path = window.location.pathname }: { path?: string }) {
-  if (path.replace(/\/+$/, '') === '/debug') return <DebugPage />
+  const route = path.replace(/\/+$/, '')
+  if (route === '/debug') return <DebugPage />
+  if (route === '/debug/generator') return <GeneratorPage />
   return <Placeholder />
 }
