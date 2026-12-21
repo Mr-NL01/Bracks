@@ -1,0 +1,275 @@
+# Bracks — Build Plan
+
+Step-by-step plan to build Bracks as described in [SPEC.md](SPEC.md). **Each step ends with a test checkpoint.** We test, adjust if needed, and only then move to the next step.
+
+## How we work
+
+1. **One step = one cloud session = one pull request.** Start a session at claude.ai/code (or in the Claude iPhone app → Code) on repo `Mr-NL01/Bracks`, branch `main`, and type:
+   > `Do step N of PLAN.md`
+2. Claude builds the step, opens a **pull request**, and tells you what to test.
+3. Netlify posts a **preview link** on the pull request. Open it on your iPhone and go through the step's **Test checkpoint**.
+4. Give feedback **in the same session** ("the X chain is too sensitive", "make the clues bigger"). Claude updates the same pull request and the preview refreshes.
+5. When you're happy, **merge** the pull request on GitHub. Claude ticks the step off in the status table below as part of that pull request.
+6. If a decision changes, Claude also updates SPEC.md and adds a line to its decisions log (§14), so the spec stays the single source of truth.
+
+Steps can be reordered or split if a checkpoint shows we need to.
+
+## Status
+
+| # | Step | Phase | Status |
+|---|---|---|---|
+| 1 | Setup, hosting and access check | 0 · Setup | ⬜ |
+| 2 | Board model and level format | 1 · Engine | ⬜ |
+| 3 | Level generator + uniqueness solver | 1 · Engine | ⬜ |
+| 4 | Rule solver + Level lab | 1 · Engine | ⬜ |
+| 5 | Advanced techniques + level pool | 1 · Engine | ⬜ |
+| 6 | Board on screen (plain) | 2 · Playable | ⬜ |
+| 7 | **Controls** (key checkpoint) | 2 · Playable | ⬜ |
+| 8 | Game rules: checking, hearts, timer, win | 2 · Playable | ⬜ |
+| 9 | Visual design | 3 · Look & feel | ⬜ |
+| 10 | Micro-animations | 3 · Look & feel | ⬜ |
+| 11 | Finish animation + stats page | 3 · Look & feel | ⬜ |
+| 12 | Home, level grid, saving | 4 · Game loop | ⬜ |
+| 13 | Stars, tickets and hints | 4 · Game loop | ⬜ |
+| 14 | Tutorial | 4 · Game loop | ⬜ |
+| 15 | Installable app + offline | 4 · Game loop | ⬜ |
+| 16 | The 100 levels | 5 · Content | ⬜ |
+| 17 | Playtest, polish, release v1 | 5 · Content | ⬜ |
+
+---
+
+## Phase 0 · Setup
+
+### Step 1 — Setup, hosting and access check
+
+**Goal**: an empty app that builds, deploys and opens on your phone, and proof that cloud sessions can work on the repo.
+
+**Built**
+- Project skeleton: Vite + React + TypeScript, linting, Vitest.
+- `CLAUDE.md` with the house rules for every future session: read SPEC.md and PLAN.md first; engine/solver code has no UI dependencies; every step adds tests; mobile-first; update the status table and the decisions log.
+- GitHub Actions check on every pull request: type check, tests, build.
+- `netlify.toml` (build command, output folder, previews per pull request).
+- Placeholder page: "Bracks" plus the build number and date, so you can see which version you're looking at.
+
+**Your part (one time, ~5 minutes)**: go to netlify.com → sign up with GitHub → **Add new site → Import an existing project → GitHub** → allow access to `Bracks` → **Deploy**. The settings come from `netlify.toml`.
+
+**Test checkpoint**
+- [ ] The session could read the repo and open a pull request (this is the access check).
+- [ ] The Netlify preview link opens on your iPhone and shows the build number.
+- [ ] Safari → Share → **Add to Home Screen** works (full install polish comes in step 15).
+
+---
+
+## Phase 1 · Engine (riskiest part first)
+
+### Step 2 — Board model and level format
+
+**Goal**: the game's "brain" can describe a board, a level and a solution.
+
+**Built**
+- Cell/edge model, pieces (`H V NE NW SE SW`), entrance/exit, clues (SPEC §4.1, §7.2).
+- Level file format + a checker (clues match the solution, entrance/exit on the border, path is one simple route).
+- 3 hand-made test levels: 8×8, 10×12, 12×16.
+- A `/debug` page that draws each level and its solution with plain squares and lines.
+
+**Test checkpoint**
+- [ ] Open `/debug` on your phone: all 3 levels and solutions show correctly.
+- [ ] **First impression of 12×16 on your screen**: are the cells big enough? (Decide early; this affects everything after.)
+
+### Step 3 — Level generator + uniqueness solver
+
+**Goal**: the computer makes valid levels with exactly one solution.
+
+**Built**
+- Random route maker with tuning knobs (coverage %, how many turns).
+- Exact solver that counts solutions (stops at 2).
+- Add givens until unique, then remove every given that isn't needed (SPEC §7.2–7.3).
+- `/debug/generator` page: pick a size and seed → generate → see puzzle, solution, number of givens and how long it took.
+- Command-line generator for later batch use.
+
+**Test checkpoint**
+- [ ] Generate ~10 levels at 8×8, 10×12 and 12×16. Do they look like interesting routes (not long boring straights)?
+- [ ] Is 12×16 generation fast enough (target: under ~10 s per level)? If not, Claude applies the backup plan from SPEC §7.3 before we continue.
+- [ ] Adjust the knobs (coverage, turns) until the routes look right to you.
+
+### Step 4 — Rule solver + Level lab
+
+**Goal**: the computer solves levels the way a person does, step by step, and explains each step. This later becomes the Smart Hint, and it grades difficulty.
+
+**Built**
+- Techniques T1–T9 from SPEC §7.4, each with its explanation text.
+- Difficulty tier and score per level.
+- **Level lab** page: open a level, press **Next step** to see the solver's next deduction highlighted with its explanation; see which techniques a level needs.
+
+**Test checkpoint**
+- [ ] Step through 3–5 levels. Does each explanation make sense to you as a player?
+- [ ] Do the tiers feel right (a tier 1 level feels easier than a tier 2)?
+- [ ] Rewrite any hint text you don't like; Claude updates it.
+
+### Step 5 — Advanced techniques + level pool
+
+**Goal**: harder levels for packs 3–4 and a big pool to choose the 100 from.
+
+**Built**
+- Techniques T10–T12, speed improvements for 12×16.
+- Batch generation of a candidate pool (~400 levels across all sizes and tiers), with statistics.
+- Level lab: filter by size/tier, **approve / reject** buttons, notes.
+
+**Test checkpoint**
+- [ ] Browse the pool in the lab; approve a handful of favourites and reject some duds (this trains your eye for step 16).
+- [ ] Is there enough variety at every size?
+
+---
+
+## Phase 2 · Playable
+
+### Step 6 — Board on screen (plain)
+
+**Goal**: the real game board, still in plain looks, at every size.
+
+**Built**
+- SVG board: clues, entrance/exit stubs, shaded givens, X, `?` tiles, stubs and full pieces.
+- Fits the phone screen: width up to 12 columns, tall boards up to 16 rows, iPhone notch/home-bar safe areas.
+- Two-finger pinch zoom/pan with clue numbers pinned to the edges (SPEC §6.2).
+- Top bar with level number and a timer (not ticking yet).
+
+**Test checkpoint**
+- [ ] Open levels of every size on your phone: is everything readable and does it fit?
+- [ ] Zoom in on a 12×16 board: do the clues stay visible?
+
+### Step 7 — Controls ⭐ key checkpoint
+
+**Goal**: the game *feels* right in your hands. Nothing is checked yet: you can play freely on any level to judge the feel.
+
+**Built** (exactly as SPEC §4.2)
+- Tap = X, tap on X = clear, double tap = `?` track.
+- Slide from an empty or X cell = chain of X over empty cells.
+- Slide from a track cell = lay track along your finger; snapping, so a wobbly swipe still makes a straight line.
+- Undo (a whole slide = one undo).
+- A hidden **tuning panel** (opened from the debug menu) with sliders for the double-tap window and slide sensitivity, so you can tune them on the phone itself.
+
+**Test checkpoint**
+- [ ] Complete a full row of 10 track cells in one swipe.
+- [ ] X out a whole row in one swipe; tap a single X; tap it again to clear.
+- [ ] Double tap a cell for `?`, then slide track out of it.
+- [ ] Fast tapping on several cells in a row: does every tap register correctly?
+- [ ] Set the tuning sliders to what feels best; those become the defaults.
+- [ ] Decide: is "slide back to remove the last step" wanted?
+
+**Anything that feels off gets changed here, before we continue.**
+
+### Step 8 — Game rules: checking, hearts, timer, win
+
+**Goal**: a complete, playable game, still plain-looking.
+
+**Built**
+- Instant checking (SPEC §4.3), including the delayed check of a single-tap X (SPEC §4.2).
+- 3 hearts, the **Out of hearts** dialog (Retry / Keep going).
+- Clue states (green when done, red if over), progress bar.
+- Timer at the top: starts at your first move, pauses in the background, stops at the win.
+- Score and combo (as plain text for now), win detection, a simple "Solved" message.
+
+**Test checkpoint**
+- [ ] Play 5 levels start to finish, including some mistakes on purpose.
+- [ ] Double-tap a track cell quickly: no heart lost for the brief X.
+- [ ] Leave the app mid-level and come back: the timer paused.
+- [ ] **The big question: is it fun?** If not, we fix the core here, before spending time on polish.
+
+---
+
+## Phase 3 · Look & feel
+
+### Step 9 — Visual design
+
+**Goal**: Bracks gets its own look.
+
+**Built**
+- **Two style directions** you can switch between in the preview, e.g. *Warm wood* (cream board, chunky wooden sleepers) and *Clean modern* (flat, crisp, minimal), both following SPEC §9.1.
+- Typography, colours, pack accent colours, dark mode.
+
+**Test checkpoint**
+- [ ] Compare both styles on your phone, in light and dark mode. Pick one, or mix parts of both.
+
+### Step 10 — Micro-animations
+
+**Goal**: every action feels alive (SPEC §9.2).
+
+**Built**: track drawing and sleepers snapping in, X drawing, clue pop, line shimmer, mistake shake and heart crack, floating score, combo words, progress bar, reduced-motion fallback.
+
+**Test checkpoint**
+- [ ] Play 2–3 levels. Is anything too slow, too much or too subtle? Claude tunes durations from your notes.
+- [ ] Turn on iPhone **Reduce Motion** (Settings → Accessibility → Motion): the game should switch to calm fades.
+
+### Step 11 — Finish animation + stats page
+
+**Goal**: the end of a level feels rewarding (SPEC §9.3–9.4).
+
+**Built**: light runs along the finished track (tap to skip) → X cells fade back → stats card (time, stars, mistakes, hints, pieces, best combo, score) → **Next level** with the slide transition.
+
+**Test checkpoint**
+- [ ] Finish a few levels: does the light run feel good, with the right speed?
+- [ ] Is the stats page quick to read? Anything missing or unnecessary?
+- [ ] Replay a level faster: does **New best!** appear?
+
+---
+
+## Phase 4 · Game loop
+
+### Step 12 — Home, level grid, saving
+
+**Built**: splash, home (Continue · Level N + Levels), level grid (4 pages × 25 tiles, 5 × 5), unlocking in order, saving progress and best times, **resume mid-level** (board, hearts and timer), settings screen.
+
+**Test checkpoint**
+- [ ] Swipe through the 4 pages; tiles show stars and best times.
+- [ ] Close the app completely mid-level and reopen: everything restored.
+- [ ] Settings work (dark mode, reduced motion, reset progress with confirmation).
+
+### Step 13 — Stars, tickets and hints
+
+**Built**: star rules, tickets (start with 5, earn per 3 stars, pack bonus), **Smart Hint** (live rule solver on your current board, highlighted with explanation card) and **Reveal**.
+
+**Test checkpoint**
+- [ ] Get stuck on purpose and use a Smart Hint: is the explanation helpful?
+- [ ] Does the ticket economy feel generous enough, or too generous? Tune the numbers.
+
+### Step 14 — Tutorial
+
+**Built**: levels 1–3 with interactive overlays teaching tap, double tap and both slides, plus one rule per level. Replayable from settings.
+
+**Test checkpoint**
+- [ ] Hand your phone to someone who has never seen the game and **don't explain anything**. Can they play level 4 on their own?
+
+### Step 15 — Installable app + offline
+
+**Built**: app icon, launch screen, full-screen mode when installed from the home screen, offline play, a gentle "new version available" refresh, overall stats screen.
+
+**Test checkpoint**
+- [ ] Install from Safari to your home screen; it opens full-screen like a real app.
+- [ ] Airplane mode: the game still works.
+- [ ] After a new version is merged, the app picks it up.
+
+---
+
+## Phase 5 · Content and release
+
+### Step 16 — The 100 levels
+
+**Built**: final generation run; curation in the Level lab; ordering into 4 packs of 25 following the size and tier curve (SPEC §6.1); automated test that checks all 100 levels.
+
+**Test checkpoint**
+- [ ] Play the first, middle and last few levels of each pack: does difficulty rise smoothly?
+- [ ] Swap out any level you don't like (the lab has the pool).
+
+### Step 17 — Playtest, polish, release v1
+
+**Built**: fixes from your playtest notes, performance check on 12×16, final polish, version **v1.0** on the main Netlify address.
+
+**Test checkpoint**
+- [ ] Play over a few days on your installed app; report anything odd in a session.
+- [ ] Sign off on v1.0. 🎉
+
+---
+
+## After v1
+
+Ideas from SPEC §13 (daily puzzle + streak, endless mode, sound, more packs, new mechanics) become new steps here once v1 is done.
