@@ -4,6 +4,7 @@
  *   npm run gen -- --size 12x16 --count 10 --seed 1 [--out levels.json]
  *
  * Knobs: --coverage 0.4-0.55  --straightness 0.35  --max-straight 5  --extra-givens 0  --no-look-ahead
+ * --tier 1|2 makes levels that need only human techniques up to that tier.
  * Prints a table of stats; writes the levels as JSON to --out (or nothing).
  */
 import { writeFileSync } from 'node:fs'
@@ -27,10 +28,13 @@ if (arg('straightness')) knobs.straightness = Number(arg('straightness'))
 if (arg('max-straight')) knobs.maxStraight = Number(arg('max-straight'))
 if (arg('extra-givens')) knobs.extraGivens = Number(arg('extra-givens'))
 if (process.argv.includes('--no-look-ahead')) knobs.lookAhead = false
+const tier = arg('tier')
+if (tier === '1' || tier === '2') knobs.logic = tier === '1' ? 1 : 2
+else if (tier) throw new Error('--tier must be 1 or 2')
 
 const levels: Level[] = []
 const times: number[] = []
-console.error(`seed   ms      givens  cells  turns  routes  solver-calls`)
+console.error(`seed   ms      givens  cells  turns  routes  solver-calls  tier  score`)
 for (let i = 0; i < count; i++) {
   const seed = seed0 + i
   const res = generateLevel(w, h, seed, knobs)
@@ -45,8 +49,8 @@ for (let i = 0; i < count; i++) {
   levels.push(level)
   times.push(stats.ms)
   console.error(
-    [seed, stats.ms, level.givens.length, check.trackCells, stats.turns, stats.routesTried, stats.solverCalls]
-      .map((v, j) => String(v).padEnd([7, 8, 8, 7, 7, 8, 0][j]!))
+    [seed, stats.ms, level.givens.length, check.trackCells, stats.turns, stats.routesTried, stats.solverCalls, level.difficulty?.tier ?? '-', level.difficulty?.score ?? '-']
+      .map((v, j) => String(v).padEnd([7, 8, 8, 7, 7, 8, 14, 6, 0][j]!))
       .join(''),
   )
 }

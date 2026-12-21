@@ -4,18 +4,7 @@ import { DEFAULT_KNOBS, type GenerateKnobs, type GenerateResult } from '../gener
 import { boardFromLevel } from '../engine/setup'
 import { validateLevel } from '../engine/validate'
 import { requestLevel } from './generatorClient'
-
-/** Grid sizes used by the 4 packs (SPEC §6.1). */
-const SIZES: [number, number][] = [
-  [8, 8],
-  [9, 9],
-  [10, 10],
-  [10, 12],
-  [11, 11],
-  [12, 12],
-  [12, 14],
-  [12, 16],
-]
+import { SIZES } from './sizes'
 
 interface Made {
   seed: number
@@ -78,6 +67,9 @@ export function GeneratorPage() {
           ‹ Levels
         </a>
         <h1>Debug · Generator</h1>
+        <a href="/debug/lab" className="debug-next">
+          Lab ›
+        </a>
       </header>
 
       <div className="gen-controls">

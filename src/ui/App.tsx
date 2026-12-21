@@ -1,5 +1,6 @@
 import { DebugPage } from './DebugPage'
 import { GeneratorPage } from './GeneratorPage'
+import { LabPage } from './LabPage'
 import { buildDate, buildLabel } from './buildInfo'
 import { useSystemTheme } from './useSystemTheme'
 
@@ -32,5 +33,6 @@ export function App({ path = window.location.pathname }: { path?: string }) {
   const route = path.replace(/\/+$/, '')
   if (route === '/debug') return <DebugPage />
   if (route === '/debug/generator') return <GeneratorPage />
+  if (route === '/debug/lab') return <LabPage />
   return <Placeholder />
 }
