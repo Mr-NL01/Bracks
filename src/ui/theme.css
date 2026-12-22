@@ -19,6 +19,8 @@
   --cell: light-dark(#fffaf2, #1b2540);
   --grid-line: light-dark(#d9d1c4, #33406a);
   --given: light-dark(#e6dccd, #2c3a63);
+  --unknown: light-dark(#fdeec2, #3a3f5c); /* `?` tile */
+  --mark: light-dark(#a39b8d, #6d7aa3); /* X */
 
   /* Track (night railway: warm lamp glow on sleepers) */
   --rail: light-dark(#1f2a44, #c9d1e6);

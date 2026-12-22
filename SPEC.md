@@ -211,7 +211,7 @@ Design decisions:
 
 - **Use the tall screen.** Above 10 columns, levels grow **taller instead of wider** (10×12, 12×14, 12×16). A portrait phone has room for ~16 rows.
 - **Cap width at 12 columns** for v1, so every board fits on screen without zooming. **12×16 is the maximum size** (confirmed).
-- **Zoom is still available** (two-finger pinch/pan, double-tap to fit). With zoomed in, the **clue numbers stay pinned** to the screen edges so you can always read them.
+- **Zoom is still available** (two-finger pinch/pan; a small **Fit** button appears while zoomed in and shows the whole board again). When zoomed in, the **clue numbers stay pinned** to the screen edges so you can always read them.
 - **Forgiving input**: dragging snaps to the nearest cell centre direction, and taps get a slightly larger invisible hit area than the visible cell.
 - Wider boards (14×14, 15×15) with zoom-first play are a candidate for later packs (§14).
 
@@ -544,6 +544,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-21 | Hosting on Netlify instead of GitHub Pages (private repo, preview link per pull request) · build follows PLAN.md with a test checkpoint after each step |
 | 2026-12-21 | Generator accepts only levels that logic alone solves without guessing (§7.2 steps 3–4, §7.3); this proves uniqueness and is ~20× faster than the plain search |
 | 2026-12-21 | Longest straight run default 7 cells · **Endless mode moves into v1**: the generator settings live in the game's Settings, and the game can make new levels on the phone (§6.4, PLAN step 16) |
+| 2026-12-22 | Double tap is only for `?`; zooming back out goes with a pinch or the **Fit** button (§6.2) |
 | 2026-12-22 | The player must lay track in at least 34 % of a level's cells: with fewer, most of the work is given away (example: 12×14 seed 10019) |
 | 2026-12-22 | At most 1 empty row or column per level (was 2): most rejected levels had 2. Approved levels stay in the pool as they are, rejected ones are left out |
 | 2026-12-22 | At most 11 % of a level's cells may be given, after the first round of picks in the Level lab (§7.2 step 6) |
