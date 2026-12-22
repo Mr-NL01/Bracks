@@ -1,4 +1,6 @@
-/** Votes and notes on pool levels, kept on this device until they are copied out. */
+import picks from '../data/picks.json'
+
+/** Votes and notes on pool levels: the ones saved in the project, plus newer ones on this device. */
 export type Vote = 'approved' | 'rejected'
 
 export interface Review {
@@ -11,6 +13,10 @@ export type Reviews = Record<string, Review>
 const KEY = 'bracks-lab'
 
 export function loadReviews(): Reviews {
+  return { ...(picks as Reviews), ...loadLocal() }
+}
+
+function loadLocal(): Reviews {
   try {
     const data: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}')
     return typeof data === 'object' && data !== null ? (data as Reviews) : {}

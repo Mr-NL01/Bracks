@@ -45,15 +45,20 @@ describe('level lab, pool', () => {
     expect(screen.getByRole('img', { name: '8 by 8 board' })).toBeTruthy()
   })
 
+  it('starts with the picks saved in the project', () => {
+    expect(loadReviews()['12x16-20009']?.note).toMatch(/too many givens/)
+  })
+
   it('remembers votes and notes, keeps the voted level on screen, and exports them', async () => {
     render(<App path="/debug/lab" />)
     fireEvent.change(await screen.findByLabelText('Show'), { target: { value: 'open' } })
+    const before = Object.values(loadReviews()).filter((r) => r.vote === 'approved').length
     const id = screen.getByLabelText(/^Note for/).closest('label')!.textContent!.replace('Note for ', '')
     fireEvent.click(screen.getByRole('button', { name: '✓ Approve' }))
     fireEvent.change(screen.getByLabelText(/^Note for/), { target: { value: 'nice spiral' } })
     expect(screen.getByLabelText(`Note for ${id}`)).toBeTruthy()
-    expect(screen.getByText('1 approved · 0 rejected')).toBeTruthy()
-    expect(reviewsAsText(loadReviews())).toBe(`Approved:\n- ${id}: nice spiral`)
+    expect(screen.getByText(new RegExp(`^${before + 1} approved`))).toBeTruthy()
+    expect(reviewsAsText(loadReviews())).toContain(`- ${id}: nice spiral\n`)
 
     // After moving on, it is gone from the "To review" list.
     fireEvent.click(screen.getByRole('button', { name: 'Next ›' }))
@@ -61,7 +66,7 @@ describe('level lab, pool', () => {
 
     cleanup()
     render(<App path="/debug/lab" />)
-    fireEvent.change(await screen.findByLabelText('Show'), { target: { value: 'approved' } })
-    expect((screen.getByLabelText(`Note for ${id}`) as HTMLInputElement).value).toBe('nice spiral')
+    expect(await screen.findByText(new RegExp(`^${before + 1} approved`))).toBeTruthy()
+    expect(loadReviews()[id]).toEqual({ vote: 'approved', note: 'nice spiral' })
   })
 })

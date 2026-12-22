@@ -5,6 +5,7 @@ import { boringReason } from '../generator/quality'
 import { solveByRules } from '../solver/rules'
 import type { Tier } from '../solver/techniques'
 import { SIZES } from '../ui/sizes'
+import picks from './picks.json'
 import raw from './pool.json'
 
 const pool = raw.map((l) => parseLevel(l))
@@ -23,6 +24,13 @@ describe('level pool', () => {
   it('has no duplicates', () => {
     expect(new Set(pool.map((l) => l.id)).size).toBe(pool.length)
     expect(new Set(pool.map((l) => l.solution)).size).toBe(pool.length)
+  })
+
+  it('still holds every approved level', () => {
+    const ids = new Set(pool.map((l) => l.id))
+    const approved = Object.entries(picks).filter(([, p]) => p.vote === 'approved')
+    expect(approved.length).toBeGreaterThan(0)
+    expect(approved.map(([id]) => id).filter((id) => !ids.has(id))).toEqual([])
   })
 
   // Solving by rules alone also proves there is exactly one solution.

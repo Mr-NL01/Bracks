@@ -257,7 +257,7 @@ seed ─▶ 1. make path ─▶ 2. clues ─▶ 3. add givens until unique ─�
 3. **Make it unique.** Run the logic solver (§7.3) without guessing. Where it gets stuck, add the true piece of an undecided cell as a given. Repeat until logic alone decides every cell. This also proves there is exactly 1 solution, and that it can be reached by reasoning (§7.1 point 6).
 4. **Minimise givens.** Try removing each given (random order). Keep the removal if logic alone still solves the level. Fewer givens make a harder, more elegant puzzle. Early levels keep a few extra givens on purpose.
 5. **Grade.** Run the human-style rule solver (§7.4). Record which techniques it needed and how many steps. If it gets stuck (would need guessing), reject the level, or add a given and retry.
-6. **Quality filter.** Reject boring levels: too many long straights, almost no turns, coverage too low/high, all clues identical, entrance and exit too close, or **more than 2 empty lines** (rows and columns with a 0, counted together; the route maker already guarantees this).
+6. **Quality filter.** Reject boring levels: too many long straights, almost no turns, coverage too low/high, all clues identical, entrance and exit too close, or **more than 2 empty lines** (rows and columns with a 0, counted together; the route maker already guarantees this), or **more than 11 % of all cells given** (it looks half finished when you open it).
 
 Output per level (JSON):
 
@@ -328,7 +328,7 @@ Difficulty score = weighted sum of technique uses + a bonus for how often the so
 
 - `npm run gen -- --size 12x14 --tier 3 --count 200` produces candidates.
 - `npm run pool` makes the candidate pool in `src/data/pool.json`: 13 levels for each of the 8 sizes and 4 tiers (416 in total), after the quality filter (§7.2 step 6). It takes about half a minute.
-- **Level lab page** (dev only, deployed to a hidden URL so you can use it on your phone): view any generated level, step through the rule solver move by move, see the techniques used, approve or reject with a note, and set the order of the 100 levels. Votes are kept on the phone; **Copy my picks** turns them into text to paste in a comment.
+- **Level lab page** (dev only, deployed to a hidden URL so you can use it on your phone): view any generated level, step through the rule solver move by move, see the techniques used, approve or reject with a note, and set the order of the 100 levels. Votes are kept on the phone; picks that were sent back are saved in `src/data/picks.json` and show up on every device; **Copy my picks** turns them into text to paste in a comment.
 - **Automated tests** check every shipped level: unique, rule-solvable at its tier, clues match the solution, entrance and exit on the border.
 
 ### 7.6 Risks and mitigations
@@ -544,6 +544,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-21 | Hosting on Netlify instead of GitHub Pages (private repo, preview link per pull request) · build follows PLAN.md with a test checkpoint after each step |
 | 2026-12-21 | Generator accepts only levels that logic alone solves without guessing (§7.2 steps 3–4, §7.3); this proves uniqueness and is ~20× faster than the plain search |
 | 2026-12-21 | Longest straight run default 7 cells · **Endless mode moves into v1**: the generator settings live in the game's Settings, and the game can make new levels on the phone (§6.4, PLAN step 16) |
+| 2026-12-22 | At most 11 % of a level's cells may be given, after the first round of picks in the Level lab (§7.2 step 6) |
 | 2026-12-21 | At most 2 rows and columns together may be empty (clue 0) in a generated level (§7.2 step 6) |
 | 2026-12-21 | **Dark mode required**, default **Auto** = follows the phone's system setting live; manual Light/Dark override in settings (§9.1) |
 
