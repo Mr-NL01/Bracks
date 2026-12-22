@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "gen": "tsx tools/generate.ts"
+    "gen": "tsx tools/generate.ts",
+    "pool": "tsx tools/pool.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

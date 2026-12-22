@@ -337,3 +337,59 @@ button.small {
 .lab-technique {
   display: contents;
 }
+
+.lab-filters label {
+  flex: 1;
+}
+
+.lab-filters select {
+  width: 100%;
+}
+
+.lab-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-nav button:disabled {
+  opacity: 0.5;
+}
+
+.vote-yes[aria-pressed='true'] {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.vote-no[aria-pressed='true'] {
+  border-color: var(--mistake);
+  color: var(--mistake);
+}
+
+.lab-note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.lab-note input,
+.lab-export {
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS from zooming in on focus */
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  width: 100%;
+}
+
+.lab-panel .gen-actions .primary {
+  flex: 1.6;
+  white-space: nowrap;
+}

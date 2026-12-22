@@ -11,7 +11,21 @@ export const TECHNIQUE_WEIGHTS: Record<TechniqueId, number> = {
   cornerCell: 3,
   noLoops: 5,
   noEarlyFinish: 5,
+  parity: 8,
+  lineBudget: 7,
+  lookAhead: 15,
 }
 
 /** Extra points each time no tier 1 move was available. */
 export const NO_EASY_MOVE_BONUS = 3
+
+/** T12: how many easy steps the look-ahead may think through before the clash (SPEC §7.4: 1–2). */
+export const LOOK_AHEAD_STEPS = 2
+
+/** Pool quality filter (SPEC §7.2 step 6): share of route cells that turn, and number of different clues. */
+export const MIN_TURN_SHARE = 0.35
+export const MIN_CLUE_VARIETY = 4
+/** Largest share of all cells that may be given, so a level doesn't look half finished at the start. */
+export const MAX_GIVEN_SHARE = 0.11
+/** Smallest share of all cells where the player still has to lay track, so there is enough to do. */
+export const MIN_TRACK_TO_LAY = 0.34

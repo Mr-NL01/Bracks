@@ -37,7 +37,7 @@ describe('makeRoute', () => {
     })
   }
 
-  it('leaves at most 2 rows and columns together empty', () => {
+  it('leaves at most 1 row or column empty', () => {
     for (const [w, h] of [
       [8, 8],
       [12, 16],
@@ -46,7 +46,7 @@ describe('makeRoute', () => {
         const route = makeRoute(createRng(seed), w, h, DEFAULT_ROUTE_KNOBS)
         expect(route, `${w}×${h} seed ${seed}`).not.toBeNull()
         const { rows, cols } = levelFromPath({ id: 't', w, h, ...route! })
-        expect([...rows, ...cols].filter((n) => n === 0).length).toBeLessThanOrEqual(2)
+        expect([...rows, ...cols].filter((n) => n === 0).length).toBeLessThanOrEqual(1)
       }
     }
   })

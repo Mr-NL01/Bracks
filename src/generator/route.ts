@@ -18,7 +18,7 @@ export const DEFAULT_ROUTE_KNOBS: RouteKnobs = {
   coverage: [0.4, 0.55],
   straightness: 0.35,
   maxStraight: 7,
-  maxEmptyLines: 2,
+  maxEmptyLines: 1,
 }
 
 export interface Route {

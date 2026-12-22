@@ -46,6 +46,8 @@ function portStub(p: Port): string {
 export interface Highlight {
   /** A whole row or column. */
   line?: { kind: 'row' | 'column'; index: number }
+  /** The grid line just before this row or column. */
+  cut?: { kind: 'row' | 'column'; index: number }
   /** The cell the reasoning is about. */
   focus?: { r: number; c: number }
   /** The cells that change. */
@@ -64,6 +66,7 @@ export function PlainBoard({ level, board, highlight, svgRef }: PlainBoardProps)
   const { w, h } = level
   const given = new Set(level.givens.map((g) => `${g.r},${g.c}`))
   const line = highlight?.line
+  const cut = highlight?.cut
   // One step can change two sides of the same cell: highlight each cell once.
   const lit = new Map(highlight?.cells?.map(({ r, c }) => [`${r},${c}`, { r, c }]))
   const cells = []
@@ -123,6 +126,13 @@ export function PlainBoard({ level, board, highlight, svgRef }: PlainBoardProps)
           {[...lit].map(([key, { r, c }]) => (
             <rect key={key} className="lit-cell" x={c} y={r} width={1} height={1} opacity={0.5} />
           ))}
+          {cut && (
+            <path
+              d={cut.kind === 'row' ? `M 0 ${cut.index} H ${w}` : `M ${cut.index} 0 V ${h}`}
+              stroke="var(--accent)"
+              strokeWidth={0.12}
+            />
+          )}
           {highlight.focus && (
             <rect
               x={highlight.focus.c + 0.05}
