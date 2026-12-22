@@ -257,7 +257,7 @@ seed ─▶ 1. make path ─▶ 2. clues ─▶ 3. add givens until unique ─�
 3. **Make it unique.** Run the logic solver (§7.3) without guessing. Where it gets stuck, add the true piece of an undecided cell as a given. Repeat until logic alone decides every cell. This also proves there is exactly 1 solution, and that it can be reached by reasoning (§7.1 point 6).
 4. **Minimise givens.** Try removing each given (random order). Keep the removal if logic alone still solves the level. Fewer givens make a harder, more elegant puzzle. Early levels keep a few extra givens on purpose.
 5. **Grade.** Run the human-style rule solver (§7.4). Record which techniques it needed and how many steps. If it gets stuck (would need guessing), reject the level, or add a given and retry.
-6. **Quality filter.** Reject boring levels: too many long straights, almost no turns, coverage too low/high, all clues identical, entrance and exit too close, or **more than 1 empty line** (a row or column with a 0; the route maker already guarantees this), or **more than 11 % of all cells given** (it looks half finished when you open it).
+6. **Quality filter.** Reject boring levels: too many long straights, almost no turns, coverage too low/high, all clues identical, entrance and exit too close, or **more than 1 empty line** (a row or column with a 0; the route maker already guarantees this), or **more than 11 % of all cells given** (it looks half finished when you open it), or **less than 34 % of all cells left to lay track in** (too little to do).
 
 Output per level (JSON):
 
@@ -544,6 +544,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-21 | Hosting on Netlify instead of GitHub Pages (private repo, preview link per pull request) · build follows PLAN.md with a test checkpoint after each step |
 | 2026-12-21 | Generator accepts only levels that logic alone solves without guessing (§7.2 steps 3–4, §7.3); this proves uniqueness and is ~20× faster than the plain search |
 | 2026-12-21 | Longest straight run default 7 cells · **Endless mode moves into v1**: the generator settings live in the game's Settings, and the game can make new levels on the phone (§6.4, PLAN step 16) |
+| 2026-12-22 | The player must lay track in at least 34 % of a level's cells: with fewer, most of the work is given away (example: 12×14 seed 10019) |
 | 2026-12-22 | At most 1 empty row or column per level (was 2): most rejected levels had 2. Approved levels stay in the pool as they are, rejected ones are left out |
 | 2026-12-22 | At most 11 % of a level's cells may be given, after the first round of picks in the Level lab (§7.2 step 6) |
 | 2026-12-21 | At most 2 rows and columns together may be empty (clue 0) in a generated level (§7.2 step 6) |

@@ -1,5 +1,5 @@
 {
-  "8x8-10012": {"vote": "approved"},
+  "8x8-10012": {"vote": "rejected", "note": "two empty lines next to each other"},
   "8x8-10006": {"vote": "approved"},
   "8x8-10004": {"vote": "approved"},
   "8x8-10001": {"vote": "approved"},
