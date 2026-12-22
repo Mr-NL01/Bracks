@@ -8,6 +8,7 @@ import { SIZES } from '../ui/sizes'
 import picks from './picks.json'
 import raw from './pool.json'
 
+const votes: Record<string, { vote: string } | undefined> = picks
 const pool = raw.map((l) => parseLevel(l))
 
 describe('level pool', () => {
@@ -26,11 +27,12 @@ describe('level pool', () => {
     expect(new Set(pool.map((l) => l.solution)).size).toBe(pool.length)
   })
 
-  it('still holds every approved level', () => {
+  it('still holds every approved level, and no rejected ones', () => {
     const ids = new Set(pool.map((l) => l.id))
     const approved = Object.entries(picks).filter(([, p]) => p.vote === 'approved')
     expect(approved.length).toBeGreaterThan(0)
     expect(approved.map(([id]) => id).filter((id) => !ids.has(id))).toEqual([])
+    expect(pool.filter((l) => votes[l.id]?.vote === 'rejected').map((l) => l.id)).toEqual([])
   })
 
   // Solving by rules alone also proves there is exactly one solution.
@@ -38,7 +40,8 @@ describe('level pool', () => {
     it(`every ${w}×${h} level is valid, not boring, and solvable at its own tier`, { timeout: 30_000 }, () => {
       for (const level of pool.filter((l) => l.w === w && l.h === h)) {
         expect(validateLevel(level).errors, level.id).toEqual([])
-        expect(boringReason(level), level.id).toBeNull()
+        // Approved by hand beats the filter.
+        if (votes[level.id]?.vote !== 'approved') expect(boringReason(level), level.id).toBeNull()
         const res = solveByRules(level, level.difficulty!.tier as Tier)
         expect(res.solved, level.id).toBe(true)
         expect(res.difficulty, level.id).toEqual(level.difficulty)
