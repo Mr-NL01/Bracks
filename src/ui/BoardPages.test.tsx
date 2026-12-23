@@ -171,6 +171,7 @@ describe('game board pages', () => {
     expect(container.querySelector('.gain')?.textContent).toMatch(/^\+\d+0$/)
     expect(container.querySelector('.questions .pop')).toBeTruthy()
     expect(container.querySelector('.clue.pop')).toBeTruthy()
+    expect(container.querySelector('.clue.done path')).toBeNull()
     const popped = container.querySelectorAll('.questions .pop').length
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(container.querySelectorAll('.questions .pop')).toHaveLength(popped - 1)

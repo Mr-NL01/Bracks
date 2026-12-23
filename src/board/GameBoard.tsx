@@ -78,8 +78,7 @@ export function GameBoard({ level, board, touch, missed, at = null, gain = null 
         <text x={cx} y={baseline(cy, font)}>
           {n}
         </text>
-        {/* Colour is never the only signal (SPEC §10): a tick when done, a line when over. */}
-        {state === 'done' && <path d={`M ${cx - 3.5} ${under + 1.5} l 2.5 2.5 l 4.5 -4.5`} pathLength={1} />}
+        {/* Done is only green, without a ✓ (step 10 playtest); too many also gets a line. */}
         {state === 'over' && <path d={`M ${cx - 5} ${under + 1} h 10`} />}
       </g>
     )

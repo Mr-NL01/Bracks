@@ -753,11 +753,6 @@ button.small {
   animation: clue-pop var(--ms-clue) ease-out;
 }
 
-.clue.pop path {
-  --from: 1;
-  animation: draw var(--ms-clue) ease-out backwards;
-}
-
 .clue-ring {
   fill: none;
   stroke: var(--success);
@@ -857,7 +852,6 @@ button.small {
   .crosses .draw path,
   .crosses .draw path + path,
   .questions .pop,
-  .clue.pop path,
   .connect-hint span,
   .combo {
     animation: fade-in var(--ms-fade) ease-out;
