@@ -422,9 +422,20 @@ button.small {
   flex: none;
 }
 
-.game-top h1 {
+.game-title {
+  text-align: center;
+  line-height: 1.2;
+}
+
+.game-title h1 {
   margin: 0;
   font-size: 18px;
+}
+
+.game-title span {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .game-back {

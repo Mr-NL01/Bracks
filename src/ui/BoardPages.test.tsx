@@ -52,6 +52,7 @@ describe('game board pages', () => {
     const { container } = render(<App path="/debug/board/32/start" />)
     const level = samples[31]!
     expect(await screen.findByRole('heading', { name: 'Level 32' })).toBeTruthy()
+    expect(screen.getByText(`${level.w}×${level.h}`)).toBeTruthy()
     expect(screen.getByRole('timer').textContent).toBe('0:00')
     expect(screen.getByRole('img', { name: `${level.w} by ${level.h} board` })).toBeTruthy()
     const clues = [...container.querySelectorAll('.game-clues text')].map((t) => Number(t.textContent))

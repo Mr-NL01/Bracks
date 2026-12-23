@@ -34,7 +34,12 @@ export function GameScreen({ level, board: start, number, backHref, tunable = fa
         <a href={backHref} className="game-back" aria-label="Back">
           ‹
         </a>
-        <h1>Level {number}</h1>
+        <div className="game-title">
+          <h1>Level {number}</h1>
+          <span>
+            {level.w}×{level.h}
+          </span>
+        </div>
         <span className="game-timer" role="timer" aria-label="Time">
           0:00
         </span>

@@ -1,5 +1,5 @@
 import { CellMark, EdgeState, cellView, cloneBoard, getEdge, getMark, inBounds, setEdge, setMark, trackSides, type Board } from './board'
-import { DELTA, type Side } from './pieces'
+import { DELTA, OPPOSITE, type Side } from './pieces'
 
 /**
  * The player's moves (SPEC §4.2) and the undo history. Boards are never changed in place:
@@ -40,6 +40,32 @@ export function crossOut(b: Board, cells: Cell[]): Board {
   const next = cloneBoard(b)
   for (const { r, c } of empty) setMark(next, r, c, CellMark.X)
   return next
+}
+
+/** Clears the X on every listed cell that has one; the same board if there is none. */
+export function clearX(b: Board, cells: Cell[]): Board {
+  const crossed = cells.filter(({ r, c }) => cellView(b, r, c).kind === 'x')
+  if (crossed.length === 0) return b
+  const next = cloneBoard(b)
+  for (const { r, c } of crossed) setMark(next, r, c, CellMark.None)
+  return next
+}
+
+/** Whether two cells lie on the same connected stretch of track. */
+export function sameTrack(b: Board, from: Cell, to: Cell): boolean {
+  return trackSides(b, from.r, from.c).some((first) => {
+    let { r, c } = from
+    let side: Side | undefined = first
+    while (side) {
+      r += DELTA[side].dr
+      c += DELTA[side].dc
+      if (!inBounds(b, r, c) || (r === from.r && c === from.c)) return false
+      if (r === to.r && c === to.c) return true
+      const came: Side = OPPOSITE[side]
+      side = trackSides(b, r, c).find((s) => s !== came)
+    }
+    return false
+  })
 }
 
 /**

@@ -165,6 +165,26 @@ describe('track slides', () => {
     expect(off.row(2)).toBe('#####-....')
   })
 
+  it('starts from any piece of the track, not only from its end', () => {
+    const p = play((b) => [0, 1, 2, 3].forEach((c) => placePiece(b, 2, c, 'H')))
+    p.slide([1.5, 2.5], [6.5, 2.5])
+    expect(p.row(2)).toBe('######-...')
+  })
+
+  it('may cut corners on the way to the loose end', () => {
+    // Down from (2,2), right along row 5, with the loose end in (5,6).
+    const p = play((b) => {
+      placePiece(b, 2, 2, 'V')
+      placePiece(b, 3, 2, 'V')
+      placePiece(b, 4, 2, 'V')
+      placePiece(b, 5, 2, 'NE')
+      for (const c of [3, 4, 5]) placePiece(b, 5, c, 'H')
+    })
+    p.slide([2.5, 2.5], [6.5, 3.5], [6.5, 5.5], [8.5, 5.5])
+    expect(p.row(5)).toBe('..######-.')
+    expect(p.row(3) + p.row(4)).toBe('..#.......' + '..#.......')
+  })
+
   it('never takes back track that was there before the slide', () => {
     const p = play((b) => [0, 1, 2].forEach((c) => placePiece(b, 2, c, 'H')))
     p.slide([2.5, 2.5], [0.5, 2.5])
@@ -180,6 +200,42 @@ describe('X slides', () => {
     expect(p.row(6)).toBe('xxxx#xxxxx')
     p.game.undo()
     expect(p.game.board).toBe(p.start)
+  })
+
+  it('clears X when it goes from an empty cell onto an X, as one undo', () => {
+    const p = play((b) => placePiece(b, 6, 4, 'V'))
+    p.slide([1.5, 6.5], [9.5, 6.5])
+    const crossed = p.game.board
+    expect(p.row(6)).toBe('.xxx#xxxxx')
+    p.slide([0.5, 6.5], [7.5, 6.5])
+    expect(p.row(6)).toBe('....#...xx')
+    p.game.undo()
+    expect(p.game.board).toBe(crossed)
+  })
+
+  it('skips X that are already there once it has started adding', () => {
+    const p = play()
+    p.tap(3.5, 6.5)
+    p.slide([0.5, 6.5], [5.5, 6.5])
+    expect(p.row(6)).toBe('xxxxxx....')
+  })
+
+  it('decides behind the track if it starts next to it', () => {
+    const p = play((b) => placePiece(b, 6, 1, 'V'))
+    p.tap(2.5, 6.5)
+    p.slide([0.5, 6.5], [1.5, 6.5])
+    expect(p.row(6)).toBe('.#x.......')
+    p.slide([0.5, 6.5], [3.5, 6.5])
+    expect(p.row(6)).toBe('.#........')
+    p.slide([0.5, 6.5], [3.5, 6.5])
+    expect(p.row(6)).toBe('x#xx......')
+  })
+
+  it('puts X back when sliding back, and can then add instead', () => {
+    const p = play()
+    p.tap(2.5, 6.5)
+    p.slide([1.5, 6.5], [2.5, 6.5], [1.5, 6.5], [0.5, 6.5])
+    expect(p.row(6)).toBe('xxx.......')
   })
 
   it('starting on an X keeps adding, it does not clear', () => {
