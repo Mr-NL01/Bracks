@@ -1,4 +1,4 @@
-import { memo, type ReactNode } from 'react'
+import { memo, type CSSProperties, type ReactNode } from 'react'
 import type { Board } from '../engine/board'
 import { cellView, type CellView } from '../engine/board'
 import type { Level } from '../engine/level'
@@ -55,6 +55,8 @@ function BoardLayerView({ level, board, under, fresh = NOTHING }: BoardLayerProp
           width={1 - 2 * GAP}
           height={1 - 2 * GAP}
           rx={ROUND}
+          // The order in which the cells of a new level appear: from the top left corner.
+          style={{ '--turn': r + c } as CSSProperties}
         />,
       )
       const news = fresh.get(r * level.w + c)

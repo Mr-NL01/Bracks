@@ -423,6 +423,8 @@ All times are in `MOTION` in `src/data/config.ts`. Undo, starting over and openi
 3. The X cells fade back so the finished route stands out on its own for a beat (300 ms).
 4. The board shrinks up and the stats card slides in from below (§9.4).
 
+As built (step 11): the piece count stands above the board, where the combo word was. The light is a twinkle that rides the track with a short glowing trail and leaves small sparks behind; the gold is a warm amber, not yellow. It takes 32 ms per piece, 1.5 s at least and 2.5 s at most. The board shrinks and the stats card flies in from below at the same time, with the same curve (650 ms). With Reduce Motion there is no light, only the golden track. The times are in `FINISH` in `src/data/config.ts`.
+
 No banners, characters or confetti: the finished track is the reward.
 
 ### 9.4 Level stats page
@@ -448,6 +450,7 @@ A short card, readable in about 3 seconds:
 ```
 
 - Numbers **count up** quickly (300 ms each, staggered); stars pop in one at a time.
+- As built (step 11): the level's name and size stay in the top bar, so they are not repeated on the card. Hints stay at 0 until step 13; best times are kept until the browser tab closes, step 12 saves them for good.
 - **New best!** badge only appears when replaying and beating a previous time.
 - Tickets earned (if any) fly from the stars to the ticket counter.
 - On the last level of a pack: a "Pack complete" line with the pack's total time and stars, plus the +3 ticket bonus.

@@ -1,17 +1,23 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fitView } from '../board/view'
-import { DEFAULT_TUNING } from '../data/config'
+import { DEFAULT_TUNING, FINISH, MOTION } from '../data/config'
 import pool from '../data/pool.json'
 import { cellView } from '../engine/board'
 import { createCheck } from '../engine/check'
 import type { Level } from '../engine/level'
+import { routeCells } from '../engine/route'
 import { App } from './App'
 import { boardAt, sampleLevels } from './boardSamples'
 import { SIZES } from './sizes'
 import { getTuning } from './tuning'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  sessionStorage.clear()
+})
 
 const samples = sampleLevels(pool as Level[])
 
@@ -175,6 +181,77 @@ describe('game board pages', () => {
     const popped = container.querySelectorAll('.questions .pop').length
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(container.querySelectorAll('.questions .pop')).toHaveLength(popped - 1)
+  })
+
+  /** Slides along the whole route in one go. */
+  function solve(level: Level) {
+    const board = document.querySelector<HTMLElement>('.game-board')!
+    const view = fitView(level, { width: 390, height: 520 })
+    const points = routeCells(level).map(({ r, c }) => ({
+      pointerId: 1,
+      clientX: view.x + (c + 0.5) * view.cell,
+      clientY: view.y + (r + 0.5) * view.cell,
+    }))
+    fireEvent.pointerDown(board, points[0]!)
+    for (const p of points) fireEvent.pointerMove(board, p)
+    fireEvent.pointerUp(board, points.at(-1)!)
+  }
+
+  it('ends with a light along the track, then the stats, and goes on to the next level', async () => {
+    history.replaceState(null, '', '/debug/board/1/start')
+    const { container } = render(<App path="/debug/board/1/start" />)
+    await screen.findByRole('heading', { name: 'Level 1' })
+    vi.useFakeTimers()
+    const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+    const phase = () => container.querySelector<HTMLElement>('.game')!.dataset.finish
+    solve(samples[0]!)
+    expect(phase()).toBe('flash')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    wait(FINISH.flash)
+    expect(phase()).toBe('run')
+    expect(container.querySelectorAll('.gold path')).toHaveLength(routeCells(samples[0]!).length)
+    wait(FINISH.longestRun)
+    expect(phase()).toBe('rest')
+    wait(FINISH.rest)
+    expect(screen.getByRole('dialog', { name: 'Solved' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: '3 of 3 stars' })).toBeTruthy()
+    wait(2000)
+    expect(container.querySelector('.stats dl')!.textContent).toBe(`Mistakes0Hints0Pieces${routeCells(samples[0]!).length}Best combo×1`)
+
+    fireEvent.click(screen.getByRole('link', { name: 'Next level' }))
+    wait(MOTION.slide)
+    expect(screen.getByRole('heading', { name: 'Level 2' })).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(location.pathname).toBe('/debug/board/2/start')
+    history.replaceState(null, '', '/')
+  })
+
+  it('says so when the phone asks for less motion, and then shows no light', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
+    const list = render(<App path="/debug/board" />)
+    expect(await screen.findByText(/Reduce Motion is on/)).toBeTruthy()
+    list.unmount()
+    const { container } = render(<App path="/debug/board/1/start" />)
+    await screen.findByRole('heading', { name: 'Level 1' })
+    solve(samples[0]!)
+    expect(container.querySelector('.light-run.done')).toBeTruthy()
+    expect(container.querySelector('.light, .twinkle, .spark')).toBeNull()
+  })
+
+  it('can skip the light, and starts clean on a replay', async () => {
+    const { container } = render(<App path="/debug/board/1/start" />)
+    await screen.findByRole('heading', { name: 'Level 1' })
+    solve(samples[0]!)
+    fireEvent.click(screen.getByRole('button', { name: 'Tap to skip' }))
+    expect(screen.getByRole('dialog', { name: 'Solved' })).toBeTruthy()
+    expect(screen.queryByText('New best!')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Replay' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(container.querySelector('.light-run')).toBeNull()
+    // Again: now there is a time to compare with.
+    solve(samples[0]!)
+    fireEvent.click(screen.getByRole('button', { name: 'Tap to skip' }))
+    expect(container.querySelector('.stats-best')!.textContent).toMatch(/^Best 0:0\d$/)
   })
 
   it('does not animate the board a level opens with', async () => {

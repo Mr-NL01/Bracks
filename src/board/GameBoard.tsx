@@ -1,9 +1,10 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { cellView, type Board } from '../engine/board'
 import { clueStates, type ClueState } from '../engine/check'
 import type { Cell, Gain, Mistake } from '../engine/game'
 import type { Level } from '../engine/level'
 import { BoardLayer } from './BoardLayer'
+import { LightRun } from './LightRun'
 import { MistakeMark } from './MistakeMark'
 import { useNews, useRecent } from './news'
 import { Shimmer } from './Shimmer'
@@ -12,7 +13,7 @@ import { useElementSize } from './useElementSize'
 import type { Touch } from './touch'
 import { usePinch } from './usePinch'
 import { useTouch } from './useTouch'
-import { CLUE_STRIP, pinned, type Size } from './view'
+import { CLUE_GUTTER, CLUE_STRIP, EDGE, pinned, type Size, type View } from './view'
 
 /** Used until the real size is known (and in tests, where nothing has a size). */
 const FALLBACK: Size = { width: 390, height: 520 }
@@ -31,6 +32,23 @@ export interface GameBoardProps {
   at?: Cell | null
   /** Points of the last move: a new object shows them. */
   gain?: Gain | null
+  /** The level is solved: shows the whole board and takes no more touches. */
+  finished?: boolean
+  /** Time the light takes along the finished track; 0 shows it golden at once, null not yet. */
+  light?: number | null
+  /** Height that is left above the stats card: the board shrinks to fit in it. */
+  room?: number | null
+}
+
+/** Moves the board up and makes it smaller, to stay in view above the stats card. */
+function shrink(level: Level, { cell, y }: View, size: Size, room: number) {
+  const top = y - CLUE_GUTTER
+  const height = cell * level.h + CLUE_GUTTER + EDGE
+  const scale = Math.min(1, room / height)
+  return {
+    transform: `translateY(${(room - height * scale) / 2 - top}px) scale(${scale})`,
+    transformOrigin: `${size.width / 2}px ${top}px`,
+  }
 }
 
 /** Keeps counting mistakes, so the same cell can flash twice in a row. */
@@ -41,11 +59,14 @@ function useFlash(missed: Mistake | null | undefined) {
 }
 
 /** The board you play on: fills its container, zooms with two fingers, clues stay in view (SPEC §6.2). */
-export function GameBoard({ level, board, touch, missed, at = null, gain = null }: GameBoardProps) {
+export function GameBoard({ level, board, touch, missed, at = null, gain = null, finished = false, light = null, room = null }: GameBoardProps) {
   const [ref, el, measured] = useElementSize()
   const size = measured ?? FALLBACK
   const { view, zoomed, fit } = usePinch(el, level, size)
   useTouch(el, view, touch)
+  useEffect(() => {
+    if (finished) fit()
+  }, [finished, fit])
   const clip = useId()
   const flash = useFlash(missed)
   const news = useNews(level, board, at)
@@ -87,7 +108,12 @@ export function GameBoard({ level, board, touch, missed, at = null, gain = null 
   return (
     // Two names for the same shake: switching between them starts it again.
     <div className={`game-board${flash.missed ? ` shake-${flash.id % 2}` : ''}`} ref={ref} data-cell={cell.toFixed(1)}>
-      <svg width={size.width} height={size.height} role="img" aria-label={`${level.w} by ${level.h} board`}>
+      <svg
+        width={size.width}
+        height={size.height}
+        style={room === null ? undefined : shrink(level, view, size, room)}
+        role="img" aria-label={`${level.w} by ${level.h} board`}
+      >
         <clipPath id={clip}>
           <rect
             x={left + CLUE_STRIP}
@@ -101,6 +127,7 @@ export function GameBoard({ level, board, touch, missed, at = null, gain = null 
           <g transform={`translate(${x} ${y}) scale(${cell})`}>
             <BoardLayer level={level} board={board} fresh={news.cells} />
             <Shimmer level={level} lines={news.lines} />
+            {light !== null && <LightRun level={level} ms={light} />}
             {flash.missed && (
               <MistakeMark key={flash.id} mistake={flash.missed} crossed={cellView(board, flash.missed.cell.r, flash.missed.cell.c).kind === 'x'} />
             )}

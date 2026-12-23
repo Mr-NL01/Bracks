@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Level } from '../engine/level'
 import { GameScreen } from './GameScreen'
+import { reducedMotion } from './reducedMotion'
 import { PROGRESS, boardAt, sampleLevels, type Progress } from './boardSamples'
 
 const LIST = '/debug/board'
@@ -33,7 +34,13 @@ function Waiting({ state }: { state: 'loading' | 'failed' | 'missing' }) {
 /** Opens the game screen for a sample level (PLAN step 6): /debug/board/<number>/<progress>. */
 export function BoardPage({ number, progress }: { number: number; progress: Progress }) {
   const levels = useSamples()
-  const level = Array.isArray(levels) ? levels[number - 1] : undefined
+  // "Next level" goes on in place, so the levels can slide past; the address follows.
+  const [current, setCurrent] = useState(number)
+  const next = useCallback(() => {
+    history.replaceState(null, '', `${LIST}/${current + 1}/${progress}`)
+    setCurrent(current + 1)
+  }, [current, progress])
+  const level = Array.isArray(levels) ? levels[current - 1] : undefined
   const board = useMemo(() => level && boardAt(level, progress), [level, progress])
   if (!Array.isArray(levels)) return <Waiting state={levels} />
   if (!level || !board) return <Waiting state="missing" />
@@ -42,11 +49,14 @@ export function BoardPage({ number, progress }: { number: number; progress: Prog
       key={`${level.id}/${progress}`}
       level={level}
       board={board}
-      number={number}
+      number={current}
+      arriving={current !== number}
+      saveAs={`${level.id}/${progress}`}
       // The samples have no packs yet, so their tier picks the colour.
       pack={level.difficulty?.tier}
       backHref={`${LIST}/${progress}`}
-      nextHref={number < levels.length ? `${LIST}/${number + 1}/${progress}` : undefined}
+      nextHref={current < levels.length ? `${LIST}/${current + 1}/${progress}` : undefined}
+      onNext={next}
       tunable
     />
   )
@@ -72,6 +82,11 @@ export function BoardListPage({ initial = 'start' }: { initial?: Progress }) {
           </button>
         ))}
       </div>
+      {reducedMotion() && (
+        <p className="busy">
+          Reduce Motion is on for this phone, so most animations are left out. Turn it off in Settings → Accessibility → Motion.
+        </p>
+      )}
       <div className="board-list">
         {levels.map((l, i) => (
           <a key={l.id} href={`${LIST}/${i + 1}/${progress}`}>
