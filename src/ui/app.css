@@ -479,7 +479,7 @@ button.small {
   inset: 0;
   background: linear-gradient(90deg, transparent, var(--shine), transparent);
   opacity: 0;
-  animation: sweep-bar var(--ms-shimmer) ease-in-out;
+  animation: sweep-bar var(--ms-barLight) ease-in-out;
 }
 
 .score {
@@ -650,11 +650,6 @@ button.small {
   100% { transform: scale(1.2) translate(9px, 26px) rotate(50deg); opacity: 0; }
 }
 
-/* The card waits until the last heart has broken */
-.game-card.late {
-  animation: card-in 350ms ease-out 900ms both;
-}
-
 @keyframes card-in {
   from { transform: translateY(100%); }
 }
@@ -678,9 +673,6 @@ button.small {
     animation: fade-out 900ms ease-in both;
   }
 
-  .game-card.late {
-    animation: none;
-  }
 }
 
 /*
@@ -729,14 +721,6 @@ button.small {
   animation: ring calc(var(--ms-clue) * 1.6) ease-out;
 }
 
-.shimmer stop {
-  stop-color: var(--shine);
-}
-
-.shimmer rect {
-  opacity: 0;
-  animation: sweep var(--ms-shimmer) ease-in-out;
-}
 
 .gain {
   position: absolute;
@@ -777,11 +761,6 @@ button.small {
   to { opacity: 0; transform: scale(1.5); }
 }
 
-@keyframes sweep {
-  from { opacity: 0.75; transform: none; }
-  to { opacity: 0.75; transform: translate(var(--x), var(--y)); }
-}
-
 @keyframes sweep-bar {
   from { opacity: 0.8; transform: translateX(-100%); }
   to { opacity: 0.8; transform: translateX(100%); }
@@ -807,7 +786,6 @@ button.small {
   .grow.piece,
   .clue.pop,
   .clue.pop .clue-ring,
-  .shimmer rect,
   .progress-light {
     animation: none;
   }
@@ -1119,7 +1097,7 @@ button.small {
   }
 }
 
-/* Out of hearts and the stats: at the bottom, so the board stays in view */
+/* A card with text and buttons; the stats sit at the bottom, so the board stays in view */
 .game-card {
   position: absolute;
   left: 0;
@@ -1821,15 +1799,44 @@ a.game-button:active,
   color: inherit;
 }
 
-.backdrop {
+/* A question in the middle, with the rest of the screen a bit darker */
+.dialog {
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--bg) 65%, transparent);
-  animation: fade-in 200ms ease-out;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--dim);
+  animation: fade-in 250ms ease-out both;
 }
 
-.backdrop .game-card {
-  animation: card-in 300ms cubic-bezier(0.3, 0.8, 0.3, 1);
+.dialog .game-card {
+  position: static;
+  width: 100%;
+  max-width: 360px;
+  padding: 22px 18px 18px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  animation: dialog-in 300ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+/* Out of hearts: waits until the last heart has broken, and you can still leave the level */
+.dialog.late {
+  pointer-events: none;
+}
+
+.dialog.late .game-card {
+  pointer-events: auto;
+}
+
+.dialog.late,
+.dialog.late .game-card {
+  animation-delay: 900ms;
+}
+
+@keyframes dialog-in {
+  from { opacity: 0; transform: scale(0.85) translateY(16px); }
 }
 
 .screen.notice {
@@ -1858,8 +1865,8 @@ a.game-button:active,
   .intro .logo-rail,
   .intro .screen-top,
   .intro .home-buttons,
-  .backdrop .game-card {
-    animation: fade-in 200ms ease-out;
+  .dialog .game-card {
+    animation-name: fade-in;
   }
 
   .dots button::before {

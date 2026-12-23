@@ -63,8 +63,8 @@ export const MOTION = {
   bounce: 180,
   cross: 110,
   clue: 350,
-  /** The light that sweeps along a full row or column. */
-  shimmer: 600,
+  /** The light that sweeps along the progress bar. */
+  barLight: 600,
   /** `+40` floating up, and the score counting up. */
   points: 800,
   count: 500,

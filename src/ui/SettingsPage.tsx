@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { buildDate, buildLabel } from './buildInfo'
+import { Dialog } from './GameCards'
 import { cameFrom } from './navigation'
 import { phoneReducesMotion } from './reducedMotion'
 import { MOTIONS, THEMES, changeSettings, resetProgress, useSave } from './save'
@@ -58,27 +59,25 @@ export function SettingsPage() {
         <a href="/debug">Debug</a>
       </footer>
       {reset === 'ask' && (
-        <div className="backdrop">
-          <section className="game-card" role="dialog" aria-label="Reset progress">
-            <h2>Reset all progress?</h2>
-            <p>This deletes your stars, best times and unfinished levels. You can’t undo it.</p>
-            <div className="game-card-buttons">
-              <button type="button" className="game-button" onClick={() => setReset(null)}>
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="game-button danger"
-                onClick={() => {
-                  resetProgress()
-                  setReset('done')
-                }}
-              >
-                Reset
-              </button>
-            </div>
-          </section>
-        </div>
+        <Dialog name="Reset progress">
+          <h2>Reset all progress?</h2>
+          <p>This deletes your stars, best times and unfinished levels. You can’t undo it.</p>
+          <div className="game-card-buttons">
+            <button type="button" className="game-button" onClick={() => setReset(null)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="game-button danger"
+              onClick={() => {
+                resetProgress()
+                setReset('done')
+              }}
+            >
+              Reset
+            </button>
+          </div>
+        </Dialog>
       )}
     </main>
   )

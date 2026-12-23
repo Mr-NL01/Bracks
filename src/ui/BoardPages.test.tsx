@@ -253,7 +253,7 @@ describe('game board pages', () => {
     const { container } = render(<App path="/debug/board/1/almost" />)
     await screen.findByRole('heading', { name: 'Level 1' })
     expect(container.querySelectorAll('.rails path').length).toBeGreaterThan(20)
-    expect(container.querySelector('.grow, .draw, .pop, .gain, .shimmer')).toBeNull()
+    expect(container.querySelector('.grow, .draw, .pop, .gain')).toBeNull()
   })
 
   it('gives each pack its own colour', async () => {

@@ -148,7 +148,7 @@ Details that matter:
 - The timer **starts at your first move** (not when the board appears) and **stops when the last piece is placed**.
 - It **pauses** when the pause sheet is open or the app goes to the background.
 - The timer is **always shown at the top of the game screen** (`mm:ss`, tabular figures so it doesn't jitter).
-- It also stands still while the Out of hearts dialog is open.
+- It also stands still while the Out of hearts dialog is open. That dialog is in the middle of the screen, with the rest a bit darker.
 - Time doesn't affect stars. It's a personal record to beat on replay.
 
 ### 4.5 Feedback while solving
@@ -409,7 +409,6 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
 | Piece completes (2 edges) | Gentle scale bounce 1.0 → 1.08 → 1.0 | 180 ms |
 | Mark X | X strokes draw in quickly, one after the other | 110 ms |
 | Clue satisfied | Number pops, turns green, a green ring fades out | 350 ms |
-| Line full (right number of track cells, an X everywhere else) | Faint shimmer sweeps along the row/column | 600 ms |
 | Mistake | The wrong piece shakes in red and turns into an X, the board shakes, the heart swells, cracks and falls apart, red glow along the screen edges. Built in step 8 | 400 to 1100 ms |
 | Score | One `+40` for the whole move floats up from the cell where it ended; the score counter rolls up | 800 ms |
 | Combo | Combo word scales in with an overshoot above the board, colour and size go up with the tier | 450 ms |
@@ -462,7 +461,7 @@ A short card, readable in about 3 seconds:
 - **Home → Game**: the Continue button expands into the board (shared-element style). Cells cascade in diagonally, clues fade in afterwards.
 - **Stats → Next level**: the stats card slides away left; the new board builds in from the right with the cell cascade.
 - **Levels → Game**: the tapped tile zooms into the board.
-- Sheets and dialogs: slide up with a spring; backdrop blur.
+- Sheets slide up from the bottom. Questions (Out of hearts, reset progress) spring up in the middle of the screen, which gets a bit darker behind them.
 - As built (step 12): the zoom from button or tile to board and the fades between screens use the browser's view transitions (iOS 18 and later); older phones switch without them.
 - **Reduced motion** (OS setting or in-app: Settings → Animations → Auto / Full / Less; Full also works when the phone asks for less): replace movement with short fades and skip the light run (show the final state).
 
@@ -588,6 +587,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-23 | A finished clue only turns green, without a ✓. Animation times approved (step 10 playtest) |
 | 2026-12-23 | The light at the end is a twinkle that rides the track, gold is a warm amber, and the stats card flies in while the board shrinks (step 11 playtest) |
 | 2026-12-23 | Animations have their own setting, Auto / Full / Less, because Reduce Motion on the phone hid them during the step 11 playtest. Every unfinished level is kept, not only one (step 12) |
+| 2026-12-23 | No light along a full row or column any more. Questions such as Out of hearts are in the middle of a darker screen (step 12 playtest) |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).
 
