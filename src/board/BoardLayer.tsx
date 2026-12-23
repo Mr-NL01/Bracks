@@ -68,11 +68,11 @@ function BoardLayerView({ level, board, under }: BoardLayerProps) {
       const key = `${r},${c}`
       const view = cellView(board, r, c)
       const fill = given.has(key) ? 'var(--given)' : view.kind === 'unknownTrack' ? 'var(--unknown)' : 'var(--cell)'
-      cells.push(<rect key={key} x={c} y={r} width={1} height={1} fill={fill} />)
+      cells.push(<rect key={key} data-mark={view.kind === 'unknownTrack' ? 'unknown' : undefined} x={c} y={r} width={1} height={1} fill={fill} />)
       const d = trackPath(view, r, c)
       if (d) tracks.push(<path key={key} d={d} />)
       if (view.kind === 'x') {
-        crosses.push(<path key={key} d={`M ${c + 0.32} ${r + 0.32} l 0.36 0.36 m 0 -0.36 l -0.36 0.36`} />)
+        crosses.push(<path key={key} data-mark="x" d={`M ${c + 0.32} ${r + 0.32} l 0.36 0.36 m 0 -0.36 l -0.36 0.36`} />)
       }
       const q = questionMark(view, r, c)
       if (q) {

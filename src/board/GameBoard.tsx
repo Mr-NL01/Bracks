@@ -4,7 +4,9 @@ import type { Level } from '../engine/level'
 import { BoardLayer } from './BoardLayer'
 import { baseline } from './geometry'
 import { useElementSize } from './useElementSize'
+import type { Touch } from './touch'
 import { usePinch } from './usePinch'
+import { useTouch } from './useTouch'
 import { CLUE_STRIP, pinned, type Size } from './view'
 
 /** Used until the real size is known (and in tests, where nothing has a size). */
@@ -13,13 +15,16 @@ const FALLBACK: Size = { width: 390, height: 520 }
 export interface GameBoardProps {
   level: Level
   board: Board
+  /** Handles one finger on the board. Without it, the board can only be looked at. */
+  touch?: Touch
 }
 
 /** The board you play on: fills its container, zooms with two fingers, clues stay in view (SPEC §6.2). */
-export function GameBoard({ level, board }: GameBoardProps) {
+export function GameBoard({ level, board, touch }: GameBoardProps) {
   const [ref, el, measured] = useElementSize()
   const size = measured ?? FALLBACK
   const { view, zoomed, fit } = usePinch(el, level, size)
+  useTouch(el, view, touch)
   const clip = useId()
   const { cell, x, y } = view
   const left = pinned(x)

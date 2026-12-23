@@ -121,6 +121,9 @@ Details that matter:
 - **Slides are checked step by step.** In a track slide, each new connection is validated as the finger enters the next cell. At the first wrong step the slide stops, that cell shakes, one heart is lost, and everything laid before it stays. In an X chain, the first wrong X stops the chain the same way.
 - **Diagonal or jittery movement**: the finger's path is turned into a clean chain of neighbouring cells (it snaps to the nearest cell-centre direction), so a slightly wobbly swipe still lays a straight line.
 - **Slide back** over the cell you just came from (during the same slide): removes the last laid step, if you placed it in this slide. This handles small overshoots before they're checked. *Decide in playtest whether this is needed or whether instant checking makes it irrelevant.*
+- **Track never runs over an X** or through a full piece: the slide waits in the cell before it, and goes on once the finger is back there. Tap the X first to clear it.
+- **A second finger** right at the start of a slide means zoom: the slide is taken back.
+- **Tuning**: double-tap time, how far a slide must enter the next cell, extra help with straight lines, and slide back on/off. Defaults in `src/data/config.ts`; adjustable on the phone with the **Tune** button on the debug game board.
 - **No erase tool is needed**: wrong moves are never placed (instant checking, §4.3), so everything on the board is correct. Undo exists for comfort.
 - **Changing a `?` tile** into a specific piece happens by sliding track out of it. Its shape fills in once both connections are known.
 
@@ -544,6 +547,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-21 | Hosting on Netlify instead of GitHub Pages (private repo, preview link per pull request) · build follows PLAN.md with a test checkpoint after each step |
 | 2026-12-21 | Generator accepts only levels that logic alone solves without guessing (§7.2 steps 3–4, §7.3); this proves uniqueness and is ~20× faster than the plain search |
 | 2026-12-21 | Longest straight run default 7 cells · **Endless mode moves into v1**: the generator settings live in the game's Settings, and the game can make new levels on the phone (§6.4, PLAN step 16) |
+| 2026-12-23 | A track slide stops in front of an X instead of replacing it (§4.2) |
 | 2026-12-22 | Double tap is only for `?`; zooming back out goes with a pinch or the **Fit** button (§6.2) |
 | 2026-12-22 | The player must lay track in at least 34 % of a level's cells: with fewer, most of the work is given away (example: 12×14 seed 10019) |
 | 2026-12-22 | At most 1 empty row or column per level (was 2): most rejected levels had 2. Approved levels stay in the pool as they are, rejected ones are left out |
