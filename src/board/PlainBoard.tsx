@@ -81,15 +81,15 @@ export function PlainBoard({ level, board, highlight, svgRef }: PlainBoardProps)
       role="img"
       aria-label={`${w} by ${h} board`}
     >
-      <BoardLayer look="wood" level={level} board={board} under={marks} />
+      <BoardLayer level={level} board={board} under={marks} />
       <g fill="var(--text)" fontSize={CLUE_SIZE} fontWeight={700} textAnchor="middle" style={{ fontVariantNumeric: 'tabular-nums' }}>
         {level.cols.map((n, c) => (
-          <text key={`c${c}`} x={c + 0.5} y={baseline(-0.72, CLUE_SIZE, 0.7)}>
+          <text key={`c${c}`} x={c + 0.5} y={baseline(-0.72, CLUE_SIZE)}>
             {n}
           </text>
         ))}
         {level.rows.map((n, r) => (
-          <text key={`r${r}`} x={-0.7} y={baseline(r + 0.5, CLUE_SIZE, 0.7)}>
+          <text key={`r${r}`} x={-0.7} y={baseline(r + 0.5, CLUE_SIZE)}>
             {n}
           </text>
         ))}

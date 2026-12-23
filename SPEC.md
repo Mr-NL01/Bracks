@@ -387,10 +387,10 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
 - **Original style**: soft, rounded, warm "toy railway". Clean board, chunky wooden sleepers, dark steel rails. Subtle paper texture in the backdrop.
 - **No mascot, no characters, no trains as figures.** The track itself is the hero.
 - **Palette**: light warm grey board, cream cells, wood brown `#C98A4B` sleepers, navy rails `#1F2A44`, success green `#3BB273`, mistake red `#E5484D`, accent signal yellow `#FFC531`. Each pack tints the backdrop and accents.
-- **Typography**: rounded, friendly sans (e.g. *Nunito* or *Baloo 2*), self-hosted. Tabular figures for clues, timer and score.
-- **Two styles** (step 9): *Warm wood* is the standard, chosen in the step 9 playtest; *Clean modern* came a close second and stays as an option for now. *Warm wood* (rounded cream tiles on a wooden base, navy rails on wooden sleepers, font Baloo 2) and *Clean modern* (thin grid, the track as one bold line in the pack's colour, font Nunito). Switch with the buttons on the debug game board list or in the Tune panel.
-- **Pack colours**: 1 orange, 2 teal, 3 blue, 4 purple, each with a lighter version for dark mode. Used for the progress bar, the main button, a soft glow behind the board and, in Clean modern, the track. Red and green are kept for mistakes and finished clues.
-- A test checks the contrast of all text and track colours in both styles, light and dark.
+- **Typography**: rounded, friendly sans (*Baloo 2*), self-hosted. Tabular figures for clues, timer and score.
+- **Style: Warm wood** (chosen in the step 9 playtest over a flat *Clean modern* one): rounded cream tiles on a wooden base, navy rails on wooden sleepers, font Baloo 2.
+- **Pack colours**: 1 orange, 2 teal, 3 blue, 4 purple, each with a lighter version for dark mode. Used for the progress bar, the main button and a soft glow behind the board. Red and green are kept for mistakes and finished clues.
+- A test checks the contrast of all text and track colours, in light and dark.
 - **Dark mode** (required): "night railway" palette (deep blue board, warm lamp glow on sleepers).
   - **Default = Auto**: the theme follows the phone/OS system setting (`prefers-color-scheme`). If the phone switches between light and dark (e.g. automatically at sunset), the app follows **live**, without a reload.
   - Settings can override this with **Light** or **Dark**; **Auto** is always the first and default option.
@@ -572,7 +572,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-21 | At most 2 rows and columns together may be empty (clue 0) in a generated level (§7.2 step 6) |
 | 2026-12-21 | **Dark mode required**, default **Auto** = follows the phone's system setting live; manual Light/Dark override in settings (§9.1) |
 | 2026-12-23 | **Step 8 rules**: only track in a cell without track costs a heart, and that cell becomes an X; connections are never checked and can be changed by sliding again; X marks are never checked and give no points. One slide can fill a whole row or column. No small `?` next to loose ends. Undo gives no hearts or points back. A level is solved when the whole route is laid, without needing the X marks |
-| 2026-12-23 | **Style**: Warm wood is the standard, Clean modern stays as an option for now. A text tells the player when only the connections are left (step 9 playtest) |
+| 2026-12-23 | **Style**: Warm wood; Clean modern and the style switch are removed. A text tells the player when only the connections are left (step 9 playtest) |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).
 

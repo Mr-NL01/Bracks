@@ -4,14 +4,14 @@ import pool from '../data/pool.json'
 import { markTrack } from '../engine/game'
 import { boardFromLevel } from '../engine/setup'
 import type { Level } from '../engine/level'
-import { baseline } from './geometry'
+import { baseline, DIGIT_HEIGHT } from './geometry'
 import { GameBoard } from './GameBoard'
 
 afterEach(cleanup)
 
 describe('centred text', () => {
   it('puts the baseline half a digit below the middle', () => {
-    expect(baseline(10, 20, 0.7)).toBeCloseTo(17)
+    expect(baseline(10, 20)).toBeCloseTo(10 + 10 * DIGIT_HEIGHT)
   })
 
   it("does not lean on the browser's own centring, which is off on iPhone", () => {

@@ -12,13 +12,18 @@ const ends = (d: string) =>
       const v = part.split(/[ LA]/).map(Number)
       return [v.slice(0, 2), v.slice(-2)] as [number[], number[]]
     })
+/** Halfway between the two rails, at their start and end. */
+const middle = (rails: string) => {
+  const [a, b] = ends(rails) as [[number[], number[]], [number[], number[]]]
+  return [0, 1].map((i) => [0, 1].map((xy) => (a[i]![xy]! + b[i]![xy]!) / 2)) as [number[], number[]]
+}
 const near = (a: number[], b: number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!) < 0.002
 const edge = (r: number, c: number, s: Side) => [c + 0.5 + DELTA[s].dc / 2, r + 0.5 + DELTA[s].dr / 2]
 
 describe('track shapes', () => {
   it.each(PIECES)('%s runs from the middle of one side to the other', (piece) => {
     const shape = trackShape({ kind: 'piece', piece }, 2, 3)!
-    const [[from, to]] = ends(shape.middle) as [[number[], number[]]]
+    const [from, to] = middle(shape.rails)
     for (const side of pieceSides(piece)) {
       const e = edge(2, 3, side)
       expect(near(from, e) || near(to, e), side).toBe(true)
@@ -36,7 +41,7 @@ describe('track shapes', () => {
   })
 
   it('ends a loose end in the middle of the cell', () => {
-    const [[from, to]] = ends(trackShape({ kind: 'stub', side: 'N' }, 0, 0)!.middle) as [[number[], number[]]]
+    const [from, to] = middle(trackShape({ kind: 'stub', side: 'N' }, 0, 0)!.rails)
     expect([from, to]).toEqual([[0.5, 0], [0.5, 0.5]])
   })
 
@@ -45,7 +50,7 @@ describe('track shapes', () => {
   })
 
   it('sticks the entrance out of the grid', () => {
-    const [[from, to]] = ends(portShape({ r: 4, c: 0, side: 'W' }).middle) as [[number[], number[]]]
+    const [from, to] = middle(portShape({ r: 4, c: 0, side: 'W' }).rails)
     expect(from).toEqual([0, 4.5])
     expect(to[0]).toBeLessThan(0)
   })

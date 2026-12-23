@@ -20,7 +20,6 @@
         var saved = JSON.parse(localStorage.getItem('bracks') || 'null')
         var theme = saved && saved.settings && saved.settings.theme
         if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
-        if (localStorage.getItem('bracks-look') === 'modern') document.documentElement.dataset.look = 'modern'
       } catch (e) {}
     </script>
   </head>

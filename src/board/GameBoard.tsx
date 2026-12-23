@@ -4,9 +4,8 @@ import { clueStates, type ClueState } from '../engine/check'
 import type { Mistake } from '../engine/game'
 import type { Level } from '../engine/level'
 import { BoardLayer } from './BoardLayer'
-import { DIGIT_HEIGHT, type Look } from './look'
 import { MistakeMark } from './MistakeMark'
-import { baseline } from './geometry'
+import { baseline, DIGIT_HEIGHT } from './geometry'
 import { useElementSize } from './useElementSize'
 import type { Touch } from './touch'
 import { usePinch } from './usePinch'
@@ -23,7 +22,6 @@ export interface GameBoardProps {
   touch?: Touch
   /** The last mistake: a new object shows it. */
   missed?: Mistake | null
-  look?: Look
 }
 
 /** Keeps counting mistakes, so the same cell can flash twice in a row. */
@@ -34,7 +32,7 @@ function useFlash(missed: Mistake | null | undefined) {
 }
 
 /** The board you play on: fills its container, zooms with two fingers, clues stay in view (SPEC §6.2). */
-export function GameBoard({ level, board, touch, missed, look = 'wood' }: GameBoardProps) {
+export function GameBoard({ level, board, touch, missed }: GameBoardProps) {
   const [ref, el, measured] = useElementSize()
   const size = measured ?? FALLBACK
   const { view, zoomed, fit } = usePinch(el, level, size)
@@ -47,9 +45,8 @@ export function GameBoard({ level, board, touch, missed, look = 'wood' }: GameBo
   const top = pinned(y)
   const right = Math.min(size.width, x + cell * level.w + cell)
   const bottom = Math.min(size.height, y + cell * level.h + cell)
-  // Digits are equally tall in both styles, whatever the font.
   const digit = 0.7 * Math.min(17, Math.max(13, cell * 0.5))
-  const font = digit / DIGIT_HEIGHT[look]
+  const font = digit / DIGIT_HEIGHT
 
   // A clue whose row or column is mostly off screen is hidden, not squeezed in.
   const clue = (kind: 'row' | 'column', n: number, i: number, state: ClueState) => {
@@ -62,7 +59,7 @@ export function GameBoard({ level, board, touch, missed, look = 'wood' }: GameBo
     const under = cy + digit / 2 + 3
     return (
       <g key={`${kind}${i}`} className={`clue ${state}`}>
-        <text x={cx} y={baseline(cy, font, DIGIT_HEIGHT[look])}>
+        <text x={cx} y={baseline(cy, font)}>
           {n}
         </text>
         {/* Colour is never the only signal (SPEC §10): a tick when done, a line when over. */}
@@ -87,9 +84,9 @@ export function GameBoard({ level, board, touch, missed, look = 'wood' }: GameBo
         {/* Zoomed in, the grid slides under the clues; otherwise nothing needs hiding. */}
         <g clipPath={zoomed ? `url(#${clip})` : undefined}>
           <g transform={`translate(${x} ${y}) scale(${cell})`}>
-            <BoardLayer level={level} board={board} look={look} />
+            <BoardLayer level={level} board={board} />
             {flash.missed && (
-              <MistakeMark key={flash.id} mistake={flash.missed} look={look} crossed={cellView(board, flash.missed.cell.r, flash.missed.cell.c).kind === 'x'} />
+              <MistakeMark key={flash.id} mistake={flash.missed} crossed={cellView(board, flash.missed.cell.r, flash.missed.cell.c).kind === 'x'} />
             )}
           </g>
         </g>

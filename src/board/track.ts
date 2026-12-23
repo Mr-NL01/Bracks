@@ -23,7 +23,6 @@ const line = (x1: number, y1: number, x2: number, y2: number) => `M${n(x1)} ${n(
 function straight(x: number, y: number, [dx, dy]: [number, number], length: number, sleepersAt: number[]): TrackShape {
   const along = (off: number) => line(x - dy * off, y + dx * off, x - dy * off + dx * length, y + dx * off + dy * length)
   return {
-    middle: along(0),
     rails: along(RAIL) + along(-RAIL),
     sleepers: sleepersAt
       .map((t) => line(x + dx * t - dy * SLEEPER, y + dy * t + dx * SLEEPER, x + dx * t + dy * SLEEPER, y + dy * t - dx * SLEEPER))
@@ -32,8 +31,6 @@ function straight(x: number, y: number, [dx, dy]: [number, number], length: numb
 }
 
 export interface TrackShape {
-  /** One line through the middle. */
-  middle: string
   rails: string
   sleepers: string
 }
@@ -62,7 +59,7 @@ export function trackShape(view: CellView, r: number, c: number): TrackShape | n
     const dy = -b[1] * cos - a[1] * sin
     return line(kx + dx * (0.5 - SLEEPER), ky + dy * (0.5 - SLEEPER), kx + dx * (0.5 + SLEEPER), ky + dy * (0.5 + SLEEPER))
   }
-  return { middle: arc(0.5), rails: arc(0.5 - RAIL) + arc(0.5 + RAIL), sleepers: [15, 45, 75].map(sleeper).join('') }
+  return { rails: arc(0.5 - RAIL) + arc(0.5 + RAIL), sleepers: [15, 45, 75].map(sleeper).join('') }
 }
 
 /** The entrance or exit: a bit of track outside the grid. */

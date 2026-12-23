@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { DEFAULT_TUNING } from '../data/config'
-import { LookSwitch } from './LookSwitch'
 import { LIMITS, setTuning, useTuning } from './tuning'
 
 const SLIDERS = [
@@ -23,7 +22,6 @@ export function TuningPanel({ onClose }: { onClose: () => void }) {
       )
   return (
     <section className="tuning" aria-label="Tuning">
-      <LookSwitch />
       {SLIDERS.map(({ key, name, low, high, show }) => (
         <label key={key} className="tuning-row">
           <span>

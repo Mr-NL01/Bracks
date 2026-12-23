@@ -808,12 +808,6 @@ a.game-button {
   fill: var(--board);
 }
 
-.board-edge {
-  fill: none;
-  stroke: var(--text-muted);
-  stroke-width: 0.05;
-}
-
 .cell {
   fill: var(--cell);
 }
@@ -824,11 +818,6 @@ a.game-button {
 
 .cell.given {
   fill: var(--given);
-}
-
-[data-look='modern'] .cell {
-  stroke: var(--grid-line);
-  stroke-width: 0.03;
 }
 
 .crosses {
@@ -849,21 +838,10 @@ a.game-button {
   stroke-width: 0.065;
 }
 
-.line {
-  fill: none;
-  stroke: var(--pack);
-  stroke-width: 0.28;
-  stroke-linecap: round;
-}
-
 .questions {
   fill: var(--text);
   font-weight: 700;
   text-anchor: middle;
-}
-
-.look-switch {
-  margin-bottom: 4px;
 }
 
 .clue path {

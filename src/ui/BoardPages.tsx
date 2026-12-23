@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Level } from '../engine/level'
 import { GameScreen } from './GameScreen'
-import { LookSwitch } from './LookSwitch'
 import { PROGRESS, boardAt, sampleLevels, type Progress } from './boardSamples'
 
 const LIST = '/debug/board'
@@ -73,7 +72,6 @@ export function BoardListPage({ initial = 'start' }: { initial?: Progress }) {
           </button>
         ))}
       </div>
-      <LookSwitch />
       <div className="board-list">
         {levels.map((l, i) => (
           <a key={l.id} href={`${LIST}/${i + 1}/${progress}`}>

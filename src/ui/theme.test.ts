@@ -1,6 +1,6 @@
 import css from './theme.css?raw'
 import { describe, expect, it } from 'vitest'
-import { colourStatusBar } from './look'
+import html from '../../index.html?raw'
 
 type Theme = 'light' | 'dark'
 
@@ -34,38 +34,24 @@ const PAIRS: [string, string, number][] = [
   ['success-text', 'bg', 4.5],
   ['mistake-text', 'bg', 4.5],
   ['on-pack', 'pack', 4.5],
-  ['pack', 'cell', 3],
-  ['pack', 'given', 3],
   ['pack', 'border', 3],
   ['rail', 'cell', 3],
   ['rail', 'given', 3],
   ['mistake', 'bg', 3],
 ]
 
-describe.each(['wood', 'modern'])('style %s', (look) => {
-  describe.each(['light', 'dark'] as const)('in %s', (theme) => {
-    it.each([1, 2, 3, 4])('is readable with the colour of pack %i', (pack) => {
-      const t = {
-        ...tokens(':root', theme),
-        ...(look === 'modern' && tokens(":root[data-look='modern']", theme)),
-        ...(pack > 1 && tokens(`[data-pack='${pack}']`, theme)),
-      }
-      const bad = PAIRS.map(([on, under, min]) => [`${on} on ${under}`, contrast(t[on]!, t[under]!), min] as const)
-        .filter(([, ratio, min]) => ratio < min)
-        .map(([name, ratio, min]) => `${name}: ${ratio.toFixed(2)} < ${min}`)
-      expect(bad).toEqual([])
-    })
+describe.each(['light', 'dark'] as const)('in %s', (theme) => {
+  it.each([1, 2, 3, 4])('is readable with the colour of pack %i', (pack) => {
+    const t = { ...tokens(':root', theme), ...(pack > 1 && tokens(`[data-pack='${pack}']`, theme)) }
+    const bad = PAIRS.map(([on, under, min]) => [`${on} on ${under}`, contrast(t[on]!, t[under]!), min] as const)
+      .filter(([, ratio, min]) => ratio < min)
+      .map(([name, ratio, min]) => `${name}: ${ratio.toFixed(2)} < ${min}`)
+    expect(bad).toEqual([])
   })
-})
 
-describe('status bar', () => {
-  it.each(['wood', 'modern'] as const)('has the background of style %s', (look) => {
-    document.head.innerHTML = ['light', 'dark']
-      .map((s) => `<meta name="theme-color" content="" media="(prefers-color-scheme: ${s})">`)
-      .join('')
-    colourStatusBar(look)
-    const colours = [...document.querySelectorAll('meta')].map((m) => m.getAttribute('content'))
-    const selector = look === 'wood' ? ':root' : ":root[data-look='modern']"
-    expect(colours).toEqual([tokens(selector, 'light').bg, tokens(selector, 'dark').bg])
+  it('gives the status bar of the phone the colour of the background', () => {
+    const page = new DOMParser().parseFromString(html, 'text/html')
+    const bar = page.querySelector(`meta[name="theme-color"][media*="${theme}"]`)
+    expect(bar?.getAttribute('content')).toBe(tokens(':root', theme).bg)
   })
 })

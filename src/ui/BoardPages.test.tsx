@@ -147,19 +147,6 @@ describe('game board pages', () => {
     expect(screen.queryByRole('slider')).toBeNull()
   })
 
-  it('switches between the two styles and remembers the choice', async () => {
-    const { container } = render(<App path="/debug/board/32/start" />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Tune' }))
-    expect(container.querySelector('.rails')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Clean modern' }))
-    expect(container.querySelector('.rails')).toBeNull()
-    expect(container.querySelector('.line')).toBeTruthy()
-    expect(document.documentElement.dataset.look).toBe('modern')
-    expect(localStorage.getItem('bracks-look')).toBe('modern')
-    fireEvent.click(screen.getByRole('button', { name: 'Warm wood' }))
-    expect(container.querySelector('.sleepers')).toBeTruthy()
-  })
-
   it('tells the player to connect the track once every track cell is found', async () => {
     const { container } = render(<App path="/debug/board/1/start" />)
     await screen.findByRole('heading', { name: 'Level 1' })
