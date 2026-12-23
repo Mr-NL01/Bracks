@@ -38,6 +38,18 @@ export const DEFAULT_TUNING = {
   step: 0.6,
   /** Extra distance to turn a corner, in cells. */
   turn: 0.12,
-  /** Sliding back removes the last step. To be decided in the step 7 playtest. */
-  back: true,
 }
+
+/** Moves in the first moments of a touch wait this long, so a pinch never counts as a wrong move. */
+export const PINCH_GRACE_MS = 70
+
+/** Hearts at the start of a level, and after "Keep going" (SPEC §4.3). */
+export const HEARTS = 3
+
+/** Points for each new track cell, times the combo (SPEC §4.5). Every cell counts once per game. */
+export const POINTS = 10
+
+/** A correct move within this time after the last one raises the combo. */
+export const COMBO_MS = 2500
+/** Shown from combo ×2 on; the last one is also the highest combo. */
+export const COMBO_WORDS = ['Nice', 'Smooth', 'On Track!', 'Full Steam!', 'Express!', 'Bullet Train!']

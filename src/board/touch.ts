@@ -1,5 +1,6 @@
-import { markTrack, toggleX, type Cell, type Game } from '../engine/game'
+import { PINCH_GRACE_MS } from '../data/config'
 import type { Board } from '../engine/board'
+import { crossOut, loosen, markTrack, toggleX, type Cell, type Game } from '../engine/game'
 import { moveSlide, startSlide, type Slide, type SlidePoint, type SlideTuning } from '../engine/slide'
 
 /** Everything about the feel of the controls that can be tuned (defaults in data/config.ts). */
@@ -18,7 +19,7 @@ const PINCH_STEPS = 2
 /** One finger on the board: decides between tap, double tap and slide (SPEC §4.2). */
 export interface Touch {
   down(p: SlidePoint, time: number): void
-  move(p: SlidePoint): void
+  move(p: SlidePoint, time: number): void
   up(time: number): void
   /** A second finger came down. */
   pinch(): void
@@ -28,8 +29,12 @@ export interface Touch {
 
 export function createTouch(game: Game, tuning: () => Tuning): Touch {
   let slide: Slide | null = null
-  let second = false
+  let downAt = 0
+  /** Finger positions from the first moments of a touch, which may still turn out to be a pinch. */
+  let early: SlidePoint[] = []
   let lastTap: { cell: Cell; at: SlidePoint; time: number; before: Board; after: Board } | null = null
+  /** This touch started as the second tap of a double tap. */
+  let second = false
 
   const cellAt = ({ x, y }: SlidePoint): Cell | null => {
     const { w, h } = game.board
@@ -41,41 +46,66 @@ export function createTouch(game: Game, tuning: () => Tuning): Touch {
   const tap = (cell: Cell, at: SlidePoint, time: number) => {
     if (second && lastTap) {
       // The X (or cleared X) of the first tap turns into a `?`; together they are one step for undo.
-      const marked = markTrack(lastTap.before, cell)
-      if (marked) game.amend(marked)
+      const { before, after } = lastTap
       lastTap = null
+      const marked = markTrack(before, cell)
+      if (!marked) {
+        // Already track: its connections are taken away, so it can be laid differently.
+        const loose = loosen(after, cell, game.fixed)
+        if (loose) game.commit(loose)
+        return
+      }
+      const wrong = game.check?.track(cell) === false
+      game.amend(wrong ? crossOut(before, [cell]) : marked)
+      if (wrong) game.mistake({ cell, side: null })
       return
     }
     const before = game.board
-    const after = toggleX(before, cell)
-    lastTap = after && { cell, at, time, before, after }
-    if (after) game.commit(after)
+    const after = toggleX(before, cell) ?? before
+    lastTap = { cell, at, time, before, after }
+    if (after !== before) game.commit(after)
   }
 
   const finish = () => {
     if (slide?.moved) game.commit(slide.board)
+    if (slide?.mistake) game.mistake(slide.mistake)
     slide = null
+  }
+
+  const follow = (points: SlidePoint[]) => {
+    for (const p of points) {
+      if (!slide) return
+      const before = slide.board
+      moveSlide(slide, p, tuning())
+      if (slide.over) finish()
+      else if (slide.board !== before) game.preview(slide.board)
+    }
   }
 
   return {
     down(p, time) {
       const cell = cellAt(p)
-      if (!cell) return
+      if (!cell || game.view().status !== 'playing') return
       second =
         lastTap !== null &&
         lastTap.after === game.board &&
         time - lastTap.time <= tuning().doubleTapMs &&
         ((cell.r === lastTap.cell.r && cell.c === lastTap.cell.c) ||
           Math.hypot(p.x - lastTap.at.x, p.y - lastTap.at.y) <= SAME_SPOT)
-      slide = startSlide(game.board, second && lastTap ? lastTap.cell : cell, p)
+      downAt = time
+      early = []
+      slide = startSlide(game.board, second && lastTap ? lastTap.cell : cell, p, game.fixed, game.check)
     },
-    move(p) {
+    move(p, time) {
       if (!slide) return
-      const before = slide.board
-      moveSlide(slide, p, tuning())
-      if (slide.board !== before) game.preview(slide.board)
+      if (time - downAt < PINCH_GRACE_MS) {
+        early.push(p)
+        return
+      }
+      follow([...early.splice(0), p])
     },
     up(time) {
+      follow(early.splice(0))
       if (!slide) return
       if (slide.moved || slide.lost) finish()
       else {
@@ -85,6 +115,7 @@ export function createTouch(game: Game, tuning: () => Tuning): Touch {
       }
     },
     pinch() {
+      early = []
       if (slide && slide.steps.length <= PINCH_STEPS) {
         if (slide.moved) game.commit(game.board)
         slide = null
@@ -92,6 +123,7 @@ export function createTouch(game: Game, tuning: () => Tuning): Touch {
       lastTap = null
     },
     cancel() {
+      early = []
       finish()
       lastTap = null
     },

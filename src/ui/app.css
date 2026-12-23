@@ -457,10 +457,268 @@ button.small {
   font-variant-numeric: tabular-nums;
 }
 
-/* Room for hearts and progress, and for undo and hints */
 .game-status {
-  height: 32px;
+  height: 48px;
   flex: none;
+}
+
+.game-status-row {
+  display: grid;
+  grid-template-columns: auto 1fr minmax(52px, auto);
+  align-items: center;
+  gap: 12px;
+  height: 28px;
+  padding: 0 14px;
+}
+
+.hearts {
+  display: flex;
+  gap: 3px;
+}
+
+.heart {
+  width: 20px;
+  height: 20px;
+  fill: var(--mistake);
+  stroke: var(--mistake);
+  stroke-width: 2;
+}
+
+.heart.lost {
+  fill: none;
+  stroke: var(--text-muted);
+}
+
+.progress {
+  height: 10px;
+  overflow: hidden;
+  background: var(--border);
+  border-radius: 5px;
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  background: var(--success);
+  border-radius: 5px;
+}
+
+.score {
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.combo {
+  height: 20px;
+  line-height: 20px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  animation: fade-out 2500ms ease-in forwards; /* as long as the combo lasts (COMBO_MS) */
+}
+
+/* Fading only, so also fine with reduced motion */
+@keyframes fade-out {
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Losing a heart: the wrong piece shakes in red and turns into an X, the board shakes, a heart breaks */
+.mistake-cell {
+  fill: color-mix(in srgb, var(--mistake) 35%, var(--cell));
+  animation: fade-out 900ms ease-out forwards;
+}
+
+.mistake-piece {
+  fill: var(--mistake);
+  stroke: none;
+  font-weight: 700;
+  text-anchor: middle;
+  animation:
+    shake-piece 420ms linear,
+    fade-out 500ms ease-in forwards;
+}
+
+.mistake-piece path {
+  fill: none;
+  stroke: var(--mistake);
+  stroke-width: 0.2;
+  stroke-linecap: round;
+}
+
+.mistake-cross {
+  fill: none;
+  stroke: var(--mistake);
+  stroke-width: 0.12;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cross-in 1100ms ease-out both;
+}
+
+.mistake-glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 60px 10px var(--mistake);
+  animation: glow 700ms ease-out both;
+}
+
+.shake-0 svg {
+  animation: shake-a 420ms linear;
+}
+
+.shake-1 svg {
+  animation: shake-b 420ms linear;
+}
+
+.heart {
+  overflow: visible;
+}
+
+.heart-half {
+  fill: var(--mistake);
+  stroke: none;
+  transform-box: view-box;
+  transform-origin: 12px 14px;
+}
+
+.heart-half.left {
+  animation: break-left 900ms ease-in both;
+}
+
+.heart-half.right {
+  animation: break-right 900ms ease-in both;
+}
+
+@keyframes shake-piece {
+  15%, 55% { transform: translateX(-0.12px); }
+  35%, 75% { transform: translateX(0.12px); }
+}
+
+@keyframes shake-a {
+  15%, 55% { transform: translateX(-5px); }
+  35% { transform: translateX(5px); }
+  75% { transform: translateX(3px); }
+}
+
+@keyframes shake-b {
+  15%, 55% { transform: translateX(-5px); }
+  35% { transform: translateX(5px); }
+  75% { transform: translateX(3px); }
+}
+
+@keyframes cross-in {
+  0%, 35% { opacity: 0; transform: scale(2.2); }
+  55%, 75% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+
+@keyframes glow {
+  0%, 100% { opacity: 0; }
+  20% { opacity: 0.55; }
+}
+
+@keyframes break-left {
+  0% { transform: none; }
+  20% { transform: scale(1.5); }
+  40% { transform: scale(1.4) translateX(-2px) rotate(-10deg); opacity: 1; }
+  100% { transform: scale(1.2) translate(-9px, 26px) rotate(-50deg); opacity: 0; }
+}
+
+@keyframes break-right {
+  0% { transform: none; }
+  20% { transform: scale(1.5); }
+  40% { transform: scale(1.4) translateX(2px) rotate(10deg); opacity: 1; }
+  100% { transform: scale(1.2) translate(9px, 26px) rotate(50deg); opacity: 0; }
+}
+
+/* The card waits until the last heart has broken */
+.game-card.late {
+  animation: card-in 350ms ease-out 900ms both;
+}
+
+@keyframes card-in {
+  from { transform: translateY(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shake-0 svg,
+  .shake-1 svg {
+    animation: none;
+  }
+
+  .mistake-piece {
+    animation: fade-out 500ms ease-in forwards;
+  }
+
+  .mistake-cross {
+    animation: glow 600ms ease-out 450ms both; /* after the wrong piece has faded */
+  }
+
+  .heart-half.left,
+  .heart-half.right {
+    animation: fade-out 900ms ease-in both;
+  }
+
+  .game-card.late {
+    animation: none;
+  }
+}
+
+/* Out of hearts and Solved: at the bottom, so the board stays in view */
+.game-card {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+  text-align: center;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-radius: 20px 20px 0 0;
+}
+
+.game-card h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+
+.game-card p {
+  margin: 0 0 14px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.game-card dl {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-around;
+  margin: 0 0 14px;
+}
+
+.game-card dt {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.game-card dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-card-buttons {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 10px;
 }
 
 .game-actions {
@@ -482,6 +740,18 @@ button.small {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 24px;
+}
+
+.game-button.main {
+  color: var(--bg);
+  background: var(--rail);
+  border-color: var(--rail);
+}
+
+a.game-button {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
 }
 
 .game-button:disabled {
@@ -508,6 +778,24 @@ button.small {
   font-weight: 700;
   text-anchor: middle;
   font-variant-numeric: tabular-nums;
+}
+
+.clue path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.clue.done {
+  fill: var(--success-text);
+  color: var(--success-text);
+}
+
+.clue.over {
+  fill: var(--mistake-text);
+  color: var(--mistake-text);
 }
 
 .fit-button {

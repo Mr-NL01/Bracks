@@ -2,8 +2,8 @@ import { memo, type ReactNode } from 'react'
 import type { Board, CellView } from '../engine/board'
 import { cellView } from '../engine/board'
 import type { Level, Port } from '../engine/level'
-import { OPPOSITE, pieceSides, type Side } from '../engine/pieces'
-import { baseline } from './geometry'
+import { pieceSides, type Side } from '../engine/pieces'
+import { baseline, crossPath } from './geometry'
 
 /**
  * Cells, track, X and `?` marks, in cell units (one cell = 1). Plain looks for now;
@@ -42,13 +42,8 @@ function portStub(p: Port): string {
   return `M ${x} ${y} L ${x + dx * STUB} ${y + dy * STUB}`
 }
 
-/** A `?`: large on its own in a tile, small next to a stub, on the side that is still open. */
-function questionMark(view: CellView, r: number, c: number) {
-  if (view.kind === 'unknownTrack') return { x: c + 0.5, y: r + 0.5, size: 0.62 }
-  if (view.kind !== 'stub') return null
-  const [dx, dy] = OUTWARD[OPPOSITE[view.side]]
-  return { x: c + 0.5 + dx * 0.3, y: r + 0.5 + dy * 0.31, size: 0.44 }
-}
+/** Size of the `?` in a tile with track that is not connected yet. */
+const QUESTION = 0.62
 
 interface BoardLayerProps {
   level: Level
@@ -72,12 +67,11 @@ function BoardLayerView({ level, board, under }: BoardLayerProps) {
       const d = trackPath(view, r, c)
       if (d) tracks.push(<path key={key} d={d} />)
       if (view.kind === 'x') {
-        crosses.push(<path key={key} data-mark="x" d={`M ${c + 0.32} ${r + 0.32} l 0.36 0.36 m 0 -0.36 l -0.36 0.36`} />)
+        crosses.push(<path key={key} data-mark="x" d={crossPath(r, c)} />)
       }
-      const q = questionMark(view, r, c)
-      if (q) {
+      if (view.kind === 'unknownTrack') {
         questions.push(
-          <text key={key} x={q.x} y={baseline(q.y, q.size)} fontSize={q.size}>
+          <text key={key} x={c + 0.5} y={baseline(r + 0.5, QUESTION)} fontSize={QUESTION}>
             ?
           </text>,
         )

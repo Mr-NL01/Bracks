@@ -30,6 +30,9 @@
   --accent: light-dark(#ffc531, #ffd25e);
   --success: light-dark(#3bb273, #4cc685);
   --mistake: light-dark(#e5484d, #f0646a);
+  /* The same signals for small text, dark enough to read */
+  --success-text: light-dark(#1e7a4a, #4cc685);
+  --mistake-text: light-dark(#c2262c, #f58187);
 }
 
 :root[data-theme='light'] {

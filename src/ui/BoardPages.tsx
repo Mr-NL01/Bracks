@@ -44,6 +44,7 @@ export function BoardPage({ number, progress }: { number: number; progress: Prog
       board={board}
       number={number}
       backHref={`${LIST}/${progress}`}
+      nextHref={number < levels.length ? `${LIST}/${number + 1}/${progress}` : undefined}
       tunable
     />
   )

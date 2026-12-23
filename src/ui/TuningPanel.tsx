@@ -12,7 +12,7 @@ const SLIDERS = [
 export function TuningPanel({ onClose }: { onClose: () => void }) {
   const tuning = useTuning()
   const [copied, setCopied] = useState<'yes' | 'failed' | null>(null)
-  const text = `Double tap ${tuning.doubleTapMs} ms, next cell ${tuning.step.toFixed(2)}, straight lines ${tuning.turn.toFixed(2)}, slide back ${tuning.back ? 'on' : 'off'}`
+  const text = `Double tap ${tuning.doubleTapMs} ms, next cell ${tuning.step.toFixed(2)}, straight lines ${tuning.turn.toFixed(2)}`
   const copy = () =>
     Promise.resolve()
       .then(() => navigator.clipboard.writeText(text))
@@ -40,10 +40,6 @@ export function TuningPanel({ onClose }: { onClose: () => void }) {
           </span>
         </label>
       ))}
-      <label className="tuning-check">
-        <input type="checkbox" checked={tuning.back} onChange={(e) => setTuning({ back: e.target.checked })} />
-        Slide back removes the last step
-      </label>
       <div className="tuning-buttons">
         <button type="button" onClick={() => setTuning(DEFAULT_TUNING)}>
           Reset

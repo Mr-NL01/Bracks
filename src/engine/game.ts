@@ -1,10 +1,16 @@
+import { HEARTS } from '../data/config'
 import { CellMark, EdgeState, cellView, cloneBoard, getEdge, getMark, inBounds, setEdge, setMark, trackSides, type Board } from './board'
+import { createCheck, type Check } from './check'
+import { createClock } from './clock'
+import type { Level } from './level'
 import { DELTA, OPPOSITE, type Side } from './pieces'
+import { createScorer, type Score } from './score'
+import { boardFromLevel } from './setup'
 
 /**
  * The player's moves (SPEC §4.2) and the undo history. Boards are never changed in place:
  * every move gives a new board, so undo is simply going back to an earlier one.
- * Nothing is checked against the solution yet (step 8).
+ * These functions only know what is possible, not what is right: that is up to `Check`.
  */
 
 export interface Cell {
@@ -68,80 +74,231 @@ export function sameTrack(b: Board, from: Cell, to: Cell): boolean {
   })
 }
 
+/** How many cells you can follow the track from a cell through one of its sides. */
+function stretch(b: Board, cell: Cell, first: Side): number {
+  let { r, c } = cell
+  let side: Side | undefined = first
+  for (let n = 0; ; n++) {
+    r += DELTA[side].dr
+    c += DELTA[side].dc
+    if (!inBounds(b, r, c) || (r === cell.r && c === cell.c)) return n
+    const came: Side = OPPOSITE[side]
+    side = trackSides(b, r, c).find((s) => s !== came)
+    if (!side) return n + 1
+  }
+}
+
+/** Takes a connection away. Both cells still have track, so without any other connection they become a `?`. */
+function disconnect(b: Board, { r, c }: Cell, side: Side): void {
+  setEdge(b, r, c, side, EdgeState.Unknown)
+  for (const cell of [{ r, c }, { r: r + DELTA[side].dr, c: c + DELTA[side].dc }]) {
+    if (inBounds(b, cell.r, cell.c) && trackSides(b, cell.r, cell.c).length === 0) setMark(b, cell.r, cell.c, CellMark.Track)
+  }
+}
+
+/** The sides the player may change: those that were not there at the start of the level. */
+function freeSides(b: Board, { r, c }: Cell, fixed: Board): Side[] {
+  return trackSides(b, r, c).filter((s) => getEdge(fixed, r, c, s) !== EdgeState.Track)
+}
+
 /**
- * Lays track from a cell into its neighbour. The same board if they were already connected.
- * Null if it can't: off the grid, onto an X, or through a cell that already has a full piece.
+ * Makes room for one more connection in a cell: a complete piece loses the side with the shortest
+ * stretch of track, but never `keep` or a fixed side. False if that is not possible.
  */
-export function connect(b: Board, from: Cell, side: Side): Board | null {
-  const r = from.r + DELTA[side].dr
-  const c = from.c + DELTA[side].dc
-  if (!inBounds(b, r, c)) return null
+function makeRoom(b: Board, cell: Cell, fixed: Board, keep?: Side): boolean {
+  if (trackSides(b, cell.r, cell.c).length < 2) return true
+  const [drop] = freeSides(b, cell, fixed)
+    .filter((s) => s !== keep)
+    .sort((x, y) => stretch(b, cell, x) - stretch(b, cell, y))
+  if (!drop) return false
+  disconnect(b, cell, drop)
+  return true
+}
+
+/**
+ * Lays track from a cell into its neighbour, right or wrong. Complete pieces change shape to fit it; track
+ * that is on the `fixed` board stays (SPEC §4.2). `keep` is the side of `from` that should stay.
+ * The same board if they were already connected. Null if it can't: off the grid, onto an X, or no room.
+ */
+export function connect(b: Board, from: Cell, side: Side, fixed: Board = b, keep?: Side): Board | null {
+  const to = { r: from.r + DELTA[side].dr, c: from.c + DELTA[side].dc }
+  if (!inBounds(b, to.r, to.c)) return null
   if (getEdge(b, from.r, from.c, side) === EdgeState.Track) return b
-  if (cellView(b, r, c).kind === 'x') return null
-  if (trackSides(b, from.r, from.c).length >= 2 || trackSides(b, r, c).length >= 2) return null
+  if (cellView(b, to.r, to.c).kind === 'x') return null
   const next = cloneBoard(b)
+  if (!makeRoom(next, from, fixed, keep) || !makeRoom(next, to, fixed)) return null
   setEdge(next, from.r, from.c, side, EdgeState.Track)
   return next
 }
 
+/** Takes away the connections the player made in a cell; null if there are none. */
+export function loosen(b: Board, cell: Cell, fixed: Board): Board | null {
+  const sides = freeSides(b, cell, fixed)
+  if (sides.length === 0) return null
+  const next = cloneBoard(b)
+  for (const side of sides) disconnect(next, cell, side)
+  return next
+}
+
+/** Track in a cell where there is none in the solution. */
+export interface Mistake {
+  cell: Cell
+  /** The side it came in from, or null for a `?` tile. */
+  side: Side | null
+}
+
+export type GameStatus = 'playing' | 'outOfHearts' | 'solved'
+
+/** Everything the screen shows about a game. */
 export interface GameView {
   board: Board
   canUndo: boolean
+  status: GameStatus
+  hearts: number
+  mistakes: number
+  /** "Keep going" was used after running out of hearts: at most one star (SPEC §4.3). */
+  keptGoing: boolean
+  score: Score
+  progress: number
+  /** The last mistake; a new object each time, to show it again. */
+  missed: Mistake | null
 }
 
-/** One level being played: the board, a slide in progress, and the history for undo. */
+/** One level being played: the board, a move in progress, and the history for undo. */
 export interface Game {
-  /** The board without a slide that is still going on. */
+  /** The board without a move that is still going on. */
   readonly board: Board
+  /** Compares moves with the solution; undefined when playing without checking. */
+  readonly check: Check | undefined
+  /** The board at the start of the level. Its track can't be changed. */
+  readonly fixed: Board
   /** What to draw. A new object only when something changed. */
   view(): GameView
-  /** Shows a slide in progress, without adding it to the history. */
+  /** Play time so far, in milliseconds. */
+  elapsed(): number
+  /** Shows a slide in progress. What it found so far is right and counts for the score. */
   preview(board: Board): void
-  /** Finishes one action: one step for undo. */
+  /** Finishes one move: one step for undo. */
   commit(board: Board): void
-  /** Changes the result of the last action, still as one step for undo. */
+  /** Changes the result of the last move, still as one step for undo. */
   amend(board: Board): void
+  /** Wrong track was refused: costs a heart. */
+  mistake(mistake: Mistake): void
   undo(): void
+  /** Starts the level over. */
+  retry(): void
+  /** Goes on with new hearts after running out. */
+  keepGoing(): void
+  /** The app went to the background or came back: time only counts while playing. */
+  setActive(active: boolean): void
   subscribe(listener: () => void): () => void
 }
 
-export function createGame(start: Board): Game {
-  let board = start
-  let past: Board[] = []
-  let sliding: Board | null = null
-  let view: GameView = { board, canUndo: false }
+/** Without a level nothing is checked: every move is accepted and the game never ends. */
+export function createGame(start: Board, level?: Level, now: () => number = () => performance.now()): Game {
+  const check = level && createCheck(level)
+  const fresh = () => ({
+    board: start,
+    past: [] as Board[],
+    /** The board with a move in progress. */
+    shown: null as Board | null,
+    status: (check?.solved(start) ? 'solved' : 'playing') as GameStatus,
+    hearts: HEARTS,
+    mistakes: 0,
+    keptGoing: false,
+    missed: null as GameView['missed'],
+    started: false,
+    move: 0,
+    clock: createClock(),
+    scorer: createScorer(start),
+  })
+  let g = fresh()
+  let active = true
+
+  const draw = (): GameView => {
+    const board = g.shown ?? g.board
+    return {
+      board,
+      canUndo: g.past.length > 0 && g.status === 'playing',
+      status: g.status,
+      hearts: g.hearts,
+      mistakes: g.mistakes,
+      keptGoing: g.keptGoing,
+      score: g.scorer.score,
+      progress: check?.progress(board) ?? 0,
+      missed: g.missed,
+    }
+  }
+  let view = draw()
   const listeners = new Set<() => void>()
   const changed = () => {
-    view = { board: sliding ?? board, canUndo: past.length > 0 }
+    if (g.started && active && g.status === 'playing') g.clock.run(now())
+    else g.clock.pause(now())
+    view = draw()
     listeners.forEach((fn) => fn())
   }
+
   return {
     get board() {
-      return board
+      return g.board
     },
+    check,
+    fixed: level ? boardFromLevel(level) : start,
     view: () => view,
+    elapsed: () => g.clock.elapsed(now()),
     preview(next) {
-      sliding = next
+      g.shown = next
+      g.started = true
+      g.scorer.award(next, g.move, now())
       changed()
     },
     commit(next) {
-      sliding = null
-      if (next !== board) {
-        past = [...past, board]
-        board = next
+      g.shown = null
+      if (next !== g.board) {
+        g.past.push(g.board)
+        g.board = next
+        g.started = true
+        g.scorer.award(next, g.move, now())
+        if (check?.solved(next)) g.status = 'solved'
       }
+      g.move++
       changed()
     },
     amend(next) {
-      sliding = null
-      board = next
+      g.board = next
+      g.scorer.award(next, g.move++, now())
+      changed()
+    },
+    mistake(mistake) {
+      g.shown = null
+      g.started = true
+      g.mistakes++
+      g.hearts--
+      g.missed = { ...mistake }
+      g.scorer.miss()
+      if (g.hearts <= 0) g.status = 'outOfHearts'
       changed()
     },
     undo() {
-      const last = past.at(-1)
-      if (!last || sliding) return
-      past = past.slice(0, -1)
-      board = last
+      if (g.shown || g.status !== 'playing') return
+      const last = g.past.pop()
+      if (!last) return
+      g.board = last
+      changed()
+    },
+    retry() {
+      g = fresh()
+      changed()
+    },
+    keepGoing() {
+      if (g.status !== 'outOfHearts') return
+      g.status = 'playing'
+      g.hearts = HEARTS
+      g.keptGoing = true
+      changed()
+    },
+    setActive(next) {
+      active = next
       changed()
     },
     subscribe(listener) {

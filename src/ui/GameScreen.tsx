@@ -1,9 +1,11 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { GameBoard } from '../board/GameBoard'
 import { createTouch } from '../board/touch'
 import type { Board } from '../engine/board'
 import { createGame } from '../engine/game'
 import type { Level } from '../engine/level'
+import { OutOfHeartsCard, SolvedCard } from './GameCards'
+import { StatusBar, Timer } from './GameStatus'
 import { TuningPanel } from './TuningPanel'
 import { getTuning } from './tuning'
 
@@ -13,21 +15,26 @@ export interface GameScreenProps {
   board: Board
   number: number
   backHref: string
+  nextHref?: string
   /** Shows the button for the tuning panel (debug only). */
   tunable?: boolean
 }
 
-/**
- * The game screen (SPEC §8). You can play freely; nothing is checked yet and the timer
- * stands still (step 8). The empty bar on top keeps room for hearts and progress.
- */
-export function GameScreen({ level, board: start, number, backHref, tunable = false }: GameScreenProps) {
+/** The game screen (SPEC §8): one level from the first move to solved. */
+export function GameScreen({ level, board: start, number, backHref, nextHref, tunable = false }: GameScreenProps) {
   const [{ game, touch }] = useState(() => {
-    const game = createGame(start)
+    const game = createGame(start, level)
     return { game, touch: createTouch(game, getTuning) }
   })
-  const { board, canUndo } = useSyncExternalStore(game.subscribe, game.view)
+  const view = useSyncExternalStore(game.subscribe, game.view)
   const [tuning, setTuning] = useState(false)
+
+  useEffect(() => {
+    const update = () => game.setActive(document.visibilityState === 'visible')
+    document.addEventListener('visibilitychange', update)
+    return () => document.removeEventListener('visibilitychange', update)
+  }, [game])
+
   return (
     <main className="game">
       <header className="game-top">
@@ -40,14 +47,12 @@ export function GameScreen({ level, board: start, number, backHref, tunable = fa
             {level.w}×{level.h}
           </span>
         </div>
-        <span className="game-timer" role="timer" aria-label="Time">
-          0:00
-        </span>
+        <Timer game={game} />
       </header>
-      <div className="game-status" />
-      <GameBoard level={level} board={board} touch={touch} />
+      <StatusBar view={view} />
+      <GameBoard level={level} board={view.board} touch={touch} missed={view.missed} />
       <div className="game-actions">
-        <button type="button" className="game-button" disabled={!canUndo} onClick={game.undo}>
+        <button type="button" className="game-button" disabled={!view.canUndo} onClick={game.undo}>
           Undo
         </button>
         {tunable && (
@@ -57,6 +62,8 @@ export function GameScreen({ level, board: start, number, backHref, tunable = fa
         )}
       </div>
       {tuning && <TuningPanel onClose={() => setTuning(false)} />}
+      {view.status === 'outOfHearts' && <OutOfHeartsCard game={game} />}
+      {view.status === 'solved' && <SolvedCard game={game} view={view} nextHref={nextHref} />}
     </main>
   )
 }

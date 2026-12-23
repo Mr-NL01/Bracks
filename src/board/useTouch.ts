@@ -40,7 +40,7 @@ export function useTouch(el: Element | null, view: View, touch: Touch | undefine
       touch.down(cells(p), e.timeStamp)
     }
     const onMove = (e: PointerEvent) => {
-      if (e.pointerId === active) touch.move(cells(local(e)))
+      if (e.pointerId === active) touch.move(cells(local(e)), e.timeStamp)
     }
     const onUp = (e: PointerEvent) => {
       down.delete(e.pointerId)
@@ -55,6 +55,13 @@ export function useTouch(el: Element | null, view: View, touch: Touch | undefine
       touch.cancel()
     }
 
+    // Without this, the browser sees a quick swipe as scrolling that rolls on, and ignores the next
+    // tap on a button for up to a second, such as "Next level" right after the winning swipe.
+    const onTouchStart = (e: Event) => {
+      if (e.target === el && e.cancelable) e.preventDefault()
+    }
+    el.addEventListener('touchstart', onTouchStart, { passive: false })
+
     const listeners: [string, (e: PointerEvent) => void][] = [
       ['pointerdown', onDown],
       ['pointermove', onMove],
@@ -63,6 +70,7 @@ export function useTouch(el: Element | null, view: View, touch: Touch | undefine
     ]
     for (const [name, fn] of listeners) el.addEventListener(name, fn as EventListener)
     return () => {
+      el.removeEventListener('touchstart', onTouchStart)
       for (const [name, fn] of listeners) el.removeEventListener(name, fn as EventListener)
     }
   }, [el, touch])

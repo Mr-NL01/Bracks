@@ -20,7 +20,6 @@ function load(): Tuning {
       const v = saved?.[key]
       if (typeof v === 'number' && v >= LIMITS[key].min && v <= LIMITS[key].max) tuning[key] = v
     }
-    if (typeof saved?.back === 'boolean') tuning.back = saved.back
   } catch {
     // Storage blocked or unreadable: use the defaults.
   }
