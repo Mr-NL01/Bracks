@@ -83,7 +83,7 @@ export function BoardListPage({ initial = 'start' }: { initial?: Progress }) {
       </div>
       {reducedMotion() && (
         <p className="busy">
-          Most animations are left out: your phone has Reduce Motion on, or you chose Less in the settings of the game.
+          Most animations are left out. Turn off Reduced motion in the settings of the game to see them.
         </p>
       )}
       <div className="board-list">

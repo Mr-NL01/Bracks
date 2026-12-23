@@ -155,7 +155,7 @@ Details that matter:
 
 - **Clue states**: neutral → **green** with a small pop when exactly satisfied → **red** if the line has too many track cells (can't happen in normal play, because a wrong `?` is refused too; kept for a possible Purist mode). A line under the number also marks a clue with too many.
 - **Progress bar**: percentage of the track laid (a loose end or `?` counts for half), from 0 at the start of the level. The level is solved when the whole route is laid, with or without X, and the bar then jumps to 100 %. With all cells laid but wrong connections, it stops at 99 %.
-- **All track cells found**: as soon as every track cell is on the board but the route isn't connected yet, a text above the board says *All track cells found! Now connect them.* It stays until the level is solved.
+- **All track cells found**: as soon as every track cell is on the board but the route isn't connected yet, a text above the board says *All track cells found! Now connect them.* It fades and rises in gently, and stays until the level is solved.
 - **Score**: each new track cell gives points. Quick consecutive correct moves (within ~2.5 s) build a **combo**: ×1 → ×2 → … The combo word appears briefly above the board:
   *Nice → Smooth → On Track! → Full Steam! → Express! → Bullet Train!*
   As built: 10 points per track cell, times the combo (×7 at most). A slide counts as one move, a mistake ends the combo, and every cell scores once per game, so undo and redo earn nothing.
@@ -463,7 +463,7 @@ A short card, readable in about 3 seconds:
 - **Levels → Game**: the tapped tile zooms into the board.
 - Sheets slide up from the bottom. Questions (Out of hearts, reset progress) spring up in the middle of the screen, which gets a bit darker behind them.
 - As built (step 12): the zoom from button or tile to board and the fades between screens use the browser's view transitions (iOS 18 and later); older phones switch without them.
-- **Reduced motion** (OS setting or in-app: Settings → Animations → Auto / Full / Less; Full also works when the phone asks for less): replace movement with short fades and skip the light run (show the final state).
+- **Reduced motion** (the **Reduced motion** switch in the settings: it starts out as the phone has it, and once used it counts for Bracks alone, also when the phone asks for less): replace movement with short fades and skip the light run (show the final state).
 
 ### 9.6 Sound and haptics
 
@@ -586,7 +586,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-23 | **Style**: Warm wood; Clean modern and the style switch are removed. A text tells the player when only the connections are left (step 9 playtest) |
 | 2026-12-23 | A finished clue only turns green, without a ✓. Animation times approved (step 10 playtest) |
 | 2026-12-23 | The light at the end is a twinkle that rides the track, gold is a warm amber, and the stats card flies in while the board shrinks (step 11 playtest) |
-| 2026-12-23 | Animations have their own setting, Auto / Full / Less, because Reduce Motion on the phone hid them during the step 11 playtest. Every unfinished level is kept, not only one (step 12) |
+| 2026-12-23 | The game has its own Reduced motion switch, so the phone can keep Reduce Motion on while Bracks shows every animation. Every unfinished level is kept, not only one (step 12) |
 | 2026-12-23 | No light along a full row or column any more. Questions such as Out of hearts are in the middle of a darker screen (step 12 playtest) |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).

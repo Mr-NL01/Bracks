@@ -506,7 +506,11 @@ button.small {
   color: var(--on-pack);
   background: var(--pack);
   border-radius: 12px;
-  animation: pop-in var(--ms-combo) cubic-bezier(0.3, 1.9, 0.5, 1) backwards;
+  animation: hint-in var(--ms-hint) cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+
+@keyframes hint-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.94); }
 }
 
 .combo {
@@ -795,9 +799,12 @@ button.small {
   .crosses .draw path,
   .crosses .draw path + path,
   .questions .pop,
-  .connect-hint span,
   .combo {
     animation: fade-in var(--ms-fade) ease-out;
+  }
+
+  .connect-hint span {
+    animation: fade-in var(--ms-hint) ease-out;
   }
 
   .gain {
@@ -1797,6 +1804,54 @@ a.game-button:active,
   display: inline-block;
   padding: 10px 24px;
   color: inherit;
+}
+
+/* On or off: a row with a sliding switch, big enough to tap anywhere */
+.switch {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.switch i {
+  width: 52px;
+  height: 32px;
+  padding: 3px;
+  background: var(--mark);
+  border-radius: 16px;
+  transition: background-color 200ms ease;
+}
+
+.switch i::before {
+  content: '';
+  display: block;
+  width: 26px;
+  height: 26px;
+  background: var(--on-pack);
+  border-radius: 13px;
+  transition: transform 200ms ease;
+}
+
+.switch[aria-checked='true'] i {
+  background: var(--pack);
+}
+
+.switch[aria-checked='true'] i::before {
+  transform: translateX(20px);
+}
+
+:root[data-motion='less'] :is(.switch i, .switch i::before) {
+  transition: none;
 }
 
 /* A question in the middle, with the rest of the screen a bit darker */

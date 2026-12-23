@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { buildDate, buildLabel } from './buildInfo'
 import { Dialog } from './GameCards'
 import { cameFrom } from './navigation'
-import { phoneReducesMotion } from './reducedMotion'
-import { MOTIONS, THEMES, changeSettings, resetProgress, useSave } from './save'
+import { reducedMotion } from './reducedMotion'
+import { THEMES, changeSettings, resetProgress, useSave } from './save'
 
 function Choice<T extends string>({ name, options, value, onChange }: { name: string; options: readonly T[]; value: T; onChange: (v: T) => void }) {
   return (
@@ -20,6 +20,8 @@ function Choice<T extends string>({ name, options, value, onChange }: { name: st
 /** Settings (SPEC §8). Every change works right away and is saved. */
 export function SettingsPage() {
   const { settings } = useSave()
+  // Follows the phone until the player chooses.
+  const reduced = reducedMotion()
   const [reset, setReset] = useState<'ask' | 'done' | null>(null)
   return (
     <main className="screen settings">
@@ -37,13 +39,17 @@ export function SettingsPage() {
           <p>Auto follows your phone.</p>
         </section>
         <section>
-          <h2>Animations</h2>
-          <Choice name="Animations" options={MOTIONS} value={settings.motion} onChange={(motion) => changeSettings({ motion })} />
-          <p>
-            {settings.motion === 'auto' && phoneReducesMotion()
-              ? 'Reduce Motion is on for your phone, so you see fewer animations. Choose Full to see them all.'
-              : 'Auto follows your phone. Less shows calm fades only.'}
-          </p>
+          <button
+            type="button"
+            className="switch"
+            role="switch"
+            aria-checked={reduced}
+            onClick={() => changeSettings({ motion: reduced ? 'full' : 'less' })}
+          >
+            Reduced motion
+            <i />
+          </button>
+          <p>{reduced ? 'Calm fades only. Turn this off to see all animations.' : 'You see all animations.'} This only changes Bracks, not your phone.</p>
         </section>
         <section>
           <h2>Progress</h2>

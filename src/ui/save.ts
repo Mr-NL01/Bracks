@@ -16,7 +16,7 @@ export const THEMES = ['auto', 'light', 'dark'] as const
 export const MOTIONS = ['auto', 'full', 'less'] as const
 
 export interface Settings {
-  /** Auto follows the phone. */
+  /** Auto follows the phone; for the animations that is until the player uses the switch. */
   theme: (typeof THEMES)[number]
   motion: (typeof MOTIONS)[number]
 }

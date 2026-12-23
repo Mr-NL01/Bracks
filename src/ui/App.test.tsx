@@ -133,20 +133,29 @@ describe('playing', () => {
 })
 
 describe('settings', () => {
-  it('changes the theme and the animations right away, and remembers them', () => {
-    phone(true)
+  it('changes the theme right away, and remembers it', () => {
     open('/settings')
     const page = document.documentElement.dataset
-    expect(page).toMatchObject({ motion: 'less' })
     fireEvent.click(screen.getByRole('button', { name: 'Dark' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Full' }))
     expect(page.theme).toBe('dark')
-    expect(page.motion).toBeUndefined()
     open('/settings')
     expect(screen.getByRole('button', { name: 'Dark' }).getAttribute('aria-pressed')).toBe('true')
-    const [dark] = screen.getAllByRole('button', { name: 'Auto' })
-    fireEvent.click(dark!)
+    fireEvent.click(screen.getByRole('button', { name: 'Auto' }))
     expect(page.theme).toBeUndefined()
+  })
+
+  it.each([true, false])('reduces motion like the phone (%s), until the player uses the switch', (reduce) => {
+    phone(reduce)
+    open('/settings')
+    const less = () => document.documentElement.dataset.motion === 'less'
+    const button = () => screen.getByRole('switch', { name: 'Reduced motion' })
+    expect(less()).toBe(reduce)
+    expect(button().getAttribute('aria-checked')).toBe(String(reduce))
+    fireEvent.click(button())
+    expect(less()).toBe(!reduce)
+    open('/settings')
+    expect(less()).toBe(!reduce)
+    expect(button().getAttribute('aria-checked')).toBe(String(!reduce))
   })
 
   it('gives the bar of the phone the colour of the chosen theme', () => {

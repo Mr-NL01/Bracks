@@ -63,6 +63,8 @@ export const MOTION = {
   bounce: 180,
   cross: 110,
   clue: 350,
+  /** "All track cells found!" coming in above the board. */
+  hint: 600,
   /** The light that sweeps along the progress bar. */
   barLight: 600,
   /** `+40` floating up, and the score counting up. */
