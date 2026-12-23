@@ -4,6 +4,7 @@ import { createCheck, type Check } from './check'
 import { createClock } from './clock'
 import type { Level } from './level'
 import { DELTA, OPPOSITE, type Side } from './pieces'
+import { changes, packBoard, unpackBoards, type SavedGame } from './saved'
 import { createScorer, type Score } from './score'
 import { boardFromLevel } from './setup'
 
@@ -203,11 +204,23 @@ export interface Game {
   keepGoing(): void
   /** The app went to the background or came back: time only counts while playing. */
   setActive(active: boolean): void
+  /** What to keep so the game can go on later; null before the first move and once it is solved. */
+  save(): SavedGame | null
+  /** A slide is going on: the board to save is not there yet. */
+  readonly moving: boolean
   subscribe(listener: () => void): () => void
 }
 
-/** Without a level nothing is checked: every move is accepted and the game never ends. */
-export function createGame(start: Board, level?: Level, now: () => number = () => performance.now()): Game {
+/**
+ * Without a level nothing is checked: every move is accepted and the game never ends.
+ * With `saved`, the game goes on where it was; if that doesn't fit the level, it starts over.
+ */
+export function createGame(
+  start: Board,
+  level?: Level,
+  now: () => number = () => performance.now(),
+  saved?: SavedGame,
+): Game {
   const check = level && createCheck(level)
   const fresh = () => ({
     board: start,
@@ -229,6 +242,20 @@ export function createGame(start: Board, level?: Level, now: () => number = () =
     scorer: createScorer(start),
   })
   let g = fresh()
+  const boards = saved && unpackBoards(start.w, start.h, saved)
+  if (saved && boards && !check?.solved(boards.board)) {
+    const { hearts, mistakes, keptGoing, points } = saved
+    g = {
+      ...g,
+      ...boards,
+      ...{ hearts, mistakes, keptGoing },
+      status: hearts > 0 ? 'playing' : 'outOfHearts',
+      banked: points,
+      started: true,
+      clock: createClock(saved.elapsed),
+      scorer: createScorer(start, saved),
+    }
+  }
   let active = true
 
   const draw = (): GameView => {
@@ -331,6 +358,24 @@ export function createGame(start: Board, level?: Level, now: () => number = () =
     setActive(next) {
       active = next
       changed()
+    },
+    save() {
+      if (!g.started || g.status === 'solved') return null
+      const { points, best } = g.scorer.score
+      return {
+        board: packBoard(g.board),
+        past: g.past.map((before, i) => changes(g.past[i + 1] ?? g.board, before)),
+        hearts: g.hearts,
+        mistakes: g.mistakes,
+        keptGoing: g.keptGoing,
+        points,
+        bestCombo: best,
+        scored: g.scorer.scored,
+        elapsed: Math.round(g.clock.elapsed(now())),
+      }
+    },
+    get moving() {
+      return g.shown !== null
     },
     subscribe(listener) {
       listeners.add(listener)

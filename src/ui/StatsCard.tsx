@@ -1,10 +1,9 @@
 import type { CSSProperties, MouseEvent, Ref } from 'react'
 import { STATS } from '../data/config'
 import { formatTime } from '../engine/clock'
-import type { TimeRecord } from './records'
+import { STAR } from './icons'
+import type { TimeRecord } from './save'
 import { useCountUp } from './useCountUp'
-
-const STAR = 'M12 2.6 L14.9 8.6 L21.4 9.5 L16.7 14.1 L17.8 20.7 L12 17.6 L6.2 20.7 L7.3 14.1 L2.6 9.5 L9.1 8.6 Z'
 
 export interface Stats {
   /** Play time in milliseconds. */
@@ -88,7 +87,7 @@ export function StatsCard({ stats, record, onReplay, levelsHref, nextHref, onNex
         <button type="button" className="game-button" onClick={onReplay}>
           Replay
         </button>
-        <a className="game-button" href={levelsHref}>
+        <a className="game-button" href={levelsHref} data-up>
           Levels
         </a>
       </div>

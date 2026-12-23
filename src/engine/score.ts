@@ -18,15 +18,20 @@ export interface Scorer {
   award(board: Board, move: number, now: number): void
   /** A mistake ends the combo. */
   miss(): void
+  /** The cells that gave points, or had track from the start. */
+  readonly scored: number[]
 }
 
-export function createScorer(start: Board): Scorer {
-  const seen = new Set(trackCells(start))
-  let score: Score = { points: 0, combo: 0, best: 0 }
+export function createScorer(start: Board, saved?: { points: number; bestCombo: number; scored: number[] }): Scorer {
+  const seen = new Set([...trackCells(start), ...(saved?.scored ?? [])])
+  let score: Score = { points: saved?.points ?? 0, combo: 0, best: saved?.bestCombo ?? 0 }
   let last: { move: number; time: number } | null = null
   return {
     get score() {
       return score
+    },
+    get scored() {
+      return [...seen]
     },
     award(board, move, now) {
       const found = trackCells(board).filter((cell) => !seen.has(cell))

@@ -236,6 +236,8 @@ Design decisions:
 - The grid has **4 pages, one per pack, each a 5 × 5 grid of 25 tiles**. Swipe left/right between pages; dots show which page you're on, and the page title shows the pack name with its total stars (e.g. *Meadow · 61/75 ★*).
 - Each tile shows the level number, its stars and its best time. Solved tiles can be replayed. The next unsolved level pulses. Later levels are locked (dimmed with a small lock) and unlock in order.
 - Opening the grid jumps straight to the page with your current level.
+- **Continue** goes on with the level you opened last if it is unfinished, and otherwise with the next unsolved level. Every unfinished level is kept, so opening another one loses nothing.
+- As built (step 12): the 100 levels are a first selection from the pool that follows the curve of §6.1 (`npm run levels`); step 17 makes the final choice.
 
 ### 6.4 Endless mode and generator settings
 
@@ -461,7 +463,8 @@ A short card, readable in about 3 seconds:
 - **Stats → Next level**: the stats card slides away left; the new board builds in from the right with the cell cascade.
 - **Levels → Game**: the tapped tile zooms into the board.
 - Sheets and dialogs: slide up with a spring; backdrop blur.
-- **Reduced motion** (OS setting or in-app): replace movement with short fades and skip the light run (show the final state).
+- As built (step 12): the zoom from button or tile to board and the fades between screens use the browser's view transitions (iOS 18 and later); older phones switch without them.
+- **Reduced motion** (OS setting or in-app: Settings → Animations → Auto / Full / Less; Full also works when the phone asks for less): replace movement with short fades and skip the light run (show the final state).
 
 ### 9.6 Sound and haptics
 
@@ -514,15 +517,19 @@ The **engine and solver have no UI dependencies**, so the game, the generator an
 ```ts
 {
   version: 1,
-  levels: { [id]: { solved: boolean, stars: 0-3, bestTimeMs: number, bestScore: number } },
-  tickets: number,
-  current: { levelId, edges, xs, hearts, score, elapsedMs, history } | null,  // resume mid-level
-  settings: { reducedMotion, theme: 'auto' | 'light' | 'dark' /* default 'auto' */, haptics,
-              generator: { size, coverage, straightness, maxStraight, extraGivens, lookAhead } },
-  endless: { played: number, bestTimeMs: { [size]: number } },
-  stats: { solved, threeStars, totalTimeMs, trackLaid, hintsUsed, bestCombo }
+  levels: { [id]: { stars: 1-3, bestTimeMs: number, bestScore: number } },  // solved levels only
+  games: { [id]: { board, past /* for undo */, hearts, mistakes, keptGoing, points, bestCombo, scored, elapsed } },  // unfinished levels
+  last: levelId | null,   // opened last
+  settings: { theme: 'auto' | 'light' | 'dark', motion: 'auto' | 'full' | 'less' },  // both 'auto' at first
+  // Later steps:
+  tickets: number,        // step 13
+  stats: { totalTimeMs, trackLaid, hintsUsed, bestCombo },   // step 15
+  settings.generator: { size, coverage, straightness, maxStraight, extraGivens, lookAhead },  // step 16
+  endless: { played: number, bestTimeMs: { [size]: number } },                                // step 16
 }
 ```
+
+As built (step 12): one entry `bracks` in `localStorage`, written after every move and when the app goes to the background. Damaged parts are left out, the rest stays. Results belong to the level itself, not to its number, so they survive when levels are swapped in step 17. Every web address has its own storage: progress in a preview does not move to the main site.
 
 ---
 
@@ -579,6 +586,8 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-23 | **Step 8 rules**: only track in a cell without track costs a heart, and that cell becomes an X; connections are never checked and can be changed by sliding again; X marks are never checked and give no points. One slide can fill a whole row or column. No small `?` next to loose ends. Undo gives no hearts or points back. A level is solved when the whole route is laid, without needing the X marks |
 | 2026-12-23 | **Style**: Warm wood; Clean modern and the style switch are removed. A text tells the player when only the connections are left (step 9 playtest) |
 | 2026-12-23 | A finished clue only turns green, without a ✓. Animation times approved (step 10 playtest) |
+| 2026-12-23 | The light at the end is a twinkle that rides the track, gold is a warm amber, and the stats card flies in while the board shrinks (step 11 playtest) |
+| 2026-12-23 | Animations have their own setting, Auto / Full / Less, because Reduce Motion on the phone hid them during the step 11 playtest. Every unfinished level is kept, not only one (step 12) |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).
 

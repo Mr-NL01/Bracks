@@ -6,8 +6,8 @@ export interface Clock {
   elapsed(now: number): number
 }
 
-export function createClock(): Clock {
-  let before = 0
+/** `before` is the time already played, for a game that was saved. */
+export function createClock(before = 0): Clock {
   let since: number | null = null
   const elapsed = (now: number) => before + (since === null ? 0 : now - since)
   return {

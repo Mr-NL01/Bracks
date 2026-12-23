@@ -78,6 +78,9 @@ export const MOTION = {
   fade: 200,
 }
 
+/** The app opens: the logo is drawn, then the rest of the home screen appears, in milliseconds. */
+export const INTRO = { logo: 800, rest: 400 }
+
 /** The end of a level, one part after the other, in milliseconds (SPEC §9.3). */
 export const FINISH = {
   /** The last piece is drawn, the clues flash. */

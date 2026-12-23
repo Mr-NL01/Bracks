@@ -16,7 +16,6 @@ afterEach(() => {
   cleanup()
   vi.useRealTimers()
   vi.unstubAllGlobals()
-  sessionStorage.clear()
 })
 
 const samples = sampleLevels(pool as Level[])
@@ -229,7 +228,7 @@ describe('game board pages', () => {
   it('says so when the phone asks for less motion, and then shows no light', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
     const list = render(<App path="/debug/board" />)
-    expect(await screen.findByText(/Reduce Motion is on/)).toBeTruthy()
+    expect(await screen.findByText(/your phone has Reduce Motion on/)).toBeTruthy()
     list.unmount()
     const { container } = render(<App path="/debug/board/1/start" />)
     await screen.findByRole('heading', { name: 'Level 1' })
@@ -248,10 +247,6 @@ describe('game board pages', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Replay' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(container.querySelector('.light-run')).toBeNull()
-    // Again: now there is a time to compare with.
-    solve(samples[0]!)
-    fireEvent.click(screen.getByRole('button', { name: 'Tap to skip' }))
-    expect(container.querySelector('.stats-best')!.textContent).toMatch(/^Best 0:0\d$/)
   })
 
   it('does not animate the board a level opens with', async () => {

@@ -4,6 +4,7 @@ import { boardUnitsWide } from '../board/geometry'
 import { TEST_LEVELS } from '../data/testLevels'
 import { boardFromLevel } from '../engine/setup'
 import { validateLevel } from '../engine/validate'
+import { pretendSolved } from './save'
 
 /** Measures the rendered width of an element, live. */
 function useWidth(): [(el: Element | null) => void, number] {
@@ -25,6 +26,7 @@ export function DebugPage() {
   const board = useMemo(() => boardFromLevel(level, { solved }), [level, solved])
   const check = useMemo(() => validateLevel(level), [level])
   const [svgRef, width] = useWidth()
+  const [pretended, setPretended] = useState(0)
   const cellPx = width ? Math.round(width / boardUnitsWide(level.w)) : null
 
   return (
@@ -41,6 +43,21 @@ export function DebugPage() {
       <a href="/debug/board" className="board-link">
         Open the game board ›
       </a>
+      <div className="gen-actions">
+        {[30, 100].map((count) => (
+          <button
+            key={count}
+            type="button"
+            onClick={() => {
+              pretendSolved(count)
+              setPretended(count)
+            }}
+          >
+            Pretend 1 to {count} are solved
+          </button>
+        ))}
+      </div>
+      <p className="busy">{pretended > 0 ? `Done: levels 1 to ${pretended} count as solved.` : 'This replaces your own progress.'}</p>
 
       <div className="segmented" role="tablist" aria-label="Level">
         {TEST_LEVELS.map((l, i) => (

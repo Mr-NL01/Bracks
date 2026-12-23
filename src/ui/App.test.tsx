@@ -1,51 +1,179 @@
-import { act, cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fitView } from '../board/view'
+import { LEVELS } from '../data/levels'
+import { cellView } from '../engine/board'
+import { createCheck } from '../engine/check'
+import type { Level } from '../engine/level'
+import { routeCells } from '../engine/route'
+import { boardFromLevel } from '../engine/setup'
+import html from '../../index.html?raw'
 import { App } from './App'
+import { getSave, pretendSolved, reloadSave } from './save'
 
-vi.stubGlobal('__BUILD_INFO__', {
-  commit: 'a1b2c3d',
-  pr: '1',
-  context: 'deploy-preview',
-  builtAt: '2026-12-21T14:03:00Z',
-})
-
-function mockMatchMedia(dark: boolean) {
-  const listeners = new Set<() => void>()
-  const mql = {
-    get matches() {
-      return dark
-    },
-    addEventListener: (_: string, fn: () => void) => listeners.add(fn),
-    removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
-  }
-  vi.stubGlobal('matchMedia', () => mql)
-  return {
-    set(next: boolean) {
-      dark = next
-      listeners.forEach((fn) => fn())
-    },
-  }
+/** Opens the app at an address, as if the phone starts it: only the storage is left. */
+function open(path = '/') {
+  cleanup()
+  reloadSave()
+  history.replaceState(null, '', path)
+  return render(<App />)
 }
 
-afterEach(() => {
+function phone(reduce: boolean) {
+  vi.stubGlobal('matchMedia', () => ({ matches: reduce, addEventListener: () => {}, removeEventListener: () => {} }))
+}
+
+beforeEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.stubGlobal('__BUILD_INFO__', { commit: 'a1b2c3d', pr: '1', context: 'deploy-preview', builtAt: '2026-12-21T14:03:00Z' })
+  localStorage.clear()
+  reloadSave()
 })
 
-describe('placeholder page', () => {
-  it('shows the name and build info', () => {
-    mockMatchMedia(false)
-    render(<App path="/" />)
-    expect(screen.getByRole('heading', { name: 'Bracks' })).toBeTruthy()
-    expect(screen.getByText('Build PR #1 · a1b2c3d')).toBeTruthy()
+const link = (name: string | RegExp) => screen.getByRole('link', { name })
+const heading = (name: string) => screen.getByRole('heading', { name })
+const settle = () => act(() => new Promise((done) => setTimeout(done, 20)))
+
+function touch(level: Level, cells: { r: number; c: number }[]) {
+  const board = document.querySelector<HTMLElement>('.game-board')!
+  const view = fitView(level, { width: 390, height: 520 })
+  const points = cells.map(({ r, c }) => ({ pointerId: 1, clientX: view.x + (c + 0.5) * view.cell, clientY: view.y + (r + 0.5) * view.cell }))
+  fireEvent.pointerDown(board, points[0]!)
+  for (const p of points.slice(1)) fireEvent.pointerMove(board, p)
+  fireEvent.pointerUp(board, points.at(-1)!)
+}
+
+describe('home', () => {
+  it('starts with level 1, and later continues with the next one', () => {
+    open()
+    expect(heading('Bracks')).toBeTruthy()
+    expect(link(/^Play/).getAttribute('href')).toBe('/level/1')
+    act(() => pretendSolved(30))
+    expect(link(/^Continue/).textContent).toContain('Level 31')
+    act(() => pretendSolved(100))
+    expect(screen.getByText('All 100 levels solved!')).toBeTruthy()
   })
 
-  it('follows the system appearance live', () => {
-    vi.stubGlobal('__BUILD_INFO__', { commit: 'x', pr: null, context: 'local', builtAt: '2026-12-21T00:00:00Z' })
-    const media = mockMatchMedia(false)
-    render(<App path="/" />)
-    expect(screen.getByText('System appearance: light')).toBeTruthy()
-    act(() => media.set(true))
-    expect(screen.getByText('System appearance: dark')).toBeTruthy()
+  it('goes to the levels and back without loading a page', async () => {
+    open()
+    fireEvent.click(link('Levels'))
+    expect(heading('Levels')).toBeTruthy()
+    fireEvent.click(link('Back'))
+    await waitFor(() => heading('Bracks'))
+    expect(location.pathname).toBe('/')
+  })
+})
+
+describe('level grid', () => {
+  it('shows stars, best times, the next level and locks', () => {
+    pretendSolved(30)
+    const { container } = open('/levels')
+    expect(container.querySelectorAll('.tile')).toHaveLength(100)
+    expect(link('Level 1, 3 of 3 stars, best time 0:45').getAttribute('href')).toBe('/level/1')
+    expect(container.querySelectorAll('.tile.next')).toHaveLength(1)
+    expect(link('Level 31, not solved yet').className).toContain('next')
+    expect(screen.getByRole('img', { name: 'Level 32, locked' })).toBeTruthy()
+    // It opens at the pack with that level.
+    expect(screen.getByRole('button', { name: 'Valley' }).getAttribute('aria-current')).toBe('true')
+  })
+
+  it('does not open a locked level', () => {
+    open('/level/2')
+    expect(screen.getByText('Level 2 is still locked.')).toBeTruthy()
+    open('/level/101')
+    expect(screen.getByText('This level does not exist.')).toBeTruthy()
+  })
+})
+
+describe('playing', () => {
+  const level = LEVELS[0]!
+  const start = boardFromLevel(level)
+  const cells = Array.from({ length: level.w * level.h }, (_, i) => ({ r: Math.floor(i / level.w), c: i % level.w }))
+  const wrong = cells.filter((cell) => !createCheck(level).track(cell) && cellView(start, cell.r, cell.c).kind === 'empty')
+
+  it('goes on where it was after the app was closed', async () => {
+    const { container } = open('/level/1')
+    touch(level, [wrong[0]!])
+    // Track where it doesn't belong: a heart lost.
+    touch(level, [wrong[1]!])
+    touch(level, [wrong[1]!])
+    await settle()
+    const marks = () => document.querySelectorAll('[data-mark="x"]').length
+    const hearts = () => screen.getByRole('img', { name: /hearts/ }).getAttribute('aria-label')
+    expect(hearts()).toBe('2 of 3 hearts')
+    const before = marks()
+    expect(before).toBeGreaterThan(0)
+    expect(container.querySelector('.game')!.className).toContain('opening')
+
+    open()
+    fireEvent.click(link(/^Continue/))
+    expect(heading('Level 1')).toBeTruthy()
+    expect(hearts()).toBe('2 of 3 hearts')
+    expect(marks()).toBe(before)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Undo' }).disabled).toBe(false)
+  })
+
+  it('keeps the result, opens the next level, and compares the time on a replay', () => {
+    open('/level/1')
+    const solve = () => {
+      touch(level, routeCells(level))
+      fireEvent.click(screen.getByRole('button', { name: 'Tap to skip' }))
+    }
+    solve()
+    expect(document.querySelector('.stats-best')).toBeNull()
+    expect(getSave().levels[level.id]).toMatchObject({ stars: 3 })
+    expect(getSave().games).toEqual({})
+    fireEvent.click(screen.getByRole('button', { name: 'Replay' }))
+    solve()
+    expect(document.querySelector('.stats-best')!.textContent).toMatch(/^Best 0:0\d$/)
+    fireEvent.click(link('Levels'))
+    expect(link('Level 2, not solved yet')).toBeTruthy()
+  })
+})
+
+describe('settings', () => {
+  it('changes the theme and the animations right away, and remembers them', () => {
+    phone(true)
+    open('/settings')
+    const page = document.documentElement.dataset
+    expect(page).toMatchObject({ motion: 'less' })
+    fireEvent.click(screen.getByRole('button', { name: 'Dark' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Full' }))
+    expect(page.theme).toBe('dark')
+    expect(page.motion).toBeUndefined()
+    open('/settings')
+    expect(screen.getByRole('button', { name: 'Dark' }).getAttribute('aria-pressed')).toBe('true')
+    const [dark] = screen.getAllByRole('button', { name: 'Auto' })
+    fireEvent.click(dark!)
+    expect(page.theme).toBeUndefined()
+  })
+
+  it('gives the bar of the phone the colour of the chosen theme', () => {
+    document.head.innerHTML = [...html.matchAll(/<meta name="theme-color".*>/g)].join('')
+    const media = () => [...document.querySelectorAll('meta')].map((m) => m.getAttribute('media'))
+    open('/settings')
+    expect(media()).toEqual(['(prefers-color-scheme: light)', '(prefers-color-scheme: dark)'])
+    fireEvent.click(screen.getByRole('button', { name: 'Dark' }))
+    expect(media()).toEqual(['not all', 'all'])
+  })
+
+  it('only resets the progress after asking', () => {
+    pretendSolved(5)
+    open('/settings')
+    const ask = () => fireEvent.click(screen.getByRole('button', { name: 'Reset progress' }))
+    ask()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(Object.keys(getSave().levels)).toHaveLength(5)
+    ask()
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
+    expect(getSave().levels).toEqual({})
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByText('Your progress is reset.')).toBeTruthy()
+  })
+
+  it('shows the version', () => {
+    open('/settings')
+    expect(screen.getByText('Build PR #1 · a1b2c3d')).toBeTruthy()
   })
 })

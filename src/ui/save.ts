@@ -1,0 +1,174 @@
+import { useSyncExternalStore } from 'react'
+import { LEVELS } from '../data/levels'
+import type { SavedGame } from '../engine/saved'
+
+/** Everything the game remembers on this phone (SPEC §11). `index.html` reads the theme from it too. */
+const KEY = 'bracks'
+
+/** The best results of a solved level; each can come from another game. */
+export interface LevelResult {
+  stars: number
+  bestTimeMs: number
+  bestScore: number
+}
+
+export const THEMES = ['auto', 'light', 'dark'] as const
+export const MOTIONS = ['auto', 'full', 'less'] as const
+
+export interface Settings {
+  /** Auto follows the phone. */
+  theme: (typeof THEMES)[number]
+  motion: (typeof MOTIONS)[number]
+}
+
+export interface Save {
+  version: 1
+  /** Solved levels, by level id. */
+  levels: Record<string, LevelResult>
+  /** Unfinished games, by level id. */
+  games: Record<string, SavedGame>
+  /** The level that was opened last. */
+  last: string | null
+  settings: Settings
+}
+
+const EMPTY: Save = { version: 1, levels: {}, games: {}, last: null, settings: { theme: 'auto', motion: 'auto' } }
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const areNumbers = (...list: unknown[]) => list.every((v) => typeof v === 'number' && Number.isFinite(v))
+
+const isResult = (v: unknown): v is LevelResult => isObject(v) && areNumbers(v.stars, v.bestTimeMs, v.bestScore)
+const isGame = (v: unknown): v is SavedGame =>
+  isObject(v) &&
+  typeof v.board === 'string' &&
+  Array.isArray(v.past) &&
+  v.past.every(Array.isArray) &&
+  Array.isArray(v.scored) &&
+  areNumbers(v.hearts, v.mistakes, v.points, v.bestCombo, v.elapsed)
+
+/** The entries of a saved list that make sense; one damaged entry doesn't cost the rest. */
+function keep<T>(list: unknown, fits: (v: unknown) => v is T): Record<string, T> {
+  if (!isObject(list)) return {}
+  return Object.fromEntries(Object.entries(list).filter((entry): entry is [string, T] => fits(entry[1])))
+}
+
+function load(): Save {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null')
+    if (!isObject(raw)) return EMPTY
+    const settings = isObject(raw.settings) ? raw.settings : {}
+    return {
+      version: 1,
+      levels: keep(raw.levels, isResult),
+      games: keep(raw.games, isGame),
+      last: typeof raw.last === 'string' ? raw.last : null,
+      settings: {
+        theme: THEMES.find((t) => t === settings.theme) ?? 'auto',
+        motion: MOTIONS.find((m) => m === settings.motion) ?? 'auto',
+      },
+    }
+  } catch {
+    return EMPTY
+  }
+}
+
+let current: Save | null = null
+const listeners = new Set<() => void>()
+
+export function getSave(): Save {
+  current ??= load()
+  return current
+}
+
+function update(change: Partial<Save>): void {
+  current = { ...getSave(), ...change }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(current))
+  } catch {
+    // Storage blocked or full: it still counts until the page closes.
+  }
+  listeners.forEach((fn) => fn())
+}
+
+export function subscribeSave(fn: () => void): () => void {
+  listeners.add(fn)
+  return () => listeners.delete(fn)
+}
+
+export function useSave(): Save {
+  return useSyncExternalStore(subscribeSave, getSave)
+}
+
+/** Reads the storage again, as when the app opens. For tests. */
+export function reloadSave(): void {
+  current = null
+  listeners.forEach((fn) => fn())
+}
+
+export function openLevel(id: string): void {
+  if (getSave().last !== id) update({ last: id })
+}
+
+/** Keeps an unfinished game; null forgets it. */
+export function saveGame(id: string, game: SavedGame | null): void {
+  const { [id]: old, ...others } = getSave().games
+  if (game) update({ games: { ...others, [id]: game } })
+  else if (old) update({ games: others })
+}
+
+export interface TimeRecord {
+  /** The best time before this one, in milliseconds; null the first time. */
+  previous: number | null
+  isBest: boolean
+}
+
+const seconds = (ms: number) => Math.floor(ms / 1000)
+
+/** Keeps the best of every result, and compares the time with the best one so far. */
+export function recordResult(id: string, result: { stars: number; time: number; score: number }): TimeRecord {
+  const { levels } = getSave()
+  const old = levels[id]
+  const best: LevelResult = {
+    stars: Math.max(old?.stars ?? 0, result.stars),
+    bestTimeMs: Math.min(old?.bestTimeMs ?? Infinity, result.time),
+    bestScore: Math.max(old?.bestScore ?? 0, result.score),
+  }
+  update({ levels: { ...levels, [id]: best } })
+  // Only better if you can see it: the screen shows whole seconds.
+  return { previous: old?.bestTimeMs ?? null, isBest: !!old && seconds(result.time) < seconds(old.bestTimeMs) }
+}
+
+export function changeSettings(change: Partial<Settings>): void {
+  update({ settings: { ...getSave().settings, ...change } })
+}
+
+/** Forgets all levels, results and games; the settings stay. */
+export function resetProgress(): void {
+  update({ ...EMPTY, settings: getSave().settings })
+}
+
+/** Debug: as if the first levels are solved, to try out the level grid. */
+export function pretendSolved(count: number): void {
+  const levels = LEVELS.slice(0, count).map((l, i): [string, LevelResult] => [
+    l.id,
+    { stars: 3 - (i % 5 === 2 ? 1 : 0) - (i % 7 === 5 ? 1 : 0), bestTimeMs: (45 + ((i * 37) % 90) + i * 4) * 1000, bestScore: 1000 },
+  ])
+  update({ levels: Object.fromEntries(levels), games: {}, last: null })
+}
+
+/** The first level that is not solved; levels up to this number are open. One past the end if all are solved. */
+export function nextNumber(save: Save): number {
+  const at = LEVELS.findIndex((l) => !save.levels[l.id])
+  return at < 0 ? LEVELS.length + 1 : at + 1
+}
+
+export const isOpen = (save: Save, number: number): boolean =>
+  number >= 1 && number <= LEVELS.length && (number <= nextNumber(save) || !!save.levels[LEVELS[number - 1]!.id])
+
+/** What "Continue" opens: the unfinished game of the last visit, or the next level. Null if all are solved. */
+export function continueNumber(save: Save): number | null {
+  const last = LEVELS.findIndex((l) => l.id === save.last) + 1
+  if (last > 0 && save.last && save.games[save.last] && isOpen(save, last)) return last
+  const next = nextNumber(save)
+  return next <= LEVELS.length ? next : null
+}
