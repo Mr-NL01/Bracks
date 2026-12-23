@@ -37,11 +37,20 @@ export function BoardPage({ number, progress }: { number: number; progress: Prog
   const board = useMemo(() => level && boardAt(level, progress), [level, progress])
   if (!Array.isArray(levels)) return <Waiting state={levels} />
   if (!level || !board) return <Waiting state="missing" />
-  return <GameScreen level={level} board={board} number={number} backHref={`${LIST}/${progress}`} />
+  return (
+    <GameScreen
+      key={`${level.id}/${progress}`}
+      level={level}
+      board={board}
+      number={number}
+      backHref={`${LIST}/${progress}`}
+      tunable
+    />
+  )
 }
 
 /** A list of every size and tier to open on the game board. */
-export function BoardListPage({ initial = 'halfway' }: { initial?: Progress }) {
+export function BoardListPage({ initial = 'start' }: { initial?: Progress }) {
   const levels = useSamples()
   const [progress, setProgress] = useState<Progress>(initial)
   if (!Array.isArray(levels)) return <Waiting state={levels} />

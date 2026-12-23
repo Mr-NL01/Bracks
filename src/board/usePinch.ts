@@ -9,7 +9,7 @@ const distance = (a: Point, b: Point) => Math.max(1, Math.hypot(a.x - b.x, a.y -
 
 /**
  * Two-finger zoom and pan (SPEC §6.2). One finger does nothing here: that is for
- * placing track and X (step 7). Listens on the element itself, because Safari only
+ * placing track and X (useTouch). Listens on the element itself, because Safari only
  * lets us stop its own page zoom from there.
  */
 export function usePinch(el: Element | null, grid: Grid, size: Size) {

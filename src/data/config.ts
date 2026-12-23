@@ -29,3 +29,15 @@ export const MIN_CLUE_VARIETY = 4
 export const MAX_GIVEN_SHARE = 0.11
 /** Smallest share of all cells where the player still has to lay track, so there is enough to do. */
 export const MIN_TRACK_TO_LAY = 0.34
+
+/** The feel of the controls (SPEC §4.2). Try other values in the tuning panel on the game board. */
+export const DEFAULT_TUNING = {
+  /** Longest time between two taps of a double tap, in milliseconds. */
+  doubleTapMs: 250,
+  /** How far from the middle of a cell a slide enters the next one, in cells (0.5 = its edge). */
+  step: 0.6,
+  /** Extra distance to turn a corner, in cells. */
+  turn: 0.12,
+  /** Sliding back removes the last step. To be decided in the step 7 playtest. */
+  back: true,
+}

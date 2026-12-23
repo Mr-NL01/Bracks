@@ -1,9 +1,12 @@
 # Netlify reads these settings when the repo is imported (PLAN.md step 1).
-# Every merge to main deploys the main address; every pull request gets a preview link.
+# Every pull request gets a preview link (free). The main address costs 15 credits per
+# update, so a merge to main only updates it when the pull request title has [release].
 
 [build]
   command = "npm run build"
   publish = "dist"
+  # Exit code 0 = skip this build.
+  ignore = "bash ./tools/skip-netlify-build.sh"
 
 [build.environment]
   NODE_VERSION = "22"

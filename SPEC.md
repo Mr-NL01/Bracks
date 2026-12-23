@@ -111,6 +111,7 @@ There are no modes or tool buttons. **Where your finger starts decides what happ
 | **Tap** (once) | X | clears the X (back to empty) |
 | **Double tap** | empty cell or X | **track, direction unknown** (`?` tile) |
 | **Slide** | empty cell **or** X | **chain of X** across every *empty* cell the finger passes (cells with track or X are skipped, never overwritten) |
+| **Slide** | empty cell, straight onto an X | **clears** every X the finger passes |
 | **Slide** | any cell with track (given piece, `?` tile, stub, full piece, entrance/exit) | **lays track** along the finger's path: each step into a neighbouring cell connects the two cells. Sliding straight along a row of 10 completes it in one motion. |
 | **Two-finger pinch / drag** | anywhere | zoom and pan (large boards, §6.2) |
 | **Undo** button | — | steps back one action (a whole slide counts as one action) |
@@ -120,7 +121,11 @@ Details that matter:
 - **Single vs double tap**: after a single tap the X appears *immediately* on screen, but it is only **checked against the solution after the double-tap window (~250 ms)**. If a second tap arrives in time, the X turns into a `?` track instead. This way a player who double-taps a track cell never loses a heart for the X that briefly appeared.
 - **Slides are checked step by step.** In a track slide, each new connection is validated as the finger enters the next cell. At the first wrong step the slide stops, that cell shakes, one heart is lost, and everything laid before it stays. In an X chain, the first wrong X stops the chain the same way.
 - **Diagonal or jittery movement**: the finger's path is turned into a clean chain of neighbouring cells (it snaps to the nearest cell-centre direction), so a slightly wobbly swipe still lays a straight line.
-- **Slide back** over the cell you just came from (during the same slide): removes the last laid step, if you placed it in this slide. This handles small overshoots before they're checked. *Decide in playtest whether this is needed or whether instant checking makes it irrelevant.*
+- **Slide back** over the cell you just came from (during the same slide): removes the last laid step, if you placed it in this slide. This handles small overshoots. Confirmed in the step 7 playtest; look at it again with instant checking (step 8).
+- **A track slide may start on any piece**, not only at a loose end: follow the track, or cut the corner, and it goes on from the loose end. A piece that is already complete never gets a third side.
+- **Track never runs over an X** or through a full piece: the slide waits in the cell before it, and goes on once the finger is back there. Tap the X first to clear it.
+- **A second finger** right at the start of a slide means zoom: the slide is taken back.
+- **Tuning**: double-tap time, how far a slide must enter the next cell, extra help with straight lines, and slide back on/off. Defaults in `src/data/config.ts`; adjustable on the phone with the **Tune** button on the debug game board.
 - **No erase tool is needed**: wrong moves are never placed (instant checking, §4.3), so everything on the board is correct. Undo exists for comfort.
 - **Changing a `?` tile** into a specific piece happens by sliding track out of it. Its shape fills in once both connections are known.
 
@@ -358,7 +363,7 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
 | **Splash** | Logo animates in (rails draw left → right, sleepers drop in) and fades into Home. Under 1.5 s. |
 | **Home** | Bracks logo (animated rails underline), big **Continue · Level N** button, **Levels** button, ticket + star counters, settings cog. Clean and typographic, with no characters. |
 | **Levels** | §6.3: 4 pages × 25 tiles (5 × 5), with stars and best time. |
-| **Game** | Top bar: back · Level N · **timer** · settings. Second row: hearts · progress bar. Board with clues. Under the board: Undo. Bottom: Smart Hint 💡 and Reveal 🔍 with ticket costs. |
+| **Game** | Top bar: back · Level N with the board size below it · **timer** · settings. Second row: hearts · progress bar. Board with clues. Under the board: Undo. Bottom: Smart Hint 💡 and Reveal 🔍 with ticket costs. |
 | **Level stats** | §9.4: short stats card + **Next level**. |
 | **Your stats** | Overall: levels solved, total stars, 3-star rate, total play time, average time per size, hints used. |
 | **Settings** | Level generator (§6.4), reduced motion, dark mode (**auto** = follow system, default / light / dark), haptics (Android only), replay tutorial, reset progress (with confirm). |
@@ -459,7 +464,7 @@ A short card, readable in about 3 seconds:
 | Storage | `localStorage` (versioned JSON) | Progress, stars, times, tickets, settings, in-progress board |
 | PWA | `vite-plugin-pwa` (manifest + service worker) | Install to home screen, offline play |
 | Tests | **Vitest**; Playwright for a few end-to-end checks | Engine, solvers, every shipped level, main flows |
-| Hosting | **Netlify** (free plan), connected to the GitHub repo | Works with a private repo (GitHub Pages needs a paid GitHub plan for that); deploys every merge to `main`, plus a **preview link for every pull request** so each step can be tested on the phone before merging |
+| Hosting | **Netlify** (free plan), connected to the GitHub repo | Works with a private repo (GitHub Pages needs a paid GitHub plan for that); a free **preview link for every pull request**, so each step can be tested on the phone before merging. Updating the main address costs credits, so that only happens for merges with `[release]` in the pull request title |
 | CI | GitHub Actions | Type check, tests and build on every pull request |
 
 **Code layout**
@@ -544,6 +549,9 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-21 | Hosting on Netlify instead of GitHub Pages (private repo, preview link per pull request) · build follows PLAN.md with a test checkpoint after each step |
 | 2026-12-21 | Generator accepts only levels that logic alone solves without guessing (§7.2 steps 3–4, §7.3); this proves uniqueness and is ~20× faster than the plain search |
 | 2026-12-21 | Longest straight run default 7 cells · **Endless mode moves into v1**: the generator settings live in the game's Settings, and the game can make new levels on the phone (§6.4, PLAN step 16) |
+| 2026-12-23 | Normal merges no longer update the main Netlify address, to save credits (15 each); only pull requests with `[release]` in the title do |
+| 2026-12-23 | Sliding from an empty cell onto an X clears X; slide back stays; the board size is shown under the level number (step 7 playtest) |
+| 2026-12-23 | A track slide stops in front of an X instead of replacing it (§4.2) |
 | 2026-12-22 | Double tap is only for `?`; zooming back out goes with a pinch or the **Fit** button (§6.2) |
 | 2026-12-22 | The player must lay track in at least 34 % of a level's cells: with fewer, most of the work is given away (example: 12×14 seed 10019) |
 | 2026-12-22 | At most 1 empty row or column per level (was 2): most rejected levels had 2. Approved levels stay in the pool as they are, rejected ones are left out |
@@ -551,7 +559,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-21 | At most 2 rows and columns together may be empty (clue 0) in a generated level (§7.2 step 6) |
 | 2026-12-21 | **Dark mode required**, default **Auto** = follows the phone's system setting live; manual Light/Dark override in settings (§9.1) |
 
-**Still to confirm in playtest**: the double-tap timing (~250 ms) and whether "slide back to remove" is wanted (PLAN.md step 7).
+**Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms) and "slide back to remove".
 
 ---
 
@@ -559,5 +567,5 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 
 - All work happens in **Claude Code on the web** (cloud sessions on the GitHub repo); nothing needs to run on this Mac.
 - Each step of [PLAN.md](PLAN.md) runs in its own session on its own branch and is delivered as a **pull request**. You review on GitHub (also works on your phone) and merge.
-- Every pull request gets a **Netlify preview link** to test on the iPhone before merging; every merge to `main` updates the main Netlify address.
+- Every pull request gets a **Netlify preview link** to test on the iPhone before merging; a merge to `main` updates the main Netlify address only if the pull request title has `[release]` (planned after steps 8, 12, 15 and 18).
 - The two reference videos stay local and out of the repo; this spec contains everything needed from them.

@@ -1,0 +1,267 @@
+import { describe, expect, it } from 'vitest'
+import { DEFAULT_TUNING } from '../data/config'
+import { cellView, createBoard, placePiece, trackSides, type Board } from '../engine/board'
+import { createGame } from '../engine/game'
+import { createTouch, type Tuning } from './touch'
+
+/** Plays on a board with positions in cells: (1.5, 0.5) is the middle of row 0, column 1. */
+function play(setup: (b: Board) => void = () => {}, change: Partial<Tuning> = {}) {
+  const start = createBoard(10, 10)
+  setup(start)
+  const game = createGame(start)
+  const touch = createTouch(game, () => ({ ...DEFAULT_TUNING, ...change }))
+  let time = 1000
+  return {
+    game,
+    touch,
+    start,
+    kind: (r: number, c: number) => cellView(game.board, r, c).kind,
+    /** All cells: . empty, x, ? unknown, - stub, # piece */
+    row: (r: number) =>
+      Array.from({ length: 10 }, (_, c) => {
+        const { kind } = cellView(game.board, r, c)
+        return { empty: '.', x: 'x', unknownTrack: '?', stub: '-', piece: '#', invalid: '!' }[kind]
+      }).join(''),
+    tap(x: number, y: number, wait = 1000) {
+      time += wait
+      touch.down({ x, y }, time)
+      time += 40
+      touch.up(time)
+    },
+    slide(...points: [number, number][]) {
+      time += 1000
+      points.forEach(([x, y], i) => (i === 0 ? touch.down({ x, y }, time) : touch.move({ x, y })))
+      touch.up(time + 300)
+    },
+  }
+}
+
+const stubLeft = (b: Board) => placePiece(b, 2, 0, 'H')
+
+describe('taps', () => {
+  it('one tap puts an X, a later tap clears it', () => {
+    const p = play()
+    p.tap(3.5, 4.5)
+    expect(p.kind(4, 3)).toBe('x')
+    p.tap(3.5, 4.5)
+    expect(p.kind(4, 3)).toBe('empty')
+  })
+
+  it('a double tap puts a ? as one undo', () => {
+    const p = play()
+    p.tap(3.5, 4.5)
+    p.tap(3.5, 4.5, 100)
+    expect(p.kind(4, 3)).toBe('unknownTrack')
+    p.game.undo()
+    expect(p.game.board).toBe(p.start)
+  })
+
+  it('a double tap on an X gives a ? and undo brings the X back', () => {
+    const p = play()
+    p.tap(3.5, 4.5)
+    p.tap(3.5, 4.5, 800)
+    p.tap(3.5, 4.5, 800)
+    expect(p.kind(4, 3)).toBe('x')
+    p.tap(3.5, 4.5, 800)
+    p.tap(3.5, 4.5, 100)
+    expect(p.kind(4, 3)).toBe('unknownTrack')
+    p.game.undo()
+    expect(p.kind(4, 3)).toBe('x')
+  })
+
+  it('counts fast taps on different cells one by one', () => {
+    const p = play()
+    for (let c = 0; c < 10; c++) p.tap(c + 0.5, 0.5, 60)
+    expect(p.row(0)).toBe('xxxxxxxxxx')
+  })
+
+  it('forgives a second tap that lands just over the edge', () => {
+    const p = play()
+    p.tap(3.85, 4.5)
+    p.tap(4.05, 4.5, 100)
+    expect(p.row(4)).toBe('...?......')
+  })
+
+  it('follows the tuned double tap time', () => {
+    const p = play(undefined, { doubleTapMs: 400 })
+    p.tap(3.5, 4.5)
+    p.tap(3.5, 4.5, 350)
+    expect(p.kind(4, 3)).toBe('unknownTrack')
+  })
+
+  it('does nothing on track, and nothing far outside the grid', () => {
+    const p = play(stubLeft)
+    p.tap(0.5, 2.5)
+    p.tap(0.5, 2.5, 100)
+    p.tap(5.5, 10.8)
+    expect(p.game.board).toBe(p.start)
+    p.tap(5.5, 10.2)
+    expect(p.kind(9, 5)).toBe('x')
+  })
+
+  it('does not see a double tap after an undo in between', () => {
+    const p = play()
+    p.tap(3.5, 4.5)
+    p.game.undo()
+    p.tap(3.5, 4.5, 100)
+    expect(p.kind(4, 3)).toBe('x')
+  })
+})
+
+describe('track slides', () => {
+  it('lays a whole row in one fast swipe', () => {
+    const p = play(stubLeft)
+    p.slide([0.5, 2.5], [9.5, 2.5])
+    expect(p.row(2)).toBe('#########-')
+    p.game.undo()
+    expect(p.game.board).toBe(p.start)
+  })
+
+  it('stays straight when the finger wobbles', () => {
+    const p = play(stubLeft)
+    p.slide([0.5, 2.5], [2, 2.95], [3.4, 3.1], [5, 2], [6.5, 1.95], [8, 2.9], [9.4, 2.6])
+    expect(p.row(2)).toBe('#########-')
+    expect(p.row(1) + p.row(3)).toBe('.'.repeat(20))
+  })
+
+  it('follows the finger around a corner', () => {
+    const p = play(stubLeft)
+    p.slide([0.5, 2.5], [3.5, 2.5], [3.5, 5.5])
+    expect(p.row(2)).toBe('####......')
+    expect(trackSides(p.game.board, 2, 3)).toEqual(['S', 'W'])
+    expect(p.row(5)).toBe('...-......')
+  })
+
+  it('starts from a ? tile', () => {
+    const p = play()
+    p.tap(4.5, 4.5)
+    p.tap(4.5, 4.5, 100)
+    p.slide([4.5, 4.5], [5.5, 4.5])
+    expect(p.row(4)).toBe('....--....')
+  })
+
+  it('stops in front of an X and does not jump behind it', () => {
+    const p = play(stubLeft)
+    p.tap(3.5, 2.5)
+    p.slide([0.5, 2.5], [6.5, 2.5], [6.5, 6.5])
+    expect(p.row(2)).toBe('##-x......')
+    expect([3, 4, 5, 6].map(p.row).join('')).toBe('.'.repeat(40))
+  })
+
+  it('goes on once the finger is back at the last cell', () => {
+    const p = play(stubLeft)
+    p.tap(3.5, 2.5)
+    p.slide([0.5, 2.5], [5.5, 2.5], [2.5, 2.5], [2.5, 4.5])
+    expect(p.row(2)).toBe('###x......')
+    expect(p.row(4)).toBe('..-.......')
+  })
+
+  it('takes back the last steps when sliding back, if that is on', () => {
+    const on = play(stubLeft)
+    on.slide([0.5, 2.5], [5.5, 2.5], [3.5, 2.5])
+    expect(on.row(2)).toBe('###-......')
+    const off = play(stubLeft, { back: false })
+    off.slide([0.5, 2.5], [5.5, 2.5], [3.5, 2.5])
+    expect(off.row(2)).toBe('#####-....')
+  })
+
+  it('starts from any piece of the track, not only from its end', () => {
+    const p = play((b) => [0, 1, 2, 3].forEach((c) => placePiece(b, 2, c, 'H')))
+    p.slide([1.5, 2.5], [6.5, 2.5])
+    expect(p.row(2)).toBe('######-...')
+  })
+
+  it('may cut corners on the way to the loose end', () => {
+    // Down from (2,2), right along row 5, with the loose end in (5,6).
+    const p = play((b) => {
+      placePiece(b, 2, 2, 'V')
+      placePiece(b, 3, 2, 'V')
+      placePiece(b, 4, 2, 'V')
+      placePiece(b, 5, 2, 'NE')
+      for (const c of [3, 4, 5]) placePiece(b, 5, c, 'H')
+    })
+    p.slide([2.5, 2.5], [6.5, 3.5], [6.5, 5.5], [8.5, 5.5])
+    expect(p.row(5)).toBe('..######-.')
+    expect(p.row(3) + p.row(4)).toBe('..#.......' + '..#.......')
+  })
+
+  it('never takes back track that was there before the slide', () => {
+    const p = play((b) => [0, 1, 2].forEach((c) => placePiece(b, 2, c, 'H')))
+    p.slide([2.5, 2.5], [0.5, 2.5])
+    p.slide([0.5, 2.5], [2.5, 2.5], [0.5, 2.5])
+    expect(p.game.board).toBe(p.start)
+  })
+})
+
+describe('X slides', () => {
+  it('crosses out a whole row, skipping track, as one undo', () => {
+    const p = play((b) => placePiece(b, 6, 4, 'V'))
+    p.slide([0.5, 6.5], [9.5, 6.5])
+    expect(p.row(6)).toBe('xxxx#xxxxx')
+    p.game.undo()
+    expect(p.game.board).toBe(p.start)
+  })
+
+  it('clears X when it goes from an empty cell onto an X, as one undo', () => {
+    const p = play((b) => placePiece(b, 6, 4, 'V'))
+    p.slide([1.5, 6.5], [9.5, 6.5])
+    const crossed = p.game.board
+    expect(p.row(6)).toBe('.xxx#xxxxx')
+    p.slide([0.5, 6.5], [7.5, 6.5])
+    expect(p.row(6)).toBe('....#...xx')
+    p.game.undo()
+    expect(p.game.board).toBe(crossed)
+  })
+
+  it('skips X that are already there once it has started adding', () => {
+    const p = play()
+    p.tap(3.5, 6.5)
+    p.slide([0.5, 6.5], [5.5, 6.5])
+    expect(p.row(6)).toBe('xxxxxx....')
+  })
+
+  it('decides behind the track if it starts next to it', () => {
+    const p = play((b) => placePiece(b, 6, 1, 'V'))
+    p.tap(2.5, 6.5)
+    p.slide([0.5, 6.5], [1.5, 6.5])
+    expect(p.row(6)).toBe('.#x.......')
+    p.slide([0.5, 6.5], [3.5, 6.5])
+    expect(p.row(6)).toBe('.#........')
+    p.slide([0.5, 6.5], [3.5, 6.5])
+    expect(p.row(6)).toBe('x#xx......')
+  })
+
+  it('puts X back when sliding back, and can then add instead', () => {
+    const p = play()
+    p.tap(2.5, 6.5)
+    p.slide([1.5, 6.5], [2.5, 6.5], [1.5, 6.5], [0.5, 6.5])
+    expect(p.row(6)).toBe('xxx.......')
+  })
+
+  it('starting on an X keeps adding, it does not clear', () => {
+    const p = play()
+    p.tap(0.5, 6.5)
+    p.slide([0.5, 6.5], [3.5, 6.5])
+    expect(p.row(6)).toBe('xxxx......')
+  })
+})
+
+describe('two fingers', () => {
+  it('takes back a slide that was really the start of a pinch', () => {
+    const p = play()
+    p.touch.down({ x: 0.5, y: 0.5 }, 0)
+    p.touch.move({ x: 1.6, y: 0.5 })
+    expect(cellView(p.game.view().board, 0, 1).kind).toBe('x')
+    p.touch.pinch()
+    p.touch.up(100)
+    expect(p.game.view()).toEqual({ board: p.start, canUndo: false })
+  })
+
+  it('keeps a long slide when another finger touches by accident', () => {
+    const p = play()
+    p.touch.down({ x: 0.5, y: 0.5 }, 0)
+    p.touch.move({ x: 7.5, y: 0.5 })
+    p.touch.pinch()
+    expect(p.row(0)).toBe('xxxxxxxx..')
+  })
+})

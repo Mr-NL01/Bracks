@@ -23,4 +23,5 @@ npm run gen -- --size 8x8 --tier 1 --count 10   # only techniques up to tier 1 (
 npm run pool                                    # remake the candidate pool for the Level lab
 ```
 
-Hosting: Netlify, configured in `netlify.toml`. Every pull request gets a preview link.
+Hosting: Netlify, configured in `netlify.toml`. Every pull request gets a preview link. The main address is only
+updated by merges with `[release]` in the pull request title, to save credits.
