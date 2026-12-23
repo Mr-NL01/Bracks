@@ -2,6 +2,7 @@ import { useId } from 'react'
 import type { Board } from '../engine/board'
 import type { Level } from '../engine/level'
 import { BoardLayer } from './BoardLayer'
+import { baseline } from './geometry'
 import { useElementSize } from './useElementSize'
 import { usePinch } from './usePinch'
 import { CLUE_STRIP, pinned, type Size } from './view'
@@ -37,7 +38,7 @@ export function GameBoard({ level, board }: GameBoardProps) {
       <text
         key={`${kind}${i}`}
         x={kind === 'row' ? left + CLUE_STRIP / 2 : at}
-        y={kind === 'row' ? at : top + CLUE_STRIP / 2}
+        y={baseline(kind === 'row' ? at : top + CLUE_STRIP / 2, font)}
       >
         {n}
       </text>

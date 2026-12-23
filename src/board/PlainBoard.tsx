@@ -1,7 +1,9 @@
 import type { Board } from '../engine/board'
 import type { Level } from '../engine/level'
 import { BoardLayer } from './BoardLayer'
-import { GUTTER, MARGIN } from './geometry'
+import { baseline, GUTTER, MARGIN } from './geometry'
+
+const CLUE_SIZE = 0.5
 
 /**
  * A fixed drawing of a board with its clue numbers, for the debug pages (PLAN step 2).
@@ -80,14 +82,14 @@ export function PlainBoard({ level, board, highlight, svgRef }: PlainBoardProps)
       aria-label={`${w} by ${h} board`}
     >
       <BoardLayer level={level} board={board} under={marks} />
-      <g fill="var(--text)" fontSize={0.5} fontWeight={700} textAnchor="middle" dominantBaseline="central" style={{ fontVariantNumeric: 'tabular-nums' }}>
+      <g fill="var(--text)" fontSize={CLUE_SIZE} fontWeight={700} textAnchor="middle" style={{ fontVariantNumeric: 'tabular-nums' }}>
         {level.cols.map((n, c) => (
-          <text key={`c${c}`} x={c + 0.5} y={-0.72}>
+          <text key={`c${c}`} x={c + 0.5} y={baseline(-0.72, CLUE_SIZE)}>
             {n}
           </text>
         ))}
         {level.rows.map((n, r) => (
-          <text key={`r${r}`} x={-0.7} y={r + 0.5}>
+          <text key={`r${r}`} x={-0.7} y={baseline(r + 0.5, CLUE_SIZE)}>
             {n}
           </text>
         ))}

@@ -11,6 +11,11 @@ body,
   margin: 0;
 }
 
+/* On html too: Safari paints the area behind its toolbar with it. */
+html {
+  background: var(--bg);
+}
+
 body {
   background: var(--bg);
   color: var(--text);
@@ -396,8 +401,9 @@ button.small {
 
 /* Game screen: fills the phone exactly, never scrolls (SPEC §8) */
 .game {
-  position: fixed;
-  inset: 0;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
   display: flex;
   flex-direction: column;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -468,7 +474,6 @@ button.small {
   fill: var(--text);
   font-weight: 700;
   text-anchor: middle;
-  dominant-baseline: central;
   font-variant-numeric: tabular-nums;
 }
 

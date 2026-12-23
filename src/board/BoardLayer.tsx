@@ -3,6 +3,7 @@ import type { Board, CellView } from '../engine/board'
 import { cellView } from '../engine/board'
 import type { Level, Port } from '../engine/level'
 import { OPPOSITE, pieceSides, type Side } from '../engine/pieces'
+import { baseline } from './geometry'
 
 /**
  * Cells, track, X and `?` marks, in cell units (one cell = 1). Plain looks for now;
@@ -76,7 +77,7 @@ function BoardLayerView({ level, board, under }: BoardLayerProps) {
       const q = questionMark(view, r, c)
       if (q) {
         questions.push(
-          <text key={key} x={q.x} y={q.y} fontSize={q.size}>
+          <text key={key} x={q.x} y={baseline(q.y, q.size)} fontSize={q.size}>
             ?
           </text>,
         )
@@ -97,7 +98,7 @@ function BoardLayerView({ level, board, under }: BoardLayerProps) {
         <path d={portStub(level.entry)} />
         <path d={portStub(level.exit)} />
       </g>
-      <g fill="var(--rail)" fontWeight={700} textAnchor="middle" dominantBaseline="central">
+      <g fill="var(--rail)" fontWeight={700} textAnchor="middle">
         {questions}
       </g>
     </>
