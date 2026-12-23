@@ -464,7 +464,7 @@ A short card, readable in about 3 seconds:
 | Storage | `localStorage` (versioned JSON) | Progress, stars, times, tickets, settings, in-progress board |
 | PWA | `vite-plugin-pwa` (manifest + service worker) | Install to home screen, offline play |
 | Tests | **Vitest**; Playwright for a few end-to-end checks | Engine, solvers, every shipped level, main flows |
-| Hosting | **Netlify** (free plan), connected to the GitHub repo | Works with a private repo (GitHub Pages needs a paid GitHub plan for that); deploys every merge to `main`, plus a **preview link for every pull request** so each step can be tested on the phone before merging |
+| Hosting | **Netlify** (free plan), connected to the GitHub repo | Works with a private repo (GitHub Pages needs a paid GitHub plan for that); a free **preview link for every pull request**, so each step can be tested on the phone before merging. Updating the main address costs credits, so that only happens for merges with `[release]` in the pull request title |
 | CI | GitHub Actions | Type check, tests and build on every pull request |
 
 **Code layout**
@@ -549,6 +549,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-21 | Hosting on Netlify instead of GitHub Pages (private repo, preview link per pull request) · build follows PLAN.md with a test checkpoint after each step |
 | 2026-12-21 | Generator accepts only levels that logic alone solves without guessing (§7.2 steps 3–4, §7.3); this proves uniqueness and is ~20× faster than the plain search |
 | 2026-12-21 | Longest straight run default 7 cells · **Endless mode moves into v1**: the generator settings live in the game's Settings, and the game can make new levels on the phone (§6.4, PLAN step 16) |
+| 2026-12-23 | Normal merges no longer update the main Netlify address, to save credits (15 each); only pull requests with `[release]` in the title do |
 | 2026-12-23 | Sliding from an empty cell onto an X clears X; slide back stays; the board size is shown under the level number (step 7 playtest) |
 | 2026-12-23 | A track slide stops in front of an X instead of replacing it (§4.2) |
 | 2026-12-22 | Double tap is only for `?`; zooming back out goes with a pinch or the **Fit** button (§6.2) |
@@ -566,5 +567,5 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 
 - All work happens in **Claude Code on the web** (cloud sessions on the GitHub repo); nothing needs to run on this Mac.
 - Each step of [PLAN.md](PLAN.md) runs in its own session on its own branch and is delivered as a **pull request**. You review on GitHub (also works on your phone) and merge.
-- Every pull request gets a **Netlify preview link** to test on the iPhone before merging; every merge to `main` updates the main Netlify address.
+- Every pull request gets a **Netlify preview link** to test on the iPhone before merging; a merge to `main` updates the main Netlify address only if the pull request title has `[release]` (planned after steps 8, 12, 15 and 18).
 - The two reference videos stay local and out of the repo; this spec contains everything needed from them.
