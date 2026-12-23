@@ -58,12 +58,18 @@ describe('track shapes', () => {
 describe('the whole route as one line', () => {
   it('runs through every track cell of every level, from the entrance to the exit', () => {
     for (const level of (pool as Level[]).slice(0, 60)) {
-      const { middle, length, cells } = routeShape(level)
+      const { middle, length, cells, points } = routeShape(level)
       expect(cells, level.id).toHaveLength(level.rows.reduce((a, b) => a + b, 0))
       // Where each part of the line ends: the side of the cell it leaves, so always a whole and a half.
       const stops = middle.split(/[MLA]/).slice(2).map((part) => part.trim().split(' ').slice(-2).map(Number))
       expect(stops).toHaveLength(cells.length + 2)
       for (const [x, y] of stops.slice(0, -1)) expect((x! % 1) + (y! % 1)).toBeCloseTo(0.5)
+      // The points for the twinkle lie on that line: every fourth one is where a cell begins.
+      expect(points).toHaveLength(4 * cells.length + 1)
+      for (const [i, [x, y]] of stops.slice(0, -1).entries()) expect(near(points[4 * i]!, [x!, y!])).toBe(true)
+      const gaps = points.slice(1).map((p, i) => Math.hypot(p[0] - points[i]![0], p[1] - points[i]![1]))
+      expect(Math.min(...gaps)).toBeGreaterThan(0.18)
+      expect(Math.max(...gaps)).toBeLessThan(0.26)
       expect(cells.every(({ at }, i) => at > (cells[i - 1]?.at ?? 0) && at < length)).toBe(true)
     }
   })

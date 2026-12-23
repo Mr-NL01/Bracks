@@ -48,9 +48,9 @@
   --shine: light-dark(#ffcf4d, #ffe2a0);
 
   /* The end of a level: the light, the sleepers it passed, and stars */
-  --light: light-dark(#ffb300, #ffe08a);
-  --light-core: light-dark(#fff6d6, #fffbe8);
-  --gold: light-dark(#f2ad1f, #ffc94f);
+  --light: light-dark(#ffb861, #ffd3a0);
+  --light-core: light-dark(#fff4e3, #fffaf2);
+  --gold: light-dark(#dc962a, #f0b152);
 
   /* Every pack of 25 levels has its own colour; these are for pack 1 */
   --pack: light-dark(#b95107, #ffb454);

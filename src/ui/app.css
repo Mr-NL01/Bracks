@@ -914,11 +914,6 @@ button.small {
   animation: run-along var(--run) linear;
 }
 
-.light.glow {
-  stroke-width: 0.9;
-  --strength: 0.3;
-}
-
 .light.halo {
   stroke-width: 0.55;
   --strength: 0.55;
@@ -928,6 +923,30 @@ button.small {
   stroke: var(--light-core);
   stroke-width: 0.17;
   --strength: 1;
+}
+
+/* Turns and flickers while it rides; the outline keeps it visible on light tiles */
+.twinkle {
+  opacity: 0;
+  animation: twinkle-ride var(--run) linear;
+}
+
+.twinkle circle {
+  fill: var(--light);
+  opacity: 0.45;
+}
+
+.twinkle path {
+  fill: var(--light-core);
+  stroke: var(--gold);
+  stroke-width: 0.05;
+  animation: flicker 420ms ease-in-out infinite alternate;
+}
+
+.spark {
+  fill: var(--gold);
+  opacity: 0;
+  animation: spark 700ms ease-out;
 }
 
 .piece-count {
@@ -954,14 +973,14 @@ button.small {
   border: 0;
 }
 
-/* The board shrinks up while the card comes in from below */
+/* The board shrinks up while the card comes in from below: same time, same curve, so they move as one */
 .game-board svg {
-  transition: transform var(--ms-card) cubic-bezier(0.3, 0.8, 0.3, 1);
+  transition: transform var(--ms-card) cubic-bezier(0.45, 0, 0.2, 1);
 }
 
 .game-card.stats {
   z-index: 2;
-  animation: card-in var(--ms-card) cubic-bezier(0.3, 0.8, 0.3, 1);
+  animation: card-in var(--ms-card) cubic-bezier(0.45, 0, 0.2, 1);
 }
 
 .stars {
@@ -1079,6 +1098,22 @@ button.small {
 @keyframes light-up {
   from { opacity: 0; }
   25% { opacity: 1; stroke: var(--light); stroke-width: 0.2; }
+}
+
+@keyframes twinkle-ride {
+  0%, 100% { opacity: 0; }
+  4%, 95% { opacity: 1; }
+}
+
+@keyframes flicker {
+  from { transform: rotate(-20deg) scale(0.75); }
+  to { transform: rotate(25deg) scale(1.15); }
+}
+
+@keyframes spark {
+  0% { opacity: 0; transform: scale(0); }
+  25% { opacity: 1; transform: scale(1.2) rotate(20deg); }
+  100% { opacity: 0; transform: scale(0.3) rotate(90deg); }
 }
 
 @keyframes run-along {

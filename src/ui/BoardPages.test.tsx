@@ -15,6 +15,7 @@ import { getTuning } from './tuning'
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
+  vi.unstubAllGlobals()
   sessionStorage.clear()
 })
 
@@ -223,6 +224,18 @@ describe('game board pages', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(location.pathname).toBe('/debug/board/2/start')
     history.replaceState(null, '', '/')
+  })
+
+  it('says so when the phone asks for less motion, and then shows no light', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
+    const list = render(<App path="/debug/board" />)
+    expect(await screen.findByText(/Reduce Motion is on/)).toBeTruthy()
+    list.unmount()
+    const { container } = render(<App path="/debug/board/1/start" />)
+    await screen.findByRole('heading', { name: 'Level 1' })
+    solve(samples[0]!)
+    expect(container.querySelector('.light-run.done')).toBeTruthy()
+    expect(container.querySelector('.light, .twinkle, .spark')).toBeNull()
   })
 
   it('can skip the light, and starts clean on a replay', async () => {

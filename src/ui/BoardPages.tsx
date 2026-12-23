@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Level } from '../engine/level'
 import { GameScreen } from './GameScreen'
+import { reducedMotion } from './reducedMotion'
 import { PROGRESS, boardAt, sampleLevels, type Progress } from './boardSamples'
 
 const LIST = '/debug/board'
@@ -81,6 +82,11 @@ export function BoardListPage({ initial = 'start' }: { initial?: Progress }) {
           </button>
         ))}
       </div>
+      {reducedMotion() && (
+        <p className="busy">
+          Reduce Motion is on for this phone, so most animations are left out. Turn it off in Settings → Accessibility → Motion.
+        </p>
+      )}
       <div className="board-list">
         {levels.map((l, i) => (
           <a key={l.id} href={`${LIST}/${i + 1}/${progress}`}>

@@ -71,7 +71,7 @@ export const MOTION = {
   combo: 450,
   progress: 350,
   /** The stats card coming up while the board shrinks. */
-  card: 400,
+  card: 650,
   /** To the next level: the old one slides out, then the new one slides in and its cells appear. */
   slide: 260,
   /** What replaces all movement with "Reduce Motion" on. */
@@ -90,8 +90,8 @@ export const FINISH = {
   rest: 600,
 }
 
-/** The numbers on the stats card count up one after the other, in milliseconds. */
-export const STATS = { count: 400, stagger: 90 }
+/** The numbers on the stats card count up one after the other once it is mostly in view, in milliseconds. */
+export const STATS = { wait: 350, count: 400, stagger: 90 }
 
 /** Shown from combo ×2 on; the last one is also the highest combo. */
 export const COMBO_WORDS = ['Nice', 'Smooth', 'On Track!', 'Full Steam!', 'Express!', 'Bullet Train!']

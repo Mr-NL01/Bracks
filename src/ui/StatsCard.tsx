@@ -19,7 +19,7 @@ export interface Stats {
 
 /** Counts up from 0; `turn` is its place in the row, so the numbers start one after the other. */
 function Num({ value, turn, show = String }: { value: number; turn: number; show?: (v: number) => string }) {
-  const shown = useCountUp(value, STATS.count, { from: 0, delay: turn * STATS.stagger })
+  const shown = useCountUp(value, STATS.count, { from: 0, delay: STATS.wait + turn * STATS.stagger })
   return <>{show(shown)}</>
 }
 

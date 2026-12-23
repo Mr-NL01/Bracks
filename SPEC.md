@@ -423,7 +423,7 @@ All times are in `MOTION` in `src/data/config.ts`. Undo, starting over and openi
 3. The X cells fade back so the finished route stands out on its own for a beat (300 ms).
 4. The board shrinks up and the stats card slides in from below (§9.4).
 
-As built (step 11): the piece count stands above the board, where the combo word was. The light takes 32 ms per piece, 1.5 s at least and 2.5 s at most. With Reduce Motion there is no light, only the golden track. The times are in `FINISH` in `src/data/config.ts`.
+As built (step 11): the piece count stands above the board, where the combo word was. The light is a twinkle that rides the track with a short glowing trail and leaves small sparks behind; the gold is a warm amber, not yellow. It takes 32 ms per piece, 1.5 s at least and 2.5 s at most. The board shrinks and the stats card flies in from below at the same time, with the same curve (650 ms). With Reduce Motion there is no light, only the golden track. The times are in `FINISH` in `src/data/config.ts`.
 
 No banners, characters or confetti: the finished track is the reward.
 
