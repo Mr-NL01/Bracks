@@ -14,6 +14,8 @@ export interface GameScreenProps {
   /** The board to start from. For another level, render a new GameScreen (with a key). */
   board: Board
   number: number
+  /** Pack 1 to 4: gives the screen its colour. */
+  pack?: number
   backHref: string
   nextHref?: string
   /** Shows the button for the tuning panel (debug only). */
@@ -21,7 +23,7 @@ export interface GameScreenProps {
 }
 
 /** The game screen (SPEC §8): one level from the first move to solved. */
-export function GameScreen({ level, board: start, number, backHref, nextHref, tunable = false }: GameScreenProps) {
+export function GameScreen({ level, board: start, number, pack = 1, backHref, nextHref, tunable = false }: GameScreenProps) {
   const [{ game, touch }] = useState(() => {
     const game = createGame(start, level)
     return { game, touch: createTouch(game, getTuning) }
@@ -36,7 +38,7 @@ export function GameScreen({ level, board: start, number, backHref, nextHref, tu
   }, [game])
 
   return (
-    <main className="game">
+    <main className="game" data-pack={pack}>
       <header className="game-top">
         <a href={backHref} className="game-back" aria-label="Back">
           ‹

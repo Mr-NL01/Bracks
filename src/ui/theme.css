@@ -9,22 +9,24 @@
 :root {
   color-scheme: light dark;
 
+  --font: 'Baloo 2', ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
   --bg: light-dark(#f4f1ec, #121a2e);
   --surface: light-dark(#fffaf2, #1b2540);
   --text: light-dark(#1f2a44, #eef0f6);
-  --text-muted: light-dark(#6b7286, #9aa3bb);
+  --text-muted: light-dark(#6b6a74, #9aa3bb);
   --border: light-dark(#e3ddd3, #2b3656);
 
   /* Board */
-  --cell: light-dark(#fffaf2, #1b2540);
-  --grid-line: light-dark(#d9d1c4, #33406a);
-  --given: light-dark(#e6dccd, #2c3a63);
-  --unknown: light-dark(#fdeec2, #3a3f5c); /* `?` tile */
-  --mark: light-dark(#a39b8d, #6d7aa3); /* X */
+  --board: light-dark(#d9c4a3, #0c1222); /* between the tiles */
+  --cell: light-dark(#fffaf0, #1e2946);
+  --given: light-dark(#ecdcc0, #33426f);
+  --unknown: light-dark(#ffe9ad, #4a4a5e); /* `?` tile */
+  --mark: light-dark(#b0a28c, #66749f); /* X */
 
   /* Track (night railway: warm lamp glow on sleepers) */
-  --rail: light-dark(#1f2a44, #c9d1e6);
-  --sleeper: light-dark(#c98a4b, #e0a565);
+  --rail: light-dark(#1f2a44, #dfe5f5);
+  --sleeper: light-dark(#c98a4b, #d9964f);
 
   /* Signals */
   --accent: light-dark(#ffc531, #ffd25e);
@@ -33,6 +35,22 @@
   /* The same signals for small text, dark enough to read */
   --success-text: light-dark(#1e7a4a, #4cc685);
   --mistake-text: light-dark(#c2262c, #f58187);
+
+  /* Every pack of 25 levels has its own colour; these are for pack 1 */
+  --pack: light-dark(#b95107, #ffb454);
+  --on-pack: light-dark(#fffaf2, #14192b);
+}
+
+[data-pack='2'] {
+  --pack: light-dark(#0f766e, #5ccfc4);
+}
+
+[data-pack='3'] {
+  --pack: light-dark(#3f5fcf, #93a9ff);
+}
+
+[data-pack='4'] {
+  --pack: light-dark(#8e3fab, #dc9ff2);
 }
 
 :root[data-theme='light'] {

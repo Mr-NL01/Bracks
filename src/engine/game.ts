@@ -160,6 +160,8 @@ export interface GameView {
   keptGoing: boolean
   score: Score
   progress: number
+  /** Every track cell is found, but the level is not solved: only connections are left. */
+  onlyConnect: boolean
   /** The last mistake; a new object each time, to show it again. */
   missed: Mistake | null
 }
@@ -226,6 +228,7 @@ export function createGame(start: Board, level?: Level, now: () => number = () =
       keptGoing: g.keptGoing,
       score: g.scorer.score,
       progress: check?.progress(board) ?? 0,
+      onlyConnect: g.status !== 'solved' && !!check?.allFound(board) && !check.solved(board),
       missed: g.missed,
     }
   }

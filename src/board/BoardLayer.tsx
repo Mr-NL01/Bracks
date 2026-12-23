@@ -1,49 +1,17 @@
 import { memo, type ReactNode } from 'react'
-import type { Board, CellView } from '../engine/board'
+import type { Board } from '../engine/board'
 import { cellView } from '../engine/board'
-import type { Level, Port } from '../engine/level'
-import { pieceSides, type Side } from '../engine/pieces'
+import type { Level } from '../engine/level'
 import { baseline, crossPath } from './geometry'
+import { portShape, trackShape, type TrackShape } from './track'
 
-/**
- * Cells, track, X and `?` marks, in cell units (one cell = 1). Plain looks for now;
- * step 10 gives the track its rails and sleepers.
- */
-
-const STUB = 0.16
-const TRACK_WIDTH = 0.2
-const X_WIDTH = 0.09
-
-const SIDE_POINT: Record<Side, [number, number]> = {
-  N: [0.5, 0],
-  S: [0.5, 1],
-  W: [0, 0.5],
-  E: [1, 0.5],
-}
-
-const OUTWARD: Record<Side, [number, number]> = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] }
-
-function trackPath(view: CellView, r: number, c: number): string | null {
-  const at = (s: Side) => `${c + SIDE_POINT[s][0]} ${r + SIDE_POINT[s][1]}`
-  const center = `${c + 0.5} ${r + 0.5}`
-  if (view.kind === 'piece') {
-    const [a, b] = pieceSides(view.piece)
-    return `M ${at(a)} Q ${center} ${at(b)}`
-  }
-  if (view.kind === 'stub') return `M ${at(view.side)} L ${center}`
-  return null
-}
-
-function portStub(p: Port): string {
-  const [px, py] = SIDE_POINT[p.side]
-  const [dx, dy] = OUTWARD[p.side]
-  const x = p.c + px
-  const y = p.r + py
-  return `M ${x} ${y} L ${x + dx * STUB} ${y + dy * STUB}`
-}
+/** Tiles, track, X and `?` marks, in cell units (one cell = 1). */
 
 /** Size of the `?` in a tile with track that is not connected yet. */
 const QUESTION = 0.62
+/** Space around each tile, and its rounded corners. */
+const GAP = 0.025
+const ROUND = 0.12
 
 interface BoardLayerProps {
   level: Level
@@ -55,21 +23,30 @@ interface BoardLayerProps {
 function BoardLayerView({ level, board, under }: BoardLayerProps) {
   const given = new Set(level.givens.map((g) => `${g.r},${g.c}`))
   const cells = []
-  const tracks = []
+  const tracks: (TrackShape & { key: string })[] = []
   const crosses = []
   const questions = []
   for (let r = 0; r < level.h; r++) {
     for (let c = 0; c < level.w; c++) {
       const key = `${r},${c}`
       const view = cellView(board, r, c)
-      const fill = given.has(key) ? 'var(--given)' : view.kind === 'unknownTrack' ? 'var(--unknown)' : 'var(--cell)'
-      cells.push(<rect key={key} data-mark={view.kind === 'unknownTrack' ? 'unknown' : undefined} x={c} y={r} width={1} height={1} fill={fill} />)
-      const d = trackPath(view, r, c)
-      if (d) tracks.push(<path key={key} d={d} />)
-      if (view.kind === 'x') {
-        crosses.push(<path key={key} data-mark="x" d={crossPath(r, c)} />)
-      }
-      if (view.kind === 'unknownTrack') {
+      const unknown = view.kind === 'unknownTrack'
+      cells.push(
+        <rect
+          key={key}
+          className={given.has(key) ? 'cell given' : unknown ? 'cell unknown' : 'cell'}
+          data-mark={unknown ? 'unknown' : undefined}
+          x={c + GAP}
+          y={r + GAP}
+          width={1 - 2 * GAP}
+          height={1 - 2 * GAP}
+          rx={ROUND}
+        />,
+      )
+      const shape = trackShape(view, r, c)
+      if (shape) tracks.push({ key, ...shape })
+      if (view.kind === 'x') crosses.push(<path key={key} data-mark="x" d={crossPath(r, c)} />)
+      if (unknown) {
         questions.push(
           <text key={key} x={c + 0.5} y={baseline(r + 0.5, QUESTION)} fontSize={QUESTION}>
             ?
@@ -78,23 +55,24 @@ function BoardLayerView({ level, board, under }: BoardLayerProps) {
       }
     }
   }
+  tracks.push({ key: 'entry', ...portShape(level.entry) }, { key: 'exit', ...portShape(level.exit) })
   return (
     <>
-      <g stroke="var(--grid-line)" strokeWidth={0.03}>
-        {cells}
-      </g>
+      <rect className="board-base" x={-0.06} y={-0.06} width={level.w + 0.12} height={level.h + 0.12} rx={0.2} />
+      <g className="cells">{cells}</g>
       {under}
-      <g fill="none" stroke="var(--mark)" strokeWidth={X_WIDTH} strokeLinecap="round">
-        {crosses}
+      <g className="crosses">{crosses}</g>
+      <g className="sleepers">
+        {tracks.map(({ key, sleepers }) => (
+          <path key={key} d={sleepers} />
+        ))}
       </g>
-      <g fill="none" stroke="var(--rail)" strokeWidth={TRACK_WIDTH} strokeLinecap="round">
-        {tracks}
-        <path d={portStub(level.entry)} />
-        <path d={portStub(level.exit)} />
+      <g className="rails">
+        {tracks.map(({ key, rails }) => (
+          <path key={key} d={rails} />
+        ))}
       </g>
-      <g fill="var(--rail)" fontWeight={700} textAnchor="middle">
-        {questions}
-      </g>
+      <g className="questions">{questions}</g>
     </>
   )
 }

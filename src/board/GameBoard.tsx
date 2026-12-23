@@ -5,7 +5,7 @@ import type { Mistake } from '../engine/game'
 import type { Level } from '../engine/level'
 import { BoardLayer } from './BoardLayer'
 import { MistakeMark } from './MistakeMark'
-import { baseline } from './geometry'
+import { baseline, DIGIT_HEIGHT } from './geometry'
 import { useElementSize } from './useElementSize'
 import type { Touch } from './touch'
 import { usePinch } from './usePinch'
@@ -45,7 +45,8 @@ export function GameBoard({ level, board, touch, missed }: GameBoardProps) {
   const top = pinned(y)
   const right = Math.min(size.width, x + cell * level.w + cell)
   const bottom = Math.min(size.height, y + cell * level.h + cell)
-  const font = Math.min(17, Math.max(13, cell * 0.5))
+  const digit = 0.7 * Math.min(17, Math.max(13, cell * 0.5))
+  const font = digit / DIGIT_HEIGHT
 
   // A clue whose row or column is mostly off screen is hidden, not squeezed in.
   const clue = (kind: 'row' | 'column', n: number, i: number, state: ClueState) => {
@@ -55,7 +56,7 @@ export function GameBoard({ level, board, touch, missed }: GameBoardProps) {
     if (at < from || at > to) return null
     const cx = kind === 'row' ? left + CLUE_STRIP / 2 : at
     const cy = kind === 'row' ? at : top + CLUE_STRIP / 2
-    const under = cy + font * 0.35 + 3
+    const under = cy + digit / 2 + 3
     return (
       <g key={`${kind}${i}`} className={`clue ${state}`}>
         <text x={cx} y={baseline(cy, font)}>

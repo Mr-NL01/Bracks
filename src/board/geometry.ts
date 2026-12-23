@@ -2,13 +2,16 @@
 export const GUTTER = 1.1 // room for clues on the top and left
 export const MARGIN = 0.32 // room for entrance/exit stubs on the bottom and right
 
+/** Height of a digit compared to the font size, in the game's font. */
+export const DIGIT_HEIGHT = 0.61
+
 /**
  * Where to put the baseline of a digit or `?` so it looks vertically centred on `middle`:
  * half the height of a digit lower. (`dominant-baseline: central` sits too high on the
  * iPhone's rounded font.)
  */
 export function baseline(middle: number, fontSize: number): number {
-  return middle + fontSize * 0.35
+  return middle + (fontSize * DIGIT_HEIGHT) / 2
 }
 
 /** Total board width in cell units, used to convert rendered width into a cell size. */

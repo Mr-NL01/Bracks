@@ -1,0 +1,7 @@
+/* Self-hosted, Latin letters only. It has digits of equal width, so numbers don't jitter. */
+@font-face {
+  font-family: 'Baloo 2';
+  font-display: swap;
+  font-weight: 400 800;
+  src: url('@fontsource-variable/baloo-2/files/baloo-2-latin-wght-normal.woff2') format('woff2');
+}

@@ -331,8 +331,24 @@ describe('winning', () => {
       for (const [r, c] of path) expect(['unknownTrack', 'stub', 'piece'], level.id).toContain(g.kind(r, c))
       expect(g.game.view(), level.id).toMatchObject({ status: 'playing', hearts: 3 })
       expect(g.game.view().progress).toBeLessThan(1)
+      expect(g.game.view().onlyConnect, level.id).toBe(true)
       g.slide(...path)
-      expect(g.game.view(), level.id).toMatchObject({ status: 'solved', mistakes: 0 })
+      expect(g.game.view(), level.id).toMatchObject({ status: 'solved', mistakes: 0, onlyConnect: false })
     }
+  })
+
+  it('says that only connections are left once every track cell is found, and not before', () => {
+    const g = round(bend)
+    const find = (r: number, c: number) => {
+      g.tap(r, c)
+      g.tap(r, c)
+    }
+    expect(g.game.view().onlyConnect).toBe(false)
+    find(0, 1)
+    expect(g.game.view().onlyConnect).toBe(false)
+    find(1, 1)
+    expect(g.game.view()).toMatchObject({ onlyConnect: true, status: 'playing' })
+    g.game.undo()
+    expect(g.game.view().onlyConnect).toBe(false)
   })
 })

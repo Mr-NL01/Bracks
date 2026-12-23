@@ -43,6 +43,8 @@ export function BoardPage({ number, progress }: { number: number; progress: Prog
       level={level}
       board={board}
       number={number}
+      // The samples have no packs yet, so their tier picks the colour.
+      pack={level.difficulty?.tier}
       backHref={`${LIST}/${progress}`}
       nextHref={number < levels.length ? `${LIST}/${number + 1}/${progress}` : undefined}
       tunable
