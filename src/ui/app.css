@@ -502,8 +502,19 @@ button.small {
 .progress span {
   display: block;
   height: 100%;
+  position: relative;
+  overflow: hidden;
   background: var(--pack);
   border-radius: 5px;
+  transition: width var(--ms-progress) ease-out;
+}
+
+.progress-light {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--shine), transparent);
+  opacity: 0;
+  animation: sweep-bar var(--ms-shimmer) ease-in-out;
 }
 
 .score {
@@ -530,16 +541,29 @@ button.small {
   color: var(--on-pack);
   background: var(--pack);
   border-radius: 12px;
+  animation: pop-in var(--ms-combo) cubic-bezier(0.3, 1.9, 0.5, 1) backwards;
 }
 
 .combo {
-  height: 20px;
-  line-height: 20px;
+  height: 24px;
+  line-height: 24px;
   text-align: center;
-  font-size: 15px;
-  font-weight: 700;
-  animation: fade-out 2500ms ease-in forwards; /* as long as the combo lasts (COMBO_MS) */
+  font-size: calc(15px + var(--tier, 1) * 1px);
+  font-weight: 800;
+  animation: pop-in var(--ms-combo) cubic-bezier(0.3, 1.9, 0.5, 1) backwards;
 }
+
+.combo span {
+  display: inline-block;
+  animation: fade-out var(--ms-comboLasts) ease-in forwards;
+}
+
+.combo[data-tier='1'] { --tier: 1; color: var(--combo-1); }
+.combo[data-tier='2'] { --tier: 2; color: var(--combo-2); }
+.combo[data-tier='3'] { --tier: 3; color: var(--combo-3); }
+.combo[data-tier='4'] { --tier: 4; color: var(--combo-4); }
+.combo[data-tier='5'] { --tier: 5; color: var(--combo-5); }
+.combo[data-tier='6'] { --tier: 6; color: var(--combo-6); }
 
 /* Fading only, so also fine with reduced motion */
 @keyframes fade-out {
@@ -691,6 +715,160 @@ button.small {
 
   .game-card.late {
     animation: none;
+  }
+}
+
+/*
+ * What the player just did, animated once (SPEC §9.2). Times come from MOTION in data/config.ts;
+ * --delay, --ms and --end are set per cell, so a quick swipe is drawn from its start to the finger.
+ */
+.grow.piece {
+  animation: bounce var(--ms-bounce) ease-out var(--end);
+}
+
+.rails .grow path {
+  animation: draw var(--ms) linear var(--delay) backwards;
+}
+
+.drop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop-in var(--ms-sleeper) cubic-bezier(0.3, 1.9, 0.5, 1) var(--delay) backwards;
+}
+
+.crosses .draw path {
+  --from: 1;
+  animation: draw var(--ms-cross) ease-out backwards;
+}
+
+.crosses .draw path + path {
+  animation-delay: calc(var(--ms-cross) * 0.6);
+}
+
+.questions .pop {
+  animation: pop-in var(--ms-clue) cubic-bezier(0.3, 1.9, 0.5, 1) backwards;
+}
+
+.clue.pop {
+  animation: clue-pop var(--ms-clue) ease-out;
+}
+
+.clue.pop path {
+  --from: 1;
+  animation: draw var(--ms-clue) ease-out backwards;
+}
+
+.clue-ring {
+  fill: none;
+  stroke: var(--success);
+  stroke-width: 2;
+  opacity: 0;
+}
+
+.clue.pop .clue-ring {
+  animation: ring calc(var(--ms-clue) * 1.6) ease-out;
+}
+
+.shimmer stop {
+  stop-color: var(--shine);
+}
+
+.shimmer rect {
+  opacity: 0;
+  animation: sweep var(--ms-shimmer) ease-in-out;
+}
+
+.gain {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--pack);
+  /* An edge in the colour of a tile keeps it readable on top of track */
+  text-shadow: 0 0 3px var(--cell), 0 0 3px var(--cell), 0 0 5px var(--cell), 0 0 5px var(--cell);
+  opacity: 0;
+  transform: translate(-50%, -100%);
+  animation: float-up var(--ms-points) ease-out;
+}
+
+/* Drawn from one end; --from is the part that is still missing, negative to draw from the other end */
+@keyframes draw {
+  from { stroke-dasharray: 1 1; stroke-dashoffset: var(--from); }
+  to { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+}
+
+@keyframes pop-in {
+  from { transform: scale(0); }
+}
+
+@keyframes bounce {
+  50% { transform: scale(1.08); }
+}
+
+@keyframes clue-pop {
+  40% { transform: scale(1.45); }
+}
+
+@keyframes ring {
+  from { opacity: 0.9; transform: scale(0.6); }
+  to { opacity: 0; transform: scale(1.5); }
+}
+
+@keyframes sweep {
+  from { opacity: 0.75; transform: none; }
+  to { opacity: 0.75; transform: translate(var(--x), var(--y)); }
+}
+
+@keyframes sweep-bar {
+  from { opacity: 0.8; transform: translateX(-100%); }
+  to { opacity: 0.8; transform: translateX(100%); }
+}
+
+@keyframes float-up {
+  0% { opacity: 0; transform: translate(-50%, -60%) scale(0.6); }
+  20% { opacity: 1; transform: translate(-50%, calc(-100% - 14px)); }
+  65% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, calc(-100% - 40px)); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes fade-in-out {
+  25%, 70% { opacity: 1; }
+}
+
+/* "Reduce Motion": everything stays in place and only fades */
+@media (prefers-reduced-motion: reduce) {
+  .grow.piece,
+  .clue.pop,
+  .clue.pop .clue-ring,
+  .shimmer rect,
+  .progress-light {
+    animation: none;
+  }
+
+  .rails .grow path,
+  .drop,
+  .crosses .draw path,
+  .crosses .draw path + path,
+  .questions .pop,
+  .clue.pop path,
+  .connect-hint span,
+  .combo {
+    animation: fade-in var(--ms-fade) ease-out;
+  }
+
+  .gain {
+    animation: fade-in-out var(--ms-points) linear;
+  }
+
+  .progress span {
+    transition: none;
   }
 }
 

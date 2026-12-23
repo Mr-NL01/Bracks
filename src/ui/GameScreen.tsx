@@ -1,6 +1,7 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { GameBoard } from '../board/GameBoard'
 import { createTouch } from '../board/touch'
+import { COMBO_MS, MOTION } from '../data/config'
 import type { Board } from '../engine/board'
 import { createGame } from '../engine/game'
 import type { Level } from '../engine/level'
@@ -8,6 +9,11 @@ import { OutOfHeartsCard, SolvedCard } from './GameCards'
 import { StatusBar, Timer } from './GameStatus'
 import { TuningPanel } from './TuningPanel'
 import { getTuning } from './tuning'
+
+/** The animation times for app.css: `--ms-draw` and so on. */
+const MOTION_STYLE = Object.fromEntries(
+  Object.entries({ ...MOTION, comboLasts: COMBO_MS }).map(([name, ms]) => [`--ms-${name}`, `${ms}ms`]),
+) as CSSProperties
 
 export interface GameScreenProps {
   level: Level
@@ -38,7 +44,7 @@ export function GameScreen({ level, board: start, number, pack = 1, backHref, ne
   }, [game])
 
   return (
-    <main className="game" data-pack={pack}>
+    <main className="game" data-pack={pack} style={MOTION_STYLE}>
       <header className="game-top">
         <a href={backHref} className="game-back" aria-label="Back">
           ‹
@@ -52,7 +58,7 @@ export function GameScreen({ level, board: start, number, pack = 1, backHref, ne
         <Timer game={game} />
       </header>
       <StatusBar view={view} />
-      <GameBoard level={level} board={view.board} touch={touch} missed={view.missed} />
+      <GameBoard level={level} board={view.board} touch={touch} missed={view.missed} at={view.at} gain={view.gain} />
       <div className="game-actions">
         <button type="button" className="game-button" disabled={!view.canUndo} onClick={game.undo}>
           Undo

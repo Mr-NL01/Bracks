@@ -147,6 +147,12 @@ export interface Mistake {
   side: Side | null
 }
 
+/** Points earned with one whole move. */
+export interface Gain {
+  points: number
+  cell: Cell
+}
+
 export type GameStatus = 'playing' | 'outOfHearts' | 'solved'
 
 /** Everything the screen shows about a game. */
@@ -164,6 +170,10 @@ export interface GameView {
   onlyConnect: boolean
   /** The last mistake; a new object each time, to show it again. */
   missed: Mistake | null
+  /** Where the player's last move is or ended; null when the board changed in another way, such as undo. */
+  at: Cell | null
+  /** What the last scoring move earned, and where; a new object each time. */
+  gain: Gain | null
 }
 
 /** One level being played: the board, a move in progress, and the history for undo. */
@@ -179,11 +189,11 @@ export interface Game {
   /** Play time so far, in milliseconds. */
   elapsed(): number
   /** Shows a slide in progress. What it found so far is right and counts for the score. */
-  preview(board: Board): void
+  preview(board: Board, at?: Cell): void
   /** Finishes one move: one step for undo. */
-  commit(board: Board): void
+  commit(board: Board, at?: Cell): void
   /** Changes the result of the last move, still as one step for undo. */
-  amend(board: Board): void
+  amend(board: Board, at?: Cell): void
   /** Wrong track was refused: costs a heart. */
   mistake(mistake: Mistake): void
   undo(): void
@@ -209,6 +219,10 @@ export function createGame(start: Board, level?: Level, now: () => number = () =
     mistakes: 0,
     keptGoing: false,
     missed: null as GameView['missed'],
+    at: null as Cell | null,
+    gain: null as Gain | null,
+    /** Points before the move that is going on. */
+    banked: 0,
     started: false,
     move: 0,
     clock: createClock(),
@@ -230,7 +244,15 @@ export function createGame(start: Board, level?: Level, now: () => number = () =
       progress: check?.progress(board) ?? 0,
       onlyConnect: g.status !== 'solved' && !!check?.allFound(board) && !check.solved(board),
       missed: g.missed,
+      at: g.at,
+      gain: g.gain,
     }
+  }
+  /** The end of a move: what did it earn? */
+  const bank = () => {
+    const { points } = g.scorer.score
+    if (points > g.banked && g.at) g.gain = { points: points - g.banked, cell: g.at }
+    g.banked = points
   }
   let view = draw()
   const listeners = new Set<() => void>()
@@ -249,14 +271,16 @@ export function createGame(start: Board, level?: Level, now: () => number = () =
     fixed: level ? boardFromLevel(level) : start,
     view: () => view,
     elapsed: () => g.clock.elapsed(now()),
-    preview(next) {
+    preview(next, at) {
       g.shown = next
+      g.at = at ?? null
       g.started = true
       g.scorer.award(next, g.move, now())
       changed()
     },
-    commit(next) {
+    commit(next, at) {
       g.shown = null
+      g.at = at ?? null
       if (next !== g.board) {
         g.past.push(g.board)
         g.board = next
@@ -264,12 +288,15 @@ export function createGame(start: Board, level?: Level, now: () => number = () =
         g.scorer.award(next, g.move, now())
         if (check?.solved(next)) g.status = 'solved'
       }
+      bank()
       g.move++
       changed()
     },
-    amend(next) {
+    amend(next, at) {
       g.board = next
+      g.at = at ?? null
       g.scorer.award(next, g.move++, now())
+      bank()
       changed()
     },
     mistake(mistake) {
@@ -287,6 +314,7 @@ export function createGame(start: Board, level?: Level, now: () => number = () =
       const last = g.past.pop()
       if (!last) return
       g.board = last
+      g.at = null
       changed()
     },
     retry() {

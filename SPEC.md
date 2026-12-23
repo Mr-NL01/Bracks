@@ -403,16 +403,18 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
 
 | Event | Animation | Duration |
 |---|---|---|
-| Lay track | Rails draw along the drag (stroke animation); sleepers drop in one by one with a small spring | 120–200 ms |
-| Piece completes (2 edges) | Gentle scale bounce 1.0 → 1.06 → 1.0 | 150 ms |
-| Mark X | X strokes draw in quickly | 100 ms |
-| Clue satisfied | Number pops, turns green, small ✓ sparkle | 250 ms |
-| Line full | Faint shimmer sweeps along the row/column | 400 ms |
+| Lay track | Rails draw from where the slide started towards the finger; sleepers drop in one by one with a small spring. A quick swipe is drawn faster, 320 ms at most | 120 ms per cell |
+| Piece completes (2 edges) | Gentle scale bounce 1.0 → 1.08 → 1.0 | 180 ms |
+| Mark X | X strokes draw in quickly, one after the other | 110 ms |
+| Clue satisfied | Number pops, turns green, the ✓ draws itself, a green ring fades out | 350 ms |
+| Line full (right number of track cells, an X everywhere else) | Faint shimmer sweeps along the row/column | 600 ms |
 | Mistake | The wrong piece shakes in red and turns into an X, the board shakes, the heart swells, cracks and falls apart, red glow along the screen edges. Built in step 8 | 400 to 1100 ms |
-| Score | `+40` floats up from the cell and fades; the score counter rolls up | 600 ms |
-| Combo | Combo word scales in with an overshoot above the board, colour escalates with the tier | 700 ms |
-| Progress | Bar fills smoothly with a soft highlight sweep | — |
+| Score | One `+40` for the whole move floats up from the cell where it ended; the score counter rolls up | 800 ms |
+| Combo | Combo word scales in with an overshoot above the board, colour and size go up with the tier | 450 ms |
+| Progress | Bar fills smoothly; a soft light sweeps along it after every scoring move | 350 ms |
 | Smart Hint | Board dims except the highlighted cells, which pulse; the card slides up from the bottom | 300 ms |
+
+All times are in `MOTION` in `src/data/config.ts`. Undo, starting over and opening a level are not animated: the board just changes. With **Reduce Motion** on, everything stays in place and only fades (200 ms).
 
 ### 9.3 Finish animation (signature moment)
 

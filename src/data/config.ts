@@ -51,5 +51,28 @@ export const POINTS = 10
 
 /** A correct move within this time after the last one raises the combo. */
 export const COMBO_MS = 2500
+/** How long the animations in the game take, in milliseconds (SPEC §9.2). `app.css` gets them as `--ms-...`. */
+export const MOTION = {
+  /** Drawing the track through one cell. */
+  draw: 120,
+  /** Drawing everything one quick swipe laid at once: longer stretches are drawn faster. */
+  longestDraw: 320,
+  /** One sleeper dropping into place. */
+  sleeper: 180,
+  /** A piece that got its second connection. */
+  bounce: 180,
+  cross: 110,
+  clue: 350,
+  /** The light that sweeps along a full row or column. */
+  shimmer: 600,
+  /** `+40` floating up, and the score counting up. */
+  points: 800,
+  count: 500,
+  combo: 450,
+  progress: 350,
+  /** What replaces all movement with "Reduce Motion" on. */
+  fade: 200,
+}
+
 /** Shown from combo ×2 on; the last one is also the highest combo. */
 export const COMBO_WORDS = ['Nice', 'Smooth', 'On Track!', 'Full Steam!', 'Express!', 'Bullet Train!']

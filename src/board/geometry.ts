@@ -19,7 +19,11 @@ export function boardUnitsWide(w: number): number {
   return w + GUTTER + MARGIN
 }
 
-/** The X in a cell, in cell units. */
+/** The two strokes of the X in a cell, in cell units. */
+export function crossStrokes(r: number, c: number): [string, string] {
+  return [`M ${c + 0.32} ${r + 0.32} l 0.36 0.36`, `M ${c + 0.68} ${r + 0.32} l -0.36 0.36`]
+}
+
 export function crossPath(r: number, c: number): string {
-  return `M ${c + 0.32} ${r + 0.32} l 0.36 0.36 m 0 -0.36 l -0.36 0.36`
+  return crossStrokes(r, c).join(' ')
 }

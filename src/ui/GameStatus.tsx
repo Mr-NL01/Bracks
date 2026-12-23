@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { COMBO_WORDS, HEARTS } from '../data/config'
+import { COMBO_WORDS, HEARTS, MOTION } from '../data/config'
 import { formatTime } from '../engine/clock'
 import type { Game, GameView } from '../engine/game'
+import { useCountUp } from './useCountUp'
 
 /** Play time, updated a few times per second so it never skips a second. */
 export function Timer({ game }: { game: Game }) {
@@ -42,9 +43,19 @@ function Heart({ full, breaking }: { full: boolean; breaking: boolean }) {
   )
 }
 
-/** Hearts, progress and score, with the combo word below. Plain for now; step 10 animates it. */
+/** Counts up to the new value (SPEC §9.2). */
+function Points({ points }: { points: number }) {
+  const shown = useCountUp(points, MOTION.count)
+  return (
+    <span className="score" role="img" aria-label={`Score ${points}`}>
+      {shown}
+    </span>
+  )
+}
+
+/** Hearts, progress and score, with the combo word below. */
 export function StatusBar({ view }: { view: GameView }) {
-  const { hearts, progress, score, missed, onlyConnect } = view
+  const { hearts, progress, score, missed, onlyConnect, gain } = view
   const percent = Math.floor(progress * 100)
   const word = COMBO_WORDS[score.combo - 2]
   return (
@@ -56,20 +67,23 @@ export function StatusBar({ view }: { view: GameView }) {
           ))}
         </span>
         <span className="progress" role="progressbar" aria-label="Progress" aria-valuenow={percent}>
-          <span style={{ width: `${progress * 100}%` }} />
+          <span style={{ width: `${progress * 100}%` }}>
+            {/* A new key with every move that earned something: the light sweeps along again. */}
+            {gain && <i key={score.points - gain.points} className="progress-light" />}
+          </span>
         </span>
-        <span className="score" aria-label="Score">
-          {score.points}
-        </span>
+        <Points points={score.points} />
       </div>
       {/* Always there, so screen readers announce the text when it appears. */}
       <div className="connect-hint" role="status">
         {onlyConnect && <span>All track cells found! Now connect them.</span>}
       </div>
       {word && !onlyConnect && (
-        // A new key for every change restarts the fade.
-        <div className="combo" key={`${score.combo}/${score.points}`}>
-          {word} ×{score.combo}
+        // The word pops with every step up; the inner key restarts the fade with every new track cell.
+        <div className="combo" key={score.combo} data-tier={score.combo - 1}>
+          <span key={score.points}>
+            {word} ×{score.combo}
+          </span>
         </div>
       )}
     </div>

@@ -1,9 +1,11 @@
 import { memo, type ReactNode } from 'react'
 import type { Board } from '../engine/board'
-import { cellView } from '../engine/board'
+import { cellView, type CellView } from '../engine/board'
 import type { Level } from '../engine/level'
-import { baseline, crossPath } from './geometry'
-import { portShape, trackShape, type TrackShape } from './track'
+import { baseline, crossStrokes } from './geometry'
+import type { NewCell } from './news'
+import { portShape, trackShape } from './track'
+import { Rails, Sleepers, type TrackCell } from './TrackLayer'
 
 /** Tiles, track, X and `?` marks, in cell units (one cell = 1). */
 
@@ -18,12 +20,24 @@ interface BoardLayerProps {
   board: Board
   /** Drawn on the cells but under the track, e.g. a highlight. */
   under?: ReactNode
+  /** What the player just did, to animate. By cell number (row × width + column). */
+  fresh?: ReadonlyMap<number, NewCell>
 }
 
-function BoardLayerView({ level, board, under }: BoardLayerProps) {
+const NOTHING: ReadonlyMap<number, NewCell> = new Map()
+
+/** The same object for the same track in the same cell, so cells that didn't change are skipped when drawing. */
+const shapes = new Map<string, ReturnType<typeof trackShape>>()
+function shapeOf(view: CellView, r: number, c: number) {
+  const key = `${r},${c},${view.kind === 'piece' ? view.piece : view.kind === 'stub' ? view.side : ''}`
+  if (!shapes.has(key)) shapes.set(key, trackShape(view, r, c))
+  return shapes.get(key)!
+}
+
+function BoardLayerView({ level, board, under, fresh = NOTHING }: BoardLayerProps) {
   const given = new Set(level.givens.map((g) => `${g.r},${g.c}`))
   const cells = []
-  const tracks: (TrackShape & { key: string })[] = []
+  const tracks: (TrackCell & { id: string })[] = []
   const crosses = []
   const questions = []
   for (let r = 0; r < level.h; r++) {
@@ -43,19 +57,30 @@ function BoardLayerView({ level, board, under }: BoardLayerProps) {
           rx={ROUND}
         />,
       )
-      const shape = trackShape(view, r, c)
-      if (shape) tracks.push({ key, ...shape })
-      if (view.kind === 'x') crosses.push(<path key={key} data-mark="x" d={crossPath(r, c)} />)
+      const news = fresh.get(r * level.w + c)
+      // A new id makes a new element, which starts its animation from the beginning.
+      const id = news ? `${key}/${news.id}` : key
+      const shape = shapeOf(view, r, c)
+      if (shape) tracks.push({ id, shape, x: c + 0.5, y: r + 0.5, piece: view.kind === 'piece', fresh: news })
+      if (view.kind === 'x') {
+        crosses.push(
+          <g key={id} data-mark="x" className={news && 'draw'}>
+            {crossStrokes(r, c).map((d, i) => (
+              <path key={i} d={d} pathLength={1} />
+            ))}
+          </g>,
+        )
+      }
       if (unknown) {
         questions.push(
-          <text key={key} x={c + 0.5} y={baseline(r + 0.5, QUESTION)} fontSize={QUESTION}>
+          <text key={id} className={news && 'pop'} style={{ transformOrigin: `${c + 0.5}px ${r + 0.5}px` }} x={c + 0.5} y={baseline(r + 0.5, QUESTION)} fontSize={QUESTION}>
             ?
           </text>,
         )
       }
     }
   }
-  tracks.push({ key: 'entry', ...portShape(level.entry) }, { key: 'exit', ...portShape(level.exit) })
+  const ports = [portShape(level.entry), portShape(level.exit)]
   return (
     <>
       <rect className="board-base" x={-0.06} y={-0.06} width={level.w + 0.12} height={level.h + 0.12} rx={0.2} />
@@ -63,13 +88,19 @@ function BoardLayerView({ level, board, under }: BoardLayerProps) {
       {under}
       <g className="crosses">{crosses}</g>
       <g className="sleepers">
-        {tracks.map(({ key, sleepers }) => (
-          <path key={key} d={sleepers} />
+        {ports.map(({ sleepers }, i) => (
+          <path key={i} d={sleepers.join('')} />
+        ))}
+        {tracks.map(({ id, ...cell }) => (
+          <Sleepers key={id} {...cell} />
         ))}
       </g>
       <g className="rails">
-        {tracks.map(({ key, rails }) => (
-          <path key={key} d={rails} />
+        {ports.map(({ rails }, i) => (
+          <path key={i} d={rails.join('')} />
+        ))}
+        {tracks.map(({ id, ...cell }) => (
+          <Rails key={id} {...cell} />
         ))}
       </g>
       <g className="questions">{questions}</g>

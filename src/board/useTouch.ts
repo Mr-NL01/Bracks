@@ -40,7 +40,10 @@ export function useTouch(el: Element | null, view: View, touch: Touch | undefine
       touch.down(cells(p), e.timeStamp)
     }
     const onMove = (e: PointerEvent) => {
-      if (e.pointerId === active) touch.move(cells(local(e)), e.timeStamp)
+      if (e.pointerId !== active) return
+      // After a slow frame, one event stands for several finger positions. Skipping those would cut corners.
+      const missed = e.getCoalescedEvents?.() ?? []
+      for (const p of missed.length > 0 ? missed : [e]) touch.move(cells(local(p)), p.timeStamp)
     }
     const onUp = (e: PointerEvent) => {
       down.delete(e.pointerId)

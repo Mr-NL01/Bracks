@@ -167,6 +167,20 @@ describe('game board pages', () => {
       }
     }
     expect(screen.getByRole('status').textContent).toBe('All track cells found! Now connect them.')
+    // Everything the player did is animated; undo just takes it away.
+    expect(container.querySelector('.gain')?.textContent).toMatch(/^\+\d+0$/)
+    expect(container.querySelector('.questions .pop')).toBeTruthy()
+    expect(container.querySelector('.clue.pop')).toBeTruthy()
+    const popped = container.querySelectorAll('.questions .pop').length
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(container.querySelectorAll('.questions .pop')).toHaveLength(popped - 1)
+  })
+
+  it('does not animate the board a level opens with', async () => {
+    const { container } = render(<App path="/debug/board/1/almost" />)
+    await screen.findByRole('heading', { name: 'Level 1' })
+    expect(container.querySelectorAll('.rails path').length).toBeGreaterThan(20)
+    expect(container.querySelector('.grow, .draw, .pop, .gain, .shimmer')).toBeNull()
   })
 
   it('gives each pack its own colour', async () => {
