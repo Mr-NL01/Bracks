@@ -44,7 +44,7 @@ function Heart({ full, breaking }: { full: boolean; breaking: boolean }) {
 
 /** Hearts, progress and score, with the combo word below. Plain for now; step 10 animates it. */
 export function StatusBar({ view }: { view: GameView }) {
-  const { hearts, progress, score, missed } = view
+  const { hearts, progress, score, missed, onlyConnect } = view
   const percent = Math.floor(progress * 100)
   const word = COMBO_WORDS[score.combo - 2]
   return (
@@ -62,7 +62,11 @@ export function StatusBar({ view }: { view: GameView }) {
           {score.points}
         </span>
       </div>
-      {word && (
+      {/* Always there, so screen readers announce the text when it appears. */}
+      <div className="connect-hint" role="status">
+        {onlyConnect && <span>All track cells found! Now connect them.</span>}
+      </div>
+      {word && !onlyConnect && (
         // A new key for every change restarts the fade.
         <div className="combo" key={`${score.combo}/${score.points}`}>
           {word} ×{score.combo}

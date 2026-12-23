@@ -7,6 +7,8 @@ import { boardFromLevel } from './setup'
 export interface Check {
   /** Is there track in this cell? */
   track(cell: Cell): boolean
+  /** Is there track in every cell of the route, whatever its connections? */
+  allFound(board: Board): boolean
   /** Is the whole route laid? X marks don't matter. */
   solved(board: Board): boolean
   /**
@@ -20,9 +22,14 @@ export function createCheck(level: Level): Check {
   const solution = boardFromLevel(level, { solved: true })
   const route = [...solution.edges.keys()].filter((id) => solution.edges[id] === EdgeState.Track)
   const solved = (b: Board) => route.every((id) => b.edges[id] === EdgeState.Track)
+  const cells = trackCells(solution)
   const atStart = laid(boardFromLevel(level))
   return {
     track: ({ r, c }) => cellView(solution, r, c).kind !== 'empty',
+    allFound: (b) => {
+      const found = new Set(trackCells(b))
+      return cells.every((cell) => found.has(cell))
+    },
     solved,
     progress: (b) => (solved(b) ? 1 : Math.min(0.99, Math.max(0, (laid(b) - atStart) / (laid(solution) - atStart)))),
   }

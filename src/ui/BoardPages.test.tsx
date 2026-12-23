@@ -160,6 +160,28 @@ describe('game board pages', () => {
     expect(container.querySelector('.sleepers')).toBeTruthy()
   })
 
+  it('tells the player to connect the track once every track cell is found', async () => {
+    const { container } = render(<App path="/debug/board/1/start" />)
+    await screen.findByRole('heading', { name: 'Level 1' })
+    const board = container.querySelector<HTMLElement>('.game-board')!
+    const level = samples[0]!
+    const { track } = createCheck(level)
+    const start = boardAt(level, 'start')
+    const view = fitView(level, { width: 390, height: 520 })
+    for (let r = 0; r < level.h; r++) {
+      for (let c = 0; c < level.w; c++) {
+        if (!track({ r, c }) || cellView(start, r, c).kind !== 'empty') continue
+        expect(screen.getByRole('status').textContent).toBe('')
+        const at = { pointerId: 1, clientX: view.x + (c + 0.5) * view.cell, clientY: view.y + (r + 0.5) * view.cell }
+        for (let i = 0; i < 2; i++) {
+          fireEvent.pointerDown(board, at)
+          fireEvent.pointerUp(board, at)
+        }
+      }
+    }
+    expect(screen.getByRole('status').textContent).toBe('All track cells found! Now connect them.')
+  })
+
   it('gives each pack its own colour', async () => {
     const { container } = render(<App path="/debug/board/3/start" />)
     await screen.findByRole('heading', { name: 'Level 3' })

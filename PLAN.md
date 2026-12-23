@@ -26,7 +26,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 | 6 | Board on screen (plain) | 2 · Playable | ✅ |
 | 7 | **Controls** (key checkpoint) | 2 · Playable | ✅ |
 | 8 | Game rules: checking, hearts, timer, win | 2 · Playable | ✅ |
-| 9 | Visual design | 3 · Look & feel | ⬜ |
+| 9 | Visual design | 3 · Look & feel | ✅ |
 | 10 | Micro-animations | 3 · Look & feel | ⬜ |
 | 11 | Finish animation + stats page | 3 · Look & feel | ⬜ |
 | 12 | Home, level grid, saving | 4 · Game loop | ⬜ |
