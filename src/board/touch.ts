@@ -1,6 +1,6 @@
 import { PINCH_GRACE_MS } from '../data/config'
 import type { Board } from '../engine/board'
-import { crossOut, markTrack, toggleX, type Cell, type Game } from '../engine/game'
+import { crossOut, loosen, markTrack, toggleX, type Cell, type Game } from '../engine/game'
 import { moveSlide, startSlide, type Slide, type SlidePoint, type SlideTuning } from '../engine/slide'
 
 /** Everything about the feel of the controls that can be tuned (defaults in data/config.ts). */
@@ -46,19 +46,24 @@ export function createTouch(game: Game, tuning: () => Tuning): Touch {
   const tap = (cell: Cell, at: SlidePoint, time: number) => {
     if (second && lastTap) {
       // The X (or cleared X) of the first tap turns into a `?`; together they are one step for undo.
-      const { before } = lastTap
+      const { before, after } = lastTap
       lastTap = null
       const marked = markTrack(before, cell)
-      if (!marked) return
+      if (!marked) {
+        // Already track: its connections are taken away, so it can be laid differently.
+        const loose = loosen(after, cell, game.fixed)
+        if (loose) game.commit(loose)
+        return
+      }
       const wrong = game.check?.track(cell) === false
       game.amend(wrong ? crossOut(before, [cell]) : marked)
       if (wrong) game.mistake({ cell, side: null })
       return
     }
     const before = game.board
-    const after = toggleX(before, cell)
-    lastTap = after && { cell, at, time, before, after }
-    if (after) game.commit(after)
+    const after = toggleX(before, cell) ?? before
+    lastTap = { cell, at, time, before, after }
+    if (after !== before) game.commit(after)
   }
 
   const finish = () => {
@@ -89,7 +94,7 @@ export function createTouch(game: Game, tuning: () => Tuning): Touch {
           Math.hypot(p.x - lastTap.at.x, p.y - lastTap.at.y) <= SAME_SPOT)
       downAt = time
       early = []
-      slide = startSlide(game.board, second && lastTap ? lastTap.cell : cell, p, game.check)
+      slide = startSlide(game.board, second && lastTap ? lastTap.cell : cell, p, game.fixed, game.check)
     },
     move(p, time) {
       if (!slide) return

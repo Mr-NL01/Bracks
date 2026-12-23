@@ -5,6 +5,7 @@ import { createClock } from './clock'
 import type { Level } from './level'
 import { DELTA, OPPOSITE, type Side } from './pieces'
 import { createScorer, type Score } from './score'
+import { boardFromLevel } from './setup'
 
 /**
  * The player's moves (SPEC §4.2) and the undo history. Boards are never changed in place:
@@ -73,23 +74,73 @@ export function sameTrack(b: Board, from: Cell, to: Cell): boolean {
   })
 }
 
+/** How many cells you can follow the track from a cell through one of its sides. */
+function stretch(b: Board, cell: Cell, first: Side): number {
+  let { r, c } = cell
+  let side: Side | undefined = first
+  for (let n = 0; ; n++) {
+    r += DELTA[side].dr
+    c += DELTA[side].dc
+    if (!inBounds(b, r, c) || (r === cell.r && c === cell.c)) return n
+    const came: Side = OPPOSITE[side]
+    side = trackSides(b, r, c).find((s) => s !== came)
+    if (!side) return n + 1
+  }
+}
+
+/** Takes a connection away. Both cells still have track, so without any other connection they become a `?`. */
+function disconnect(b: Board, { r, c }: Cell, side: Side): void {
+  setEdge(b, r, c, side, EdgeState.Unknown)
+  for (const cell of [{ r, c }, { r: r + DELTA[side].dr, c: c + DELTA[side].dc }]) {
+    if (inBounds(b, cell.r, cell.c) && trackSides(b, cell.r, cell.c).length === 0) setMark(b, cell.r, cell.c, CellMark.Track)
+  }
+}
+
+/** The sides the player may change: those that were not there at the start of the level. */
+function freeSides(b: Board, { r, c }: Cell, fixed: Board): Side[] {
+  return trackSides(b, r, c).filter((s) => getEdge(fixed, r, c, s) !== EdgeState.Track)
+}
+
 /**
- * Lays track from a cell into its neighbour. The same board if they were already connected.
- * Null if it can't: off the grid, onto an X, or through a cell that already has a full piece.
+ * Makes room for one more connection in a cell: a complete piece loses the side with the shortest
+ * stretch of track, but never `keep` or a fixed side. False if that is not possible.
  */
-export function connect(b: Board, from: Cell, side: Side): Board | null {
-  const r = from.r + DELTA[side].dr
-  const c = from.c + DELTA[side].dc
-  if (!inBounds(b, r, c)) return null
+function makeRoom(b: Board, cell: Cell, fixed: Board, keep?: Side): boolean {
+  if (trackSides(b, cell.r, cell.c).length < 2) return true
+  const [drop] = freeSides(b, cell, fixed)
+    .filter((s) => s !== keep)
+    .sort((x, y) => stretch(b, cell, x) - stretch(b, cell, y))
+  if (!drop) return false
+  disconnect(b, cell, drop)
+  return true
+}
+
+/**
+ * Lays track from a cell into its neighbour, right or wrong. Complete pieces change shape to fit it; track
+ * that is on the `fixed` board stays (SPEC §4.2). `keep` is the side of `from` that should stay.
+ * The same board if they were already connected. Null if it can't: off the grid, onto an X, or no room.
+ */
+export function connect(b: Board, from: Cell, side: Side, fixed: Board = b, keep?: Side): Board | null {
+  const to = { r: from.r + DELTA[side].dr, c: from.c + DELTA[side].dc }
+  if (!inBounds(b, to.r, to.c)) return null
   if (getEdge(b, from.r, from.c, side) === EdgeState.Track) return b
-  if (cellView(b, r, c).kind === 'x') return null
-  if (trackSides(b, from.r, from.c).length >= 2 || trackSides(b, r, c).length >= 2) return null
+  if (cellView(b, to.r, to.c).kind === 'x') return null
   const next = cloneBoard(b)
+  if (!makeRoom(next, from, fixed, keep) || !makeRoom(next, to, fixed)) return null
   setEdge(next, from.r, from.c, side, EdgeState.Track)
   return next
 }
 
-/** A piece of track that was refused. */
+/** Takes away the connections the player made in a cell; null if there are none. */
+export function loosen(b: Board, cell: Cell, fixed: Board): Board | null {
+  const sides = freeSides(b, cell, fixed)
+  if (sides.length === 0) return null
+  const next = cloneBoard(b)
+  for (const side of sides) disconnect(next, cell, side)
+  return next
+}
+
+/** Track in a cell where there is none in the solution. */
 export interface Mistake {
   cell: Cell
   /** The side it came in from, or null for a `?` tile. */
@@ -119,6 +170,8 @@ export interface Game {
   readonly board: Board
   /** Compares moves with the solution; undefined when playing without checking. */
   readonly check: Check | undefined
+  /** The board at the start of the level. Its track can't be changed. */
+  readonly fixed: Board
   /** What to draw. A new object only when something changed. */
   view(): GameView
   /** Play time so far, in milliseconds. */
@@ -190,6 +243,7 @@ export function createGame(start: Board, level?: Level, now: () => number = () =
       return g.board
     },
     check,
+    fixed: level ? boardFromLevel(level) : start,
     view: () => view,
     elapsed: () => g.clock.elapsed(now()),
     preview(next) {

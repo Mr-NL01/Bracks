@@ -20,7 +20,7 @@ const corner = levelFromPath({
   exitSide: 'S',
 })
 
-// Goes right, down and back left: cells (0, 0) and (1, 0) both have track, but are not connected.
+// Goes right, down and back left: cells (0, 0) and (1, 0) both have track, but don't belong together.
 const bend = levelFromPath({
   id: 'bend',
   w: 5,
@@ -108,11 +108,14 @@ describe('mistakes', () => {
     expect(g.game.board).toBe(g.start)
   })
 
-  it('costs nothing to slide between two track cells that are not connected', () => {
+  it('connects two track cells even if that is wrong, and does not tell', () => {
     const g = round(bend)
-    g.slide([0, 0], [1, 0], [1, 1])
-    expect([g.kind(0, 0), g.kind(1, 0), g.kind(1, 1)]).toEqual(['stub', 'piece', 'stub'])
-    expect(g.game.view()).toMatchObject({ hearts: 3, mistakes: 0 })
+    g.slide([0, 0], [1, 0])
+    expect([g.kind(0, 0), g.kind(1, 0)]).toEqual(['piece', 'piece'])
+    expect(g.game.view()).toMatchObject({ hearts: 3, mistakes: 0, status: 'playing', missed: null })
+    // The right way replaces it.
+    g.slide([0, 0], [0, 1], [1, 1], [1, 0])
+    expect(g.game.view()).toMatchObject({ hearts: 3, status: 'solved' })
   })
 
   it('never costs a heart for a pinch', () => {
@@ -208,14 +211,11 @@ describe('sliding across a complete piece', () => {
     expect(column(g).filter((kind) => kind === 'empty')).toHaveLength(8)
   })
 
-  it('works upwards too, and sliding back takes it away again', () => {
+  it('works upwards too', () => {
     const g = round(level)
     g.tap(9, 0)
     vi.advanceTimersByTime(100)
     g.tap(9, 0)
-    const before = g.game.board
-    g.slide([9, 0], [2, 0], [9, 0])
-    expect(g.game.board).toBe(before)
     g.slide([9, 0], [0, 0])
     expect(column(g)).not.toContain('empty')
     expect(g.game.view().hearts).toBe(3)
@@ -287,20 +287,50 @@ describe('winning', () => {
     expect(g.kind(2, 2)).toBe('empty')
   })
 
+  /** The cells of the route, from entrance to exit. */
+  const route = (level: Level) => {
+    const grid = parseSolution(level.solution, level.w, level.h)
+    let { r, c } = level.entry
+    let side: Side = level.entry.side
+    const path: [number, number][] = []
+    while (grid[r]?.[c]) {
+      path.push([r, c])
+      const out = otherSide(grid[r]![c]!, side)
+      r += DELTA[out].dr
+      c += DELTA[out].dc
+      side = OPPOSITE[out]
+    }
+    return path
+  }
+
   it('every sample level can be played to the end without a mistake', () => {
     for (const level of sampleLevels(pool as Level[])) {
       const g = round(level)
-      const grid = parseSolution(level.solution, level.w, level.h)
-      let { r, c } = level.entry
-      let side: Side = level.entry.side
-      const path: [number, number][] = []
-      while (grid[r]?.[c]) {
-        path.push([r, c])
-        const out = otherSide(grid[r]![c]!, side)
-        r += DELTA[out].dr
-        c += DELTA[out].dc
-        side = OPPOSITE[out]
+      g.slide(...route(level))
+      expect(g.game.view(), level.id).toMatchObject({ status: 'solved', mistakes: 0 })
+    }
+  })
+
+  it('also when all track cells were connected in the wrong way first', () => {
+    for (const level of sampleLevels(pool as Level[])) {
+      const g = round(level)
+      const path = route(level)
+      const isTrack = createCheck(level).track
+      // Connect every track cell to the ones right of it and below it, as far as that goes.
+      for (const [dr, dc] of [[0, 1], [1, 0]] as const) {
+        for (const [r, c] of path) {
+          if (!isTrack({ r: r + dr, c: c + dc })) continue
+          if (g.kind(r, c) === 'empty') {
+            g.tap(r, c)
+            g.tap(r, c)
+          }
+          g.slide([r, c], [r + dr, c + dc])
+        }
       }
+      // No piece ever gets a third side, and no track is lost.
+      for (const [r, c] of path) expect(['unknownTrack', 'stub', 'piece'], level.id).toContain(g.kind(r, c))
+      expect(g.game.view(), level.id).toMatchObject({ status: 'playing', hearts: 3 })
+      expect(g.game.view().progress).toBeLessThan(1)
       g.slide(...path)
       expect(g.game.view(), level.id).toMatchObject({ status: 'solved', mistakes: 0 })
     }

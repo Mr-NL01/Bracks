@@ -24,8 +24,6 @@ describe('check', () => {
   const check = createCheck(level)
 
   it('knows the right track and the empty cells', () => {
-    expect(check.edge({ r: 0, c: 0 }, 'E')).toBe(true)
-    expect(check.edge({ r: 0, c: 0 }, 'S')).toBe(false)
     expect(check.track({ r: 0, c: 3 })).toBe(true)
     expect(check.track({ r: 1, c: 0 })).toBe(false)
   })
@@ -59,7 +57,7 @@ describe('clues', () => {
 describe('score', () => {
   const cells = [0, 1, 2, 3].map((c) => ({ r: 2, c }))
 
-  it('counts every fact once, also after undo', () => {
+  it('counts every cell once, also after undo', () => {
     const s = createScorer(start)
     s.award(start, 0, 0)
     expect(s.score.points).toBe(0)
@@ -67,7 +65,7 @@ describe('score', () => {
     s.award(found, 0, 0)
     s.award(start, 1, 10_000)
     s.award(found, 2, 20_000)
-    expect(s.score.points).toBe(5)
+    expect(s.score.points).toBe(10)
   })
 
   it('gives nothing for an X, because it may be wrong', () => {
@@ -83,10 +81,10 @@ describe('score', () => {
       board = markTrack(board, cell)!
       s.award(board, i, i * 1000)
     })
-    expect(s.score).toEqual({ points: 5 + 10 + 15, combo: 3, best: 3 })
+    expect(s.score).toEqual({ points: 10 + 20 + 30, combo: 3, best: 3 })
     s.miss()
     s.award(markTrack(board, cells[3]!)!, 4, 3000)
-    expect(s.score).toEqual({ points: 35, combo: 1, best: 3 })
+    expect(s.score).toEqual({ points: 70, combo: 1, best: 3 })
     expect(MAX_COMBO).toBe(7)
   })
 
@@ -97,7 +95,7 @@ describe('score', () => {
       board = markTrack(board, cell)!
       s.award(board, 0, i * 100)
     })
-    expect(s.score).toEqual({ points: 20, combo: 1, best: 1 })
+    expect(s.score).toEqual({ points: 40, combo: 1, best: 1 })
   })
 
   it('starts a new combo after a pause', () => {

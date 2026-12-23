@@ -1,18 +1,18 @@
-import { CellMark, EdgeState, cellView, edgeId, getMark, type Board } from './board'
+import { EdgeState, cellView, type Board } from './board'
 import type { Cell } from './game'
 import type { Level } from './level'
-import type { Side } from './pieces'
 import { boardFromLevel } from './setup'
 
 /** Compares moves with the solution (SPEC §4.3). */
 export interface Check {
-  /** Does the route go from this cell through this side? */
-  edge(from: Cell, side: Side): boolean
   /** Is there track in this cell? */
   track(cell: Cell): boolean
   /** Is the whole route laid? X marks don't matter. */
   solved(board: Board): boolean
-  /** Share of the track laid by the player, from 0 (as given) to 1 (solved). Says nothing about X. */
+  /**
+   * Share of the track laid by the player, from 0 (as given) to 1 (solved). Doesn't tell whether X marks
+   * or connections are right: with everything laid but not solved, it stops just before 1.
+   */
   progress(board: Board): number
 }
 
@@ -22,10 +22,9 @@ export function createCheck(level: Level): Check {
   const solved = (b: Board) => route.every((id) => b.edges[id] === EdgeState.Track)
   const atStart = laid(boardFromLevel(level))
   return {
-    edge: ({ r, c }, side) => solution.edges[edgeId(solution, r, c, side)] === EdgeState.Track,
     track: ({ r, c }) => cellView(solution, r, c).kind !== 'empty',
     solved,
-    progress: (b) => (solved(b) ? 1 : Math.max(0, (laid(b) - atStart) / (laid(solution) - atStart))),
+    progress: (b) => (solved(b) ? 1 : Math.min(0.99, Math.max(0, (laid(b) - atStart) / (laid(solution) - atStart)))),
   }
 }
 
@@ -59,17 +58,10 @@ export function clueStates(level: Level, b: Board): { rows: ClueState[]; cols: C
   return { rows: rows.map((n, r) => state(n, level.rows[r]!)), cols: cols.map((n, c) => state(n, level.cols[c]!)) }
 }
 
-/**
- * The track the player has found so far, as ids that stay the same during a game. Used for the score.
- * X marks are left out: points for them would tell whether they are right.
- */
-export function facts(b: Board): { track: string[]; unknown: string[] } {
-  const track = [...b.edges.keys()].filter((id) => b.edges[id] === EdgeState.Track).map((id) => `e${id}`)
-  const unknown: string[] = []
-  for (let r = 0; r < b.h; r++) {
-    for (let c = 0; c < b.w; c++) {
-      if (getMark(b, r, c) === CellMark.Track) unknown.push(`u${r},${c}`)
-    }
-  }
-  return { track, unknown }
+/** The cells with track, as numbers. Used for the score: these are always right, unlike X marks and connections. */
+export function trackCells(b: Board): number[] {
+  return [...b.marks.keys()].filter((i) => {
+    const { kind } = cellView(b, Math.floor(i / b.w), i % b.w)
+    return kind !== 'empty' && kind !== 'x'
+  })
 }
