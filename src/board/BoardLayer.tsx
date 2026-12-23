@@ -3,7 +3,7 @@ import type { Board, CellView } from '../engine/board'
 import { cellView } from '../engine/board'
 import type { Level, Port } from '../engine/level'
 import { OPPOSITE, pieceSides, type Side } from '../engine/pieces'
-import { baseline } from './geometry'
+import { baseline, crossPath } from './geometry'
 
 /**
  * Cells, track, X and `?` marks, in cell units (one cell = 1). Plain looks for now;
@@ -72,7 +72,7 @@ function BoardLayerView({ level, board, under }: BoardLayerProps) {
       const d = trackPath(view, r, c)
       if (d) tracks.push(<path key={key} d={d} />)
       if (view.kind === 'x') {
-        crosses.push(<path key={key} data-mark="x" d={`M ${c + 0.32} ${r + 0.32} l 0.36 0.36 m 0 -0.36 l -0.36 0.36`} />)
+        crosses.push(<path key={key} data-mark="x" d={crossPath(r, c)} />)
       }
       const q = questionMark(view, r, c)
       if (q) {

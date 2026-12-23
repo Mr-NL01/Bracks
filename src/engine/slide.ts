@@ -1,6 +1,6 @@
-import { cellView, type Board } from './board'
+import { cellView, inBounds, trackSides, type Board } from './board'
 import type { Check } from './check'
-import { clearX, connect, crossOut, hasTrack, sameTrack, type Cell } from './game'
+import { clearX, connect, crossOut, hasTrack, markTrack, sameTrack, type Cell, type Mistake } from './game'
 import { DELTA, OPPOSITE, type Side } from './pieces'
 
 /**
@@ -35,7 +35,9 @@ export interface Slide {
   at: Cell
   dir: Side | null
   /** The situation before each step, to slide back. */
-  steps: { kind: SlideKind; board: Board; at: Cell; dir: Side | null }[]
+  steps: { kind: SlideKind; board: Board; at: Cell; dir: Side | null; crossing: boolean }[]
+  /** On a complete piece that is not part of this slide, on the way to the other side of it. */
+  crossing: boolean
   /** The cell it started on. */
   readonly from: Cell
   /** True once it entered another cell, even if it came back. */
@@ -43,8 +45,8 @@ export interface Slide {
   finger: SlidePoint
   /** The finger ran ahead past something in the way; it has to come back to the last cell first. */
   lost: boolean
-  /** The cell of the first wrong step. That step is not made. */
-  mistake: Cell | null
+  /** The first wrong step. That step is not made. */
+  mistake: Mistake | null
   /** Ended by a mistake or because the level is solved: the finger does nothing any more. */
   over: boolean
   readonly check: Check | undefined
@@ -64,6 +66,7 @@ export function startSlide(board: Board, at: Cell, finger: SlidePoint, check?: C
     at,
     dir: null,
     steps: [],
+    crossing: false,
     from: at,
     moved: false,
     finger,
@@ -134,13 +137,17 @@ function step(s: Slide, side: Side, tuning: SlideTuning): boolean {
     s.board = last.board
     s.at = last.at
     s.dir = last.dir
+    s.crossing = last.crossing
     return true
   }
-  if (next.r < 0 || next.r >= s.board.h || next.c < 0 || next.c >= s.board.w) return false
+  if (!inBounds(s.board, next.r, next.c)) return false
   const kind = s.kind === 'undecided' ? decide(s.board, next) : s.kind
-  const board = apply(s, kind, side, next)
+  let board = apply(s, kind, side, next)
+  const across = !board && kind === 'track' ? cross(s, side, next) : null
+  board ??= across?.board ?? null
   if (!board) return false
-  s.steps.push({ kind: s.kind, board: s.board, at: s.at, dir: s.dir })
+  s.steps.push({ kind: s.kind, board: s.board, at: s.at, dir: s.dir, crossing: s.crossing })
+  s.crossing = across?.crossing ?? false
   s.kind = kind
   s.board = board
   s.at = next
@@ -155,29 +162,36 @@ function decide(b: Board, next: Cell): SlideKind {
   return cellView(b, next.r, next.c).kind === 'x' ? 'clear' : 'x'
 }
 
-/**
- * The board after entering `next`, or null if that is not possible. A wrong step is left out
- * and noted in `mistake`.
- */
+/** The board after entering `next`, or null if that is not possible. A wrong step is noted in `mistake`. */
 function apply(s: Slide, kind: SlideKind, side: Side, next: Cell): Board | null {
   if (kind === 'track') {
     const board = connect(s.board, s.at, side)
     if (!board || board === s.board || s.check?.edge(s.at, side) !== false) return board
-    s.mistake = next
-    return s.board
+    return refuse(s, next, OPPOSITE[side])
   }
-  if (kind === 'x') {
-    let { board } = s
-    for (const cell of [s.from, next]) {
-      const crossed = crossOut(board, [cell])
-      if (crossed !== board && s.check?.track(cell)) {
-        s.mistake = cell
-        return board
-      }
-      board = crossed
-    }
-    return board
-  }
+  // X marks are the player's own notes: they are never checked (SPEC §4.3).
+  if (kind === 'x') return crossOut(s.board, [s.from, next])
   if (kind === 'clear') return clearX(s.board, [next])
   return s.board
+}
+
+/**
+ * A complete piece in the way doesn't end a straight slide: the finger passes over it, and the track
+ * goes on behind it, starting with a `?`. Null if that is not possible.
+ */
+function cross(s: Slide, side: Side, next: Cell): { board: Board; crossing: boolean } | null {
+  const isFull = (cell: Cell) => trackSides(s.board, cell.r, cell.c).length >= 2
+  // Not from a piece this slide completed itself: a finger that shoots past the end lays nothing.
+  if (s.crossing ? side !== s.dir : isFull(s.at)) return null
+  if (isFull(next)) return { board: s.board, crossing: true }
+  if (!s.crossing || cellView(s.board, next.r, next.c).kind === 'x') return null
+  if (hasTrack(s.board, next)) return { board: s.board, crossing: false }
+  const wrong = s.check?.track(next) === false
+  return { board: wrong ? refuse(s, next, null) : markTrack(s.board, next)!, crossing: false }
+}
+
+/** Notes the mistake. If there is no track at all in that cell, it gets an X. */
+function refuse(s: Slide, cell: Cell, side: Side | null): Board {
+  s.mistake = { cell, side }
+  return s.check?.track(cell) ? s.board : crossOut(s.board, [cell])
 }

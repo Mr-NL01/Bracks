@@ -89,6 +89,13 @@ export function connect(b: Board, from: Cell, side: Side): Board | null {
   return next
 }
 
+/** A piece of track that was refused. */
+export interface Mistake {
+  cell: Cell
+  /** The side it came in from, or null for a `?` tile. */
+  side: Side | null
+}
+
 export type GameStatus = 'playing' | 'outOfHearts' | 'solved'
 
 /** Everything the screen shows about a game. */
@@ -103,7 +110,7 @@ export interface GameView {
   score: Score
   progress: number
   /** The last mistake; a new object each time, to show it again. */
-  missed: { cell: Cell } | null
+  missed: Mistake | null
 }
 
 /** One level being played: the board, a move in progress, and the history for undo. */
@@ -116,14 +123,14 @@ export interface Game {
   view(): GameView
   /** Play time so far, in milliseconds. */
   elapsed(): number
-  /** Shows a tap that may still become a double tap: not checked and not counted yet. */
-  tentative(board: Board): void
   /** Shows a slide in progress. What it found so far is right and counts for the score. */
   preview(board: Board): void
   /** Finishes one move: one step for undo. */
   commit(board: Board): void
-  /** A wrong move was refused in this cell. */
-  mistake(cell: Cell): void
+  /** Changes the result of the last move, still as one step for undo. */
+  amend(board: Board): void
+  /** Wrong track was refused: costs a heart. */
+  mistake(mistake: Mistake): void
   undo(): void
   /** Starts the level over. */
   retry(): void
@@ -142,8 +149,6 @@ export function createGame(start: Board, level?: Level, now: () => number = () =
     past: [] as Board[],
     /** The board with a move in progress. */
     shown: null as Board | null,
-    /** `shown` is a tap that is not checked yet. */
-    waiting: false,
     status: (check?.solved(start) ? 'solved' : 'playing') as GameStatus,
     hearts: HEARTS,
     mistakes: 0,
@@ -161,7 +166,7 @@ export function createGame(start: Board, level?: Level, now: () => number = () =
     const board = g.shown ?? g.board
     return {
       board,
-      canUndo: (g.past.length > 0 || g.waiting) && g.status === 'playing',
+      canUndo: g.past.length > 0 && g.status === 'playing',
       status: g.status,
       hearts: g.hearts,
       mistakes: g.mistakes,
@@ -187,22 +192,14 @@ export function createGame(start: Board, level?: Level, now: () => number = () =
     check,
     view: () => view,
     elapsed: () => g.clock.elapsed(now()),
-    tentative(next) {
-      g.shown = next
-      g.waiting = true
-      g.started = true
-      changed()
-    },
     preview(next) {
       g.shown = next
-      g.waiting = false
       g.started = true
       g.scorer.award(next, g.move, now())
       changed()
     },
     commit(next) {
       g.shown = null
-      g.waiting = false
       if (next !== g.board) {
         g.past.push(g.board)
         g.board = next
@@ -213,13 +210,17 @@ export function createGame(start: Board, level?: Level, now: () => number = () =
       g.move++
       changed()
     },
-    mistake(cell) {
+    amend(next) {
+      g.board = next
+      g.scorer.award(next, g.move++, now())
+      changed()
+    },
+    mistake(mistake) {
       g.shown = null
-      g.waiting = false
       g.started = true
       g.mistakes++
       g.hearts--
-      g.missed = { cell }
+      g.missed = { ...mistake }
       g.scorer.miss()
       if (g.hearts <= 0) g.status = 'outOfHearts'
       changed()

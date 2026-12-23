@@ -12,7 +12,7 @@ export interface Check {
   track(cell: Cell): boolean
   /** Is the whole route laid? X marks don't matter. */
   solved(board: Board): boolean
-  /** Share of the solution found by the player, from 0 (as given) to 1 (solved). */
+  /** Share of the track laid by the player, from 0 (as given) to 1 (solved). Says nothing about X. */
   progress(board: Board): number
 }
 
@@ -20,22 +20,22 @@ export function createCheck(level: Level): Check {
   const solution = boardFromLevel(level, { solved: true })
   const route = [...solution.edges.keys()].filter((id) => solution.edges[id] === EdgeState.Track)
   const solved = (b: Board) => route.every((id) => b.edges[id] === EdgeState.Track)
-  const atStart = known(boardFromLevel(level))
+  const atStart = laid(boardFromLevel(level))
   return {
     edge: ({ r, c }, side) => solution.edges[edgeId(solution, r, c, side)] === EdgeState.Track,
     track: ({ r, c }) => cellView(solution, r, c).kind !== 'empty',
     solved,
-    progress: (b) => (solved(b) ? 1 : Math.max(0, (known(b) - atStart) / (level.w * level.h - atStart))),
+    progress: (b) => (solved(b) ? 1 : Math.max(0, (laid(b) - atStart) / (laid(solution) - atStart))),
   }
 }
 
-/** Cells that are known: a full piece or an X counts as one, a loose end or a `?` as a half. */
-function known(b: Board): number {
+/** Track cells: a full piece counts as one, a loose end or a `?` as a half. */
+function laid(b: Board): number {
   let sum = 0
   for (let r = 0; r < b.h; r++) {
     for (let c = 0; c < b.w; c++) {
       const { kind } = cellView(b, r, c)
-      sum += kind === 'piece' || kind === 'x' ? 1 : kind === 'empty' ? 0 : 0.5
+      sum += kind === 'piece' ? 1 : kind === 'empty' || kind === 'x' ? 0 : 0.5
     }
   }
   return sum
@@ -59,17 +59,17 @@ export function clueStates(level: Level, b: Board): { rows: ClueState[]; cols: C
   return { rows: rows.map((n, r) => state(n, level.rows[r]!)), cols: cols.map((n, c) => state(n, level.cols[c]!)) }
 }
 
-/** What the player has found so far, as ids that stay the same during a game. Used for the score. */
-export function facts(b: Board): { track: string[]; x: string[]; unknown: string[] } {
+/**
+ * The track the player has found so far, as ids that stay the same during a game. Used for the score.
+ * X marks are left out: points for them would tell whether they are right.
+ */
+export function facts(b: Board): { track: string[]; unknown: string[] } {
   const track = [...b.edges.keys()].filter((id) => b.edges[id] === EdgeState.Track).map((id) => `e${id}`)
-  const x: string[] = []
   const unknown: string[] = []
   for (let r = 0; r < b.h; r++) {
     for (let c = 0; c < b.w; c++) {
-      const mark = getMark(b, r, c)
-      if (mark === CellMark.X) x.push(`x${r},${c}`)
-      if (mark === CellMark.Track) unknown.push(`u${r},${c}`)
+      if (getMark(b, r, c) === CellMark.Track) unknown.push(`u${r},${c}`)
     }
   }
-  return { track, x, unknown }
+  return { track, unknown }
 }

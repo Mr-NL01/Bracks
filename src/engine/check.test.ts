@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { cellView } from './board'
 import { clueStates, createCheck } from './check'
 import { createClock, formatTime } from './clock'
-import { markTrack, toggleX } from './game'
+import { connect, markTrack, toggleX } from './game'
 import { levelFromPath } from './level'
 import { createScorer, MAX_COMBO } from './score'
 import { boardFromLevel } from './setup'
@@ -37,9 +37,10 @@ describe('check', () => {
 
   it('measures progress from the start of the level', () => {
     expect(check.progress(start)).toBe(0)
-    const x = toggleX(start, { r: 2, c: 2 })!
-    expect(check.progress(x)).toBeGreaterThan(0)
-    expect(check.progress(x)).toBeLessThan(0.2)
+    // One connection is missing here; levels that are partly done are tested with the samples.
+    expect(check.progress(connect(start, { r: 0, c: 2 }, 'E')!)).toBe(1)
+    // An X says nothing: it may be wrong.
+    expect(check.progress(toggleX(start, { r: 2, c: 2 })!)).toBe(0)
     expect(check.progress(solved)).toBe(1)
   })
 })
@@ -62,23 +63,29 @@ describe('score', () => {
     const s = createScorer(start)
     s.award(start, 0, 0)
     expect(s.score.points).toBe(0)
-    const x = toggleX(start, cells[0]!)!
-    s.award(x, 0, 0)
+    const found = markTrack(start, cells[0]!)!
+    s.award(found, 0, 0)
     s.award(start, 1, 10_000)
-    s.award(x, 2, 20_000)
+    s.award(found, 2, 20_000)
     expect(s.score.points).toBe(5)
+  })
+
+  it('gives nothing for an X, because it may be wrong', () => {
+    const s = createScorer(start)
+    s.award(toggleX(start, cells[0]!)!, 0, 0)
+    expect(s.score).toEqual({ points: 0, combo: 0, best: 0 })
   })
 
   it('builds a combo with quick moves, up to a limit, and a mistake ends it', () => {
     const s = createScorer(start)
     let board = start
     cells.slice(0, 3).forEach((cell, i) => {
-      board = toggleX(board, cell)!
+      board = markTrack(board, cell)!
       s.award(board, i, i * 1000)
     })
     expect(s.score).toEqual({ points: 5 + 10 + 15, combo: 3, best: 3 })
     s.miss()
-    s.award(toggleX(board, cells[3]!)!, 4, 3000)
+    s.award(markTrack(board, cells[3]!)!, 4, 3000)
     expect(s.score).toEqual({ points: 35, combo: 1, best: 3 })
     expect(MAX_COMBO).toBe(7)
   })
@@ -87,7 +94,7 @@ describe('score', () => {
     const s = createScorer(start)
     let board = start
     cells.forEach((cell, i) => {
-      board = toggleX(board, cell)!
+      board = markTrack(board, cell)!
       s.award(board, 0, i * 100)
     })
     expect(s.score).toEqual({ points: 20, combo: 1, best: 1 })
@@ -95,9 +102,9 @@ describe('score', () => {
 
   it('starts a new combo after a pause', () => {
     const s = createScorer(start)
-    const one = toggleX(start, cells[0]!)!
+    const one = markTrack(start, cells[0]!)!
     s.award(one, 0, 0)
-    s.award(toggleX(one, cells[1]!)!, 1, 2600)
+    s.award(markTrack(one, cells[1]!)!, 1, 2600)
     expect(s.score.combo).toBe(1)
   })
 })

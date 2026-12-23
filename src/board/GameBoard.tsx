@@ -1,9 +1,10 @@
 import { useId, useState } from 'react'
-import type { Board } from '../engine/board'
+import { cellView, type Board } from '../engine/board'
 import { clueStates, type ClueState } from '../engine/check'
-import type { Cell } from '../engine/game'
+import type { Mistake } from '../engine/game'
 import type { Level } from '../engine/level'
 import { BoardLayer } from './BoardLayer'
+import { MistakeMark } from './MistakeMark'
 import { baseline } from './geometry'
 import { useElementSize } from './useElementSize'
 import type { Touch } from './touch'
@@ -19,12 +20,12 @@ export interface GameBoardProps {
   board: Board
   /** Handles one finger on the board. Without it, the board can only be looked at. */
   touch?: Touch
-  /** The last mistake: a new object makes that cell flash. */
-  missed?: { cell: Cell } | null
+  /** The last mistake: a new object shows it. */
+  missed?: Mistake | null
 }
 
 /** Keeps counting mistakes, so the same cell can flash twice in a row. */
-function useFlash(missed: { cell: Cell } | null | undefined) {
+function useFlash(missed: Mistake | null | undefined) {
   const [flash, setFlash] = useState({ missed, id: 0 })
   if (flash.missed !== missed) setFlash({ missed, id: flash.id + 1 })
   return flash
@@ -68,7 +69,8 @@ export function GameBoard({ level, board, touch, missed }: GameBoardProps) {
   }
 
   return (
-    <div className="game-board" ref={ref} data-cell={cell.toFixed(1)}>
+    // Two names for the same shake: switching between them starts it again.
+    <div className={`game-board${flash.missed ? ` shake-${flash.id % 2}` : ''}`} ref={ref} data-cell={cell.toFixed(1)}>
       <svg width={size.width} height={size.height} role="img" aria-label={`${level.w} by ${level.h} board`}>
         <clipPath id={clip}>
           <rect
@@ -83,14 +85,7 @@ export function GameBoard({ level, board, touch, missed }: GameBoardProps) {
           <g transform={`translate(${x} ${y}) scale(${cell})`}>
             <BoardLayer level={level} board={board} />
             {flash.missed && (
-              <rect
-                key={flash.id}
-                className="mistake"
-                x={flash.missed.cell.c}
-                y={flash.missed.cell.r}
-                width={1}
-                height={1}
-              />
+              <MistakeMark key={flash.id} mistake={flash.missed} crossed={cellView(board, flash.missed.cell.r, flash.missed.cell.c).kind === 'x'} />
             )}
           </g>
         </g>
@@ -99,6 +94,7 @@ export function GameBoard({ level, board, touch, missed }: GameBoardProps) {
           {level.rows.map((n, r) => clue('row', n, r, clues.rows[r]!))}
         </g>
       </svg>
+      {flash.missed && <div key={flash.id} className="mistake-glow" />}
       {zoomed && (
         <button type="button" className="fit-button" onClick={fit}>
           Fit

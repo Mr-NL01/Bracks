@@ -23,7 +23,7 @@ function play(setup: (b: Board) => void = () => {}, change: Partial<Tuning> = {}
         return { empty: '.', x: 'x', unknownTrack: '?', stub: '-', piece: '#', invalid: '!' }[kind]
       }).join(''),
     /** The Undo button. */
-    undo: touch.undo,
+    undo: game.undo,
     tap(x: number, y: number, wait = 1000) {
       time += wait
       touch.down({ x, y }, time)
@@ -192,6 +192,43 @@ describe('track slides', () => {
     p.slide([2.5, 2.5], [0.5, 2.5])
     p.slide([0.5, 2.5], [2.5, 2.5], [0.5, 2.5])
     expect(p.game.board).toBe(p.start)
+  })
+})
+
+describe('a complete piece in the way', () => {
+  it('is passed over, and the track goes on behind it with a ?', () => {
+    const p = play((b) => {
+      placePiece(b, 2, 0, 'H')
+      placePiece(b, 2, 3, 'V')
+      placePiece(b, 2, 4, 'V')
+    })
+    p.slide([1.5, 2.5], [4.5, 2.5])
+    expect(p.row(2)).toBe('##-##.....')
+    p.slide([2.5, 2.5], [5.5, 2.5])
+    expect(p.row(2)).toBe('##-##?....')
+    p.slide([5.5, 2.5], [7.5, 2.5])
+    expect(p.row(2)).toBe('##-##-#-..')
+  })
+
+  it('stops the slide when there is an X behind it, or when the finger turns', () => {
+    const p = play((b) => {
+      placePiece(b, 2, 0, 'H')
+      placePiece(b, 2, 3, 'V')
+    })
+    p.slide([1.5, 2.5], [3.5, 2.5], [3.5, 5.5])
+    expect(p.row(2)).toBe('##-#......')
+    p.tap(4.5, 2.5)
+    p.slide([2.5, 2.5], [7.5, 2.5])
+    expect(p.row(2)).toBe('##-#x.....')
+  })
+
+  it('does not happen after joining a loose end: shooting past it lays nothing', () => {
+    const p = play((b) => {
+      placePiece(b, 2, 0, 'H')
+      placePiece(b, 2, 4, 'SW')
+    })
+    p.slide([1.5, 2.5], [9.5, 2.5])
+    expect(p.row(2)).toBe('#####.....')
   })
 })
 

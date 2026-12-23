@@ -48,11 +48,10 @@ export const PINCH_GRACE_MS = 70
 /** Hearts at the start of a level, and after "Keep going" (SPEC §4.3). */
 export const HEARTS = 3
 
-/** Points for each newly found fact, times the combo (SPEC §4.5). Every fact counts once per game. */
+/** Points for newly found track, times the combo (SPEC §4.5). Everything counts once per game. */
 export const POINTS = {
   /** Two cells connected. */
   track: 10,
-  x: 5,
   /** A `?` tile. */
   unknown: 5,
 }

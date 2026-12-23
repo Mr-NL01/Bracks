@@ -528,9 +528,147 @@ button.small {
   }
 }
 
-.mistake {
+/* Losing a heart: the wrong piece shakes in red and turns into an X, the board shakes, a heart breaks */
+.mistake-cell {
+  fill: color-mix(in srgb, var(--mistake) 35%, var(--cell));
+  animation: fade-out 900ms ease-out forwards;
+}
+
+.mistake-piece {
   fill: var(--mistake);
-  animation: fade-out 600ms ease-out forwards;
+  stroke: none;
+  font-weight: 700;
+  text-anchor: middle;
+  animation:
+    shake-piece 420ms linear,
+    fade-out 500ms ease-in forwards;
+}
+
+.mistake-piece path {
+  fill: none;
+  stroke: var(--mistake);
+  stroke-width: 0.2;
+  stroke-linecap: round;
+}
+
+.mistake-cross {
+  fill: none;
+  stroke: var(--mistake);
+  stroke-width: 0.12;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cross-in 1100ms ease-out both;
+}
+
+.mistake-glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 60px 10px var(--mistake);
+  animation: glow 700ms ease-out both;
+}
+
+.shake-0 svg {
+  animation: shake-a 420ms linear;
+}
+
+.shake-1 svg {
+  animation: shake-b 420ms linear;
+}
+
+.heart {
+  overflow: visible;
+}
+
+.heart-half {
+  fill: var(--mistake);
+  stroke: none;
+  transform-box: view-box;
+  transform-origin: 12px 14px;
+}
+
+.heart-half.left {
+  animation: break-left 900ms ease-in both;
+}
+
+.heart-half.right {
+  animation: break-right 900ms ease-in both;
+}
+
+@keyframes shake-piece {
+  15%, 55% { transform: translateX(-0.12px); }
+  35%, 75% { transform: translateX(0.12px); }
+}
+
+@keyframes shake-a {
+  15%, 55% { transform: translateX(-5px); }
+  35% { transform: translateX(5px); }
+  75% { transform: translateX(3px); }
+}
+
+@keyframes shake-b {
+  15%, 55% { transform: translateX(-5px); }
+  35% { transform: translateX(5px); }
+  75% { transform: translateX(3px); }
+}
+
+@keyframes cross-in {
+  0%, 35% { opacity: 0; transform: scale(2.2); }
+  55%, 75% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+
+@keyframes glow {
+  0%, 100% { opacity: 0; }
+  20% { opacity: 0.55; }
+}
+
+@keyframes break-left {
+  0% { transform: none; }
+  20% { transform: scale(1.5); }
+  40% { transform: scale(1.4) translateX(-2px) rotate(-10deg); opacity: 1; }
+  100% { transform: scale(1.2) translate(-9px, 26px) rotate(-50deg); opacity: 0; }
+}
+
+@keyframes break-right {
+  0% { transform: none; }
+  20% { transform: scale(1.5); }
+  40% { transform: scale(1.4) translateX(2px) rotate(10deg); opacity: 1; }
+  100% { transform: scale(1.2) translate(9px, 26px) rotate(50deg); opacity: 0; }
+}
+
+/* The card waits until the last heart has broken */
+.game-card.late {
+  animation: card-in 350ms ease-out 900ms both;
+}
+
+@keyframes card-in {
+  from { transform: translateY(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shake-0 svg,
+  .shake-1 svg {
+    animation: none;
+  }
+
+  .mistake-piece {
+    animation: fade-out 500ms ease-in forwards;
+  }
+
+  .mistake-cross {
+    animation: glow 600ms ease-out 450ms both; /* after the wrong piece has faded */
+  }
+
+  .heart-half.left,
+  .heart-half.right {
+    animation: fade-out 900ms ease-in both;
+  }
+
+  .game-card.late {
+    animation: none;
+  }
 }
 
 /* Out of hearts and Solved: at the bottom, so the board stays in view */

@@ -174,7 +174,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 
 **Test checkpoint**
 - [ ] Play 5 levels start to finish, including some mistakes on purpose.
-- [ ] Double-tap a track cell quickly: no heart lost for the brief X.
+- [ ] Double-tap a track cell quickly: no heart lost.
 - [ ] Leave the app mid-level and come back: the timer paused.
 - [ ] **The big question: is it fun?** If not, we fix the core here, before spending time on polish.
 

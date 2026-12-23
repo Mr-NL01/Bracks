@@ -118,21 +118,24 @@ There are no modes or tool buttons. **Where your finger starts decides what happ
 
 Details that matter:
 
-- **Single vs double tap**: after a single tap the X appears *immediately* on screen, but it is only **checked against the solution after the double-tap window (~250 ms)**. If a second tap arrives in time, the X turns into a `?` track instead. A tap somewhere else checks it right away, and Undo takes it back unchecked. This way a player who double-taps a track cell never loses a heart for the X that briefly appeared.
-- **Slides are checked step by step.** In a track slide, each new connection is validated as the finger enters the next cell. At the first wrong step the slide stops, that cell shakes, one heart is lost, and everything laid before it stays. In an X chain, the first wrong X stops the chain the same way.
+- **Single vs double tap**: after a single tap the X appears *immediately* on screen, and stays unless a second tap arrives within the double-tap window (~250 ms); then it turns into a `?` track instead.
+- **Slides are checked step by step.** In a track slide, each new connection is validated as the finger enters the next cell. At the first wrong step the slide stops, one heart is lost, and everything laid before it stays. X chains are never checked (§4.3).
 - **Diagonal or jittery movement**: the finger's path is turned into a clean chain of neighbouring cells (it snaps to the nearest cell-centre direction), so a slightly wobbly swipe still lays a straight line.
 - **Slide back** over the cell you just came from (during the same slide): removes the last laid step, if you placed it in this slide. This handles small overshoots. Confirmed in the step 7 playtest; look at it again with instant checking (step 8).
 - **A track slide may start on any piece**, not only at a loose end: follow the track, or cut the corner, and it goes on from the loose end. A piece that is already complete never gets a third side.
-- **Track never runs over an X** or through a full piece: the slide waits in the cell before it, and goes on once the finger is back there. Tap the X first to clear it.
+- **Track never runs over an X**: the slide waits in the cell before it, and goes on once the finger is back there. Tap the X first to clear it.
+- **A complete piece in the way** is passed over when the finger goes straight on: the track continues behind it, starting with a `?`. This way one slide can fill a whole row or column. Not from a piece the slide has just completed itself, so shooting past the end lays nothing.
 - **A second finger** right at the start of a slide means zoom: the slide is taken back. The first 70 ms of a slide wait for this, so a pinch never costs a heart.
 - **Tuning**: double-tap time, how far a slide must enter the next cell, extra help with straight lines, and slide back on/off. Defaults in `src/data/config.ts`; adjustable on the phone with the **Tune** button on the debug game board.
-- **No erase tool is needed**: wrong moves are never placed (instant checking, §4.3), so everything on the board is correct. Undo exists for comfort.
+- **No erase tool is needed**: wrong track is never placed (instant checking, §4.3), so all track on the board is correct, and a tap clears an X. Undo exists for comfort.
 - **Changing a `?` tile** into a specific piece happens by sliding track out of it. Its shape fills in once both connections are known.
 
 ### 4.3 Mistakes and hearts
 
 - Each level starts with **3 hearts**.
-- Any action that contradicts the solution (track edge that isn't in the solution, X on a track cell, `?` on an empty cell, wrong piece shape) is **rejected**: the cell shakes, a red mark flashes, and one heart breaks. Undo never brings a heart back.
+- **Only wrong track costs a heart**: a connection that isn't in the solution, or a `?` on an empty cell. It is **rejected**: the wrong piece shakes in red and one heart breaks. Undo never brings a heart back.
+- If there is no track in that cell at all, it **becomes an X**. If there is track, but in another direction, the cell stays as it was.
+- **X marks are the player's own notes** and are never checked: a wrong one costs nothing, and the game doesn't tell. That is also why X marks give no points and don't count for the progress bar.
 - Not a mistake, just not possible: a third side on a complete piece, or track onto an X.
 - At 0 hearts the **Out of hearts** dialog offers:
   - **Retry**: clean board, hearts restored, timer reset.
@@ -150,10 +153,10 @@ Details that matter:
 ### 4.5 Feedback while solving
 
 - **Clue states**: neutral → **green** with a small pop when exactly satisfied → **red** if the line has too many track cells (can't happen in normal play, because a wrong `?` is refused too; kept for a possible Purist mode). A ✓ under the number marks a finished clue, a line one with too many.
-- **Progress bar**: percentage of cells known (track cells + X cells; a loose end or `?` counts for half), from 0 at the start of the level. The level is solved when the whole route is laid, with or without X, and the bar then jumps to 100 %.
-- **Score**: each newly correct fact gives points. Quick consecutive correct moves (within ~2.5 s) build a **combo**: ×1 → ×2 → … The combo word appears briefly above the board:
+- **Progress bar**: percentage of the track laid (a loose end or `?` counts for half), from 0 at the start of the level. The level is solved when the whole route is laid, with or without X, and the bar then jumps to 100 %.
+- **Score**: each newly found piece of track gives points. Quick consecutive correct moves (within ~2.5 s) build a **combo**: ×1 → ×2 → … The combo word appears briefly above the board:
   *Nice → Smooth → On Track! → Full Steam! → Express! → Bullet Train!*
-  As built: 10 points per connection, 5 per X or `?`, times the combo (×7 at most). A slide counts as one move, a mistake ends the combo, and every fact scores once per game, so undo and redo earn nothing.
+  As built: 10 points per connection, 5 per `?`, times the combo (×7 at most). A slide counts as one move, a mistake ends the combo, and every fact scores once per game, so undo and redo earn nothing.
 - **No auto-fill**: the game never places X cells for you. Marking them is part of the puzzle.
 
 ### 4.6 Stars and tickets
@@ -179,6 +182,8 @@ Details that matter:
 |---|---|---|
 | **Smart Hint** 💡 | 1 🎟 | The rule solver finds the **easiest next deduction** from the current board, dims the rest of the board, highlights the cells involved, and shows a card with the rule name and a one-line explanation. Tap **Apply** to make the move, or **Got it** to do it yourself. |
 | **Reveal** 🔍 | 1 🎟 | Tap a cell: its true content (piece or X) is placed. |
+
+Because X marks can be wrong (§4.3), a hint first looks for a wrong X and points that out, before it looks for a next step.
 
 Smart Hint card example:
 
@@ -398,7 +403,7 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
 | Mark X | X strokes draw in quickly | 100 ms |
 | Clue satisfied | Number pops, turns green, small ✓ sparkle | 250 ms |
 | Line full | Faint shimmer sweeps along the row/column | 400 ms |
-| Mistake | Cell shakes, red mark flashes then fades, heart cracks and falls, faint red edge vignette | 400 ms |
+| Mistake | The wrong piece shakes in red and turns into an X, the board shakes, the heart swells, cracks and falls apart, red glow along the screen edges. Built in step 8 | 400 to 1100 ms |
 | Score | `+40` floats up from the cell and fades; the score counter rolls up | 600 ms |
 | Combo | Combo word scales in with an overshoot above the board, colour escalates with the tier | 700 ms |
 | Progress | Bar fills smoothly with a soft highlight sweep | — |
@@ -561,7 +566,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-22 | At most 11 % of a level's cells may be given, after the first round of picks in the Level lab (§7.2 step 6) |
 | 2026-12-21 | At most 2 rows and columns together may be empty (clue 0) in a generated level (§7.2 step 6) |
 | 2026-12-21 | **Dark mode required**, default **Auto** = follows the phone's system setting live; manual Light/Dark override in settings (§9.1) |
-| 2026-12-23 | **Step 8 rules**: a wrong `?` costs a heart, like any other wrong move. Undo gives no hearts or points back. A level is solved when the whole route is laid, without needing the X marks |
+| 2026-12-23 | **Step 8 rules**: only wrong track (also a wrong `?`) costs a heart and becomes an X; X marks are never checked and give no points. One slide can pass over a complete piece. Undo gives no hearts or points back. A level is solved when the whole route is laid, without needing the X marks |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms) and "slide back to remove".
 

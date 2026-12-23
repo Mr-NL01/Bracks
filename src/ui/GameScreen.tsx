@@ -52,7 +52,7 @@ export function GameScreen({ level, board: start, number, backHref, nextHref, tu
       <StatusBar view={view} />
       <GameBoard level={level} board={view.board} touch={touch} missed={view.missed} />
       <div className="game-actions">
-        <button type="button" className="game-button" disabled={!view.canUndo} onClick={touch.undo}>
+        <button type="button" className="game-button" disabled={!view.canUndo} onClick={game.undo}>
           Undo
         </button>
         {tunable && (

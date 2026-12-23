@@ -22,17 +22,29 @@ export function Timer({ game }: { game: Game }) {
   )
 }
 
-function Heart({ full }: { full: boolean }) {
+const HEART = 'M12 20.5 C5 15 2.5 11.8 2.5 8.2 A5 5 0 0 1 12 6 A5 5 0 0 1 21.5 8.2 C21.5 11.8 19 15 12 20.5 Z'
+/** The two halves of a broken heart, with a jagged crack in between. */
+const LEFT = 'M12 20.5 C5 15 2.5 11.8 2.5 8.2 A5 5 0 0 1 12 6 L10 10 L13.5 13 L10.5 16.5 Z'
+const RIGHT = 'M12 20.5 L10.5 16.5 L13.5 13 L10 10 L12 6 A5 5 0 0 1 21.5 8.2 C21.5 11.8 19 15 12 20.5 Z'
+
+/** `breaking` is the heart that was lost last: it swells, cracks and falls apart. */
+function Heart({ full, breaking }: { full: boolean; breaking: boolean }) {
   return (
     <svg viewBox="0 0 24 24" className={full ? 'heart' : 'heart lost'} aria-hidden="true">
-      <path d="M12 20.5 C5 15 2.5 11.8 2.5 8.2 A5 5 0 0 1 12 6 A5 5 0 0 1 21.5 8.2 C21.5 11.8 19 15 12 20.5 Z" />
+      <path d={HEART} />
+      {breaking && (
+        <>
+          <path className="heart-half left" d={LEFT} />
+          <path className="heart-half right" d={RIGHT} />
+        </>
+      )}
     </svg>
   )
 }
 
 /** Hearts, progress and score, with the combo word below. Plain for now; step 10 animates it. */
 export function StatusBar({ view }: { view: GameView }) {
-  const { hearts, progress, score } = view
+  const { hearts, progress, score, missed } = view
   const percent = Math.floor(progress * 100)
   const word = COMBO_WORDS[score.combo - 2]
   return (
@@ -40,7 +52,7 @@ export function StatusBar({ view }: { view: GameView }) {
       <div className="game-status-row">
         <span className="hearts" role="img" aria-label={`${hearts} of ${HEARTS} hearts`}>
           {Array.from({ length: HEARTS }, (_, i) => (
-            <Heart key={i} full={i < hearts} />
+            <Heart key={i} full={i < hearts} breaking={missed !== null && i === hearts} />
           ))}
         </span>
         <span className="progress" role="progressbar" aria-label="Progress" aria-valuenow={percent}>

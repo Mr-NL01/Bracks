@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { fitView } from '../board/view'
 import { DEFAULT_TUNING } from '../data/config'
@@ -107,13 +107,17 @@ describe('game board pages', () => {
     tap(track)
     expect(marks('unknown')).toBe(1)
     fireEvent.click(undo)
-    // An X on a track cell is taken away again and costs a heart.
+    // A ? where there is no track costs a heart and becomes an X.
     const status = () => screen.getByRole('img', { name: /hearts/ }).getAttribute('aria-label')
+    const found: string[] = []
     for (const left of [2, 1, 0]) {
-      tap(track)
-      expect(marks('x')).toBe(1)
-      await waitFor(() => expect(status()).toBe(`${left} of 3 hearts`), { timeout: 1000 })
-      expect(marks('x')).toBe(0)
+      const at = cellAt(level, (cell) => !check.track(cell) && !found.includes(`${cell.r},${cell.c}`) && !!found.push(`${cell.r},${cell.c}`))
+      tap(at)
+      tap(at)
+      expect(status()).toBe(`${left} of 3 hearts`)
+      expect(marks('x')).toBe(3 - left)
+      expect(marks('mistake')).toBe(1)
+      expect(container.querySelectorAll('.heart-half')).toHaveLength(2)
     }
     expect(screen.getByRole('dialog', { name: 'Out of hearts' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Keep going' }))

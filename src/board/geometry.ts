@@ -15,3 +15,8 @@ export function baseline(middle: number, fontSize: number): number {
 export function boardUnitsWide(w: number): number {
   return w + GUTTER + MARGIN
 }
+
+/** The X in a cell, in cell units. */
+export function crossPath(r: number, c: number): string {
+  return `M ${c + 0.32} ${r + 0.32} l 0.36 0.36 m 0 -0.36 l -0.36 0.36`
+}
