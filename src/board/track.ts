@@ -1,6 +1,7 @@
 import type { CellView } from '../engine/board'
-import type { Port } from '../engine/level'
+import type { Level, Port } from '../engine/level'
 import { pieceSides, type Side } from '../engine/pieces'
+import { routeCells } from '../engine/route'
 
 /**
  * The shapes of the track, in cell units (one cell = 1). A corner is a quarter circle around the
@@ -70,4 +71,37 @@ export function trackShape(view: CellView, r: number, c: number): TrackShape | n
 export function portShape(p: Port): TrackShape {
   const [dx, dy] = OUT[p.side]
   return straight(p.c + 0.5 + dx / 2, p.r + 0.5 + dy / 2, [dx, dy], STUB, [0.07])
+}
+
+/** Length of a quarter circle through a cell; a straight piece is 1. */
+const CORNER = Math.PI / 4
+
+/** The whole route as one line, for the light at the end of a level (SPEC §9.3). */
+export interface RouteShape {
+  /** Through the middle of the track, from just outside the entrance to just outside the exit. */
+  middle: string
+  length: number
+  /** Per cell: its track, and how far along the route its middle is. */
+  cells: (TrackShape & { at: number })[]
+}
+
+export function routeShape(level: Level): RouteShape {
+  const { entry, exit } = level
+  const edge = (r: number, c: number, side: Side, out = 0) => {
+    const [dx, dy] = OUT[side]
+    return `${n(c + 0.5 + dx * (0.5 + out))} ${n(r + 0.5 + dy * (0.5 + out))}`
+  }
+  let middle = `M${edge(entry.r, entry.c, entry.side, STUB)}L${edge(entry.r, entry.c, entry.side)}`
+  let length = STUB
+  const cells = routeCells(level).map(({ r, c, piece, from, to }) => {
+    const [ax, ay] = OUT[from]
+    const [bx, by] = OUT[to]
+    const straight = ax === -bx && ay === -by
+    middle += straight ? `L${edge(r, c, to)}` : `A0.5 0.5 0 0 ${bx * ay - by * ax > 0 ? 1 : 0} ${edge(r, c, to)}`
+    const size = straight ? 1 : CORNER
+    length += size
+    return { ...trackShape({ kind: 'piece', piece }, r, c)!, at: length - size / 2 }
+  })
+  middle += `L${edge(exit.r, exit.c, exit.side, STUB)}`
+  return { middle, length: length + STUB, cells }
 }

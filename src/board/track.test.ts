@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { CellView } from '../engine/board'
 import { DELTA, PIECES, pieceSides, type Side } from '../engine/pieces'
-import { portShape, trackShape } from './track'
+import pool from '../data/pool.json'
+import type { Level } from '../engine/level'
+import { portShape, routeShape, trackShape } from './track'
 
 /** Start and end of every line or arc in a path. */
 const ends = (rails: string[]) =>
@@ -50,5 +52,19 @@ describe('track shapes', () => {
     const [from, to] = middle(portShape({ r: 4, c: 0, side: 'W' }).rails)
     expect(from).toEqual([0, 4.5])
     expect(to[0]).toBeLessThan(0)
+  })
+})
+
+describe('the whole route as one line', () => {
+  it('runs through every track cell of every level, from the entrance to the exit', () => {
+    for (const level of (pool as Level[]).slice(0, 60)) {
+      const { middle, length, cells } = routeShape(level)
+      expect(cells, level.id).toHaveLength(level.rows.reduce((a, b) => a + b, 0))
+      // Where each part of the line ends: the side of the cell it leaves, so always a whole and a half.
+      const stops = middle.split(/[MLA]/).slice(2).map((part) => part.trim().split(' ').slice(-2).map(Number))
+      expect(stops).toHaveLength(cells.length + 2)
+      for (const [x, y] of stops.slice(0, -1)) expect((x! % 1) + (y! % 1)).toBeCloseTo(0.5)
+      expect(cells.every(({ at }, i) => at > (cells[i - 1]?.at ?? 0) && at < length)).toBe(true)
+    }
   })
 })

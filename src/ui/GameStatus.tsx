@@ -5,7 +5,7 @@ import type { Game, GameView } from '../engine/game'
 import { useCountUp } from './useCountUp'
 
 /** Play time, updated a few times per second so it never skips a second. */
-export function Timer({ game }: { game: Game }) {
+export function Timer({ game, done }: { game: Game; done: boolean }) {
   const [time, setTime] = useState(() => formatTime(game.elapsed()))
   useEffect(() => {
     const update = () => setTime(formatTime(game.elapsed()))
@@ -17,7 +17,7 @@ export function Timer({ game }: { game: Game }) {
     }
   }, [game])
   return (
-    <span className="game-timer" role="timer" aria-label="Time">
+    <span className={done ? 'game-timer done' : 'game-timer'} role="timer" aria-label="Time">
       {time}
     </span>
   )
@@ -53,8 +53,18 @@ function Points({ points }: { points: number }) {
   )
 }
 
-/** Hearts, progress and score, with the combo word below. */
-export function StatusBar({ view }: { view: GameView }) {
+/** Counts the pieces along with the light that passes them. */
+function PieceCount({ pieces, ms }: { pieces: number; ms: number }) {
+  const shown = useCountUp(pieces, ms, { from: 0, linear: true })
+  return (
+    <div className="piece-count">
+      <strong>{shown}</strong> pieces
+    </div>
+  )
+}
+
+/** Hearts, progress and score. Below it the combo word, or the piece count once the light runs. */
+export function StatusBar({ view, light }: { view: GameView; light: { pieces: number; ms: number } | null }) {
   const { hearts, progress, score, missed, onlyConnect, gain } = view
   const percent = Math.floor(progress * 100)
   const word = COMBO_WORDS[score.combo - 2]
@@ -78,7 +88,8 @@ export function StatusBar({ view }: { view: GameView }) {
       <div className="connect-hint" role="status">
         {onlyConnect && <span>All track cells found! Now connect them.</span>}
       </div>
-      {word && !onlyConnect && (
+      {light && <PieceCount {...light} />}
+      {word && !onlyConnect && view.status !== 'solved' && (
         // The word pops with every step up; the inner key restarts the fade with every new track cell.
         <div className="combo" key={score.combo} data-tier={score.combo - 1}>
           <span key={score.points}>

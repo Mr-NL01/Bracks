@@ -83,6 +83,7 @@ export function usePinch(el: Element | null, grid: Grid, size: Size) {
     }
   }, [el, w, h, width, height, show])
 
+  const fit = useCallback(() => show(null), [show])
   const view = zoomed ? clampView(zoomed, grid, size) : fitView(grid, size)
-  return { view, zoomed: zoomed !== null && isZoomed(view, grid, size), fit: () => show(null) }
+  return { view, zoomed: zoomed !== null && isZoomed(view, grid, size), fit }
 }
