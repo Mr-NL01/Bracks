@@ -52,22 +52,22 @@ export function createTouch(game: Game, tuning: () => Tuning): Touch {
       if (!marked) {
         // Already track: its connections are taken away, so it can be laid differently.
         const loose = loosen(after, cell, game.fixed)
-        if (loose) game.commit(loose)
+        if (loose) game.commit(loose, cell)
         return
       }
       const wrong = game.check?.track(cell) === false
-      game.amend(wrong ? crossOut(before, [cell]) : marked)
+      game.amend(wrong ? crossOut(before, [cell]) : marked, cell)
       if (wrong) game.mistake({ cell, side: null })
       return
     }
     const before = game.board
     const after = toggleX(before, cell) ?? before
     lastTap = { cell, at, time, before, after }
-    if (after !== before) game.commit(after)
+    if (after !== before) game.commit(after, cell)
   }
 
   const finish = () => {
-    if (slide?.moved) game.commit(slide.board)
+    if (slide?.moved) game.commit(slide.board, slide.at)
     if (slide?.mistake) game.mistake(slide.mistake)
     slide = null
   }
@@ -78,7 +78,7 @@ export function createTouch(game: Game, tuning: () => Tuning): Touch {
       const before = slide.board
       moveSlide(slide, p, tuning())
       if (slide.over) finish()
-      else if (slide.board !== before) game.preview(slide.board)
+      else if (slide.board !== before) game.preview(slide.board, slide.at)
     }
   }
 

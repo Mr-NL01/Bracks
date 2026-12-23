@@ -337,6 +337,21 @@ describe('winning', () => {
     }
   })
 
+  it('tells what a whole move earned and where it ended, but not after undo', () => {
+    const g = round(corner)
+    g.slide([0, 0], [0, 1], [0, 2], [0, 3])
+    const { gain, at, score } = g.game.view()
+    expect(gain).toEqual({ points: score.points, cell: { r: 0, c: 3 } })
+    expect(score.points).toBeGreaterThan(0)
+    expect(at).toEqual({ r: 0, c: 3 })
+    g.tap(3, 0)
+    expect(g.game.view()).toMatchObject({ at: { r: 3, c: 0 }, gain })
+    g.game.undo()
+    expect(g.game.view().at).toBeNull()
+    g.game.retry()
+    expect(g.game.view().gain).toBeNull()
+  })
+
   it('says that only connections are left once every track cell is found, and not before', () => {
     const g = round(bend)
     const find = (r: number, c: number) => {

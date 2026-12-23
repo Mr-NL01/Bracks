@@ -1,10 +1,12 @@
 import { useId, useState } from 'react'
 import { cellView, type Board } from '../engine/board'
 import { clueStates, type ClueState } from '../engine/check'
-import type { Mistake } from '../engine/game'
+import type { Cell, Gain, Mistake } from '../engine/game'
 import type { Level } from '../engine/level'
 import { BoardLayer } from './BoardLayer'
 import { MistakeMark } from './MistakeMark'
+import { useNews, useRecent } from './news'
+import { Shimmer } from './Shimmer'
 import { baseline, DIGIT_HEIGHT } from './geometry'
 import { useElementSize } from './useElementSize'
 import type { Touch } from './touch'
@@ -15,6 +17,9 @@ import { CLUE_STRIP, pinned, type Size } from './view'
 /** Used until the real size is known (and in tests, where nothing has a size). */
 const FALLBACK: Size = { width: 390, height: 520 }
 
+/** Points float up this far (see `float-up` in app.css), so they need this much room below the top. */
+const GAIN_ROOM = 62
+
 export interface GameBoardProps {
   level: Level
   board: Board
@@ -22,6 +27,10 @@ export interface GameBoardProps {
   touch?: Touch
   /** The last mistake: a new object shows it. */
   missed?: Mistake | null
+  /** Where the player's last move is; without it, changes are not animated. */
+  at?: Cell | null
+  /** Points of the last move: a new object shows them. */
+  gain?: Gain | null
 }
 
 /** Keeps counting mistakes, so the same cell can flash twice in a row. */
@@ -32,13 +41,15 @@ function useFlash(missed: Mistake | null | undefined) {
 }
 
 /** The board you play on: fills its container, zooms with two fingers, clues stay in view (SPEC §6.2). */
-export function GameBoard({ level, board, touch, missed }: GameBoardProps) {
+export function GameBoard({ level, board, touch, missed, at = null, gain = null }: GameBoardProps) {
   const [ref, el, measured] = useElementSize()
   const size = measured ?? FALLBACK
   const { view, zoomed, fit } = usePinch(el, level, size)
   useTouch(el, view, touch)
   const clip = useId()
   const flash = useFlash(missed)
+  const news = useNews(level, board, at)
+  const gains = useRecent(gain)
   const clues = clueStates(level, board)
   const { cell, x, y } = view
   const left = pinned(x)
@@ -50,20 +61,24 @@ export function GameBoard({ level, board, touch, missed }: GameBoardProps) {
 
   // A clue whose row or column is mostly off screen is hidden, not squeezed in.
   const clue = (kind: 'row' | 'column', n: number, i: number, state: ClueState) => {
-    const at = (kind === 'row' ? y : x) + (i + 0.5) * cell
+    const mid = (kind === 'row' ? y : x) + (i + 0.5) * cell
     const from = (kind === 'row' ? top : left) + CLUE_STRIP + font / 3
     const to = (kind === 'row' ? size.height : size.width) - font / 3
-    if (at < from || at > to) return null
-    const cx = kind === 'row' ? left + CLUE_STRIP / 2 : at
-    const cy = kind === 'row' ? at : top + CLUE_STRIP / 2
+    if (mid < from || mid > to) return null
+    const cx = kind === 'row' ? left + CLUE_STRIP / 2 : mid
+    const cy = kind === 'row' ? mid : top + CLUE_STRIP / 2
     const under = cy + digit / 2 + 3
     return (
-      <g key={`${kind}${i}`} className={`clue ${state}`}>
+      <g
+        key={`${kind}${i}`}
+        className={`clue ${state}${news.clues.has(`${kind}${i}`) ? ' pop' : ''}`}
+        style={{ transformOrigin: `${cx}px ${cy}px` }}
+      >
+        {state === 'done' && <circle className="clue-ring" cx={cx} cy={cy} r={digit} style={{ transformOrigin: `${cx}px ${cy}px` }} />}
         <text x={cx} y={baseline(cy, font)}>
           {n}
         </text>
-        {/* Colour is never the only signal (SPEC §10): a tick when done, a line when over. */}
-        {state === 'done' && <path d={`M ${cx - 3.5} ${under + 1.5} l 2.5 2.5 l 4.5 -4.5`} />}
+        {/* Done is only green, without a ✓ (step 10 playtest); too many also gets a line. */}
         {state === 'over' && <path d={`M ${cx - 5} ${under + 1} h 10`} />}
       </g>
     )
@@ -84,7 +99,8 @@ export function GameBoard({ level, board, touch, missed }: GameBoardProps) {
         {/* Zoomed in, the grid slides under the clues; otherwise nothing needs hiding. */}
         <g clipPath={zoomed ? `url(#${clip})` : undefined}>
           <g transform={`translate(${x} ${y}) scale(${cell})`}>
-            <BoardLayer level={level} board={board} />
+            <BoardLayer level={level} board={board} fresh={news.cells} />
+            <Shimmer level={level} lines={news.lines} />
             {flash.missed && (
               <MistakeMark key={flash.id} mistake={flash.missed} crossed={cellView(board, flash.missed.cell.r, flash.missed.cell.c).kind === 'x'} />
             )}
@@ -95,6 +111,16 @@ export function GameBoard({ level, board, touch, missed }: GameBoardProps) {
           {level.rows.map((n, r) => clue('row', n, r, clues.rows[r]!))}
         </g>
       </svg>
+      {gains.map(({ id, value }) => (
+        <span
+          key={id}
+          className="gain"
+          aria-hidden="true"
+          style={{ left: x + (value.cell.c + 0.5) * cell, top: Math.max(GAIN_ROOM, y + value.cell.r * cell) }}
+        >
+          +{value.points}
+        </span>
+      ))}
       {flash.missed && <div key={flash.id} className="mistake-glow" />}
       {zoomed && (
         <button type="button" className="fit-button" onClick={fit}>

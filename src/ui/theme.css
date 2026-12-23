@@ -36,6 +36,17 @@
   --success-text: light-dark(#1e7a4a, #4cc685);
   --mistake-text: light-dark(#c2262c, #f58187);
 
+  /* Combo words, warmer with every step up */
+  --combo-1: light-dark(#1f2a44, #eef0f6);
+  --combo-2: light-dark(#2d62c4, #8fb4ff);
+  --combo-3: light-dark(#6c45c9, #b9a3ff);
+  --combo-4: light-dark(#a8328c, #f096d6);
+  --combo-5: light-dark(#b8460f, #ffa566);
+  --combo-6: light-dark(#8a5a00, #ffd25e);
+
+  /* Light that sweeps over a full row or column, and over the progress bar */
+  --shine: light-dark(#ffcf4d, #ffe2a0);
+
   /* Every pack of 25 levels has its own colour; these are for pack 1 */
   --pack: light-dark(#b95107, #ffb454);
   --on-pack: light-dark(#fffaf2, #14192b);

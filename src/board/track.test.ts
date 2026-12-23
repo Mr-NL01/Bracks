@@ -4,16 +4,13 @@ import { DELTA, PIECES, pieceSides, type Side } from '../engine/pieces'
 import { portShape, trackShape } from './track'
 
 /** Start and end of every line or arc in a path. */
-const ends = (d: string) =>
-  d
-    .split('M')
-    .filter(Boolean)
-    .map((part) => {
-      const v = part.split(/[ LA]/).map(Number)
-      return [v.slice(0, 2), v.slice(-2)] as [number[], number[]]
-    })
+const ends = (rails: string[]) =>
+  rails.map((d) => {
+    const v = d.slice(1).split(/[ LA]/).map(Number)
+    return [v.slice(0, 2), v.slice(-2)] as [number[], number[]]
+  })
 /** Halfway between the two rails, at their start and end. */
-const middle = (rails: string) => {
+const middle = (rails: string[]) => {
   const [a, b] = ends(rails) as [[number[], number[]], [number[], number[]]]
   return [0, 1].map((i) => [0, 1].map((xy) => (a[i]![xy]! + b[i]![xy]!) / 2)) as [number[], number[]]
 }

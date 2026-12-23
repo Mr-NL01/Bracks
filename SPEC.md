@@ -153,7 +153,7 @@ Details that matter:
 
 ### 4.5 Feedback while solving
 
-- **Clue states**: neutral → **green** with a small pop when exactly satisfied → **red** if the line has too many track cells (can't happen in normal play, because a wrong `?` is refused too; kept for a possible Purist mode). A ✓ under the number marks a finished clue, a line one with too many.
+- **Clue states**: neutral → **green** with a small pop when exactly satisfied → **red** if the line has too many track cells (can't happen in normal play, because a wrong `?` is refused too; kept for a possible Purist mode). A line under the number also marks a clue with too many.
 - **Progress bar**: percentage of the track laid (a loose end or `?` counts for half), from 0 at the start of the level. The level is solved when the whole route is laid, with or without X, and the bar then jumps to 100 %. With all cells laid but wrong connections, it stops at 99 %.
 - **All track cells found**: as soon as every track cell is on the board but the route isn't connected yet, a text above the board says *All track cells found! Now connect them.* It stays until the level is solved.
 - **Score**: each new track cell gives points. Quick consecutive correct moves (within ~2.5 s) build a **combo**: ×1 → ×2 → … The combo word appears briefly above the board:
@@ -403,16 +403,18 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
 
 | Event | Animation | Duration |
 |---|---|---|
-| Lay track | Rails draw along the drag (stroke animation); sleepers drop in one by one with a small spring | 120–200 ms |
-| Piece completes (2 edges) | Gentle scale bounce 1.0 → 1.06 → 1.0 | 150 ms |
-| Mark X | X strokes draw in quickly | 100 ms |
-| Clue satisfied | Number pops, turns green, small ✓ sparkle | 250 ms |
-| Line full | Faint shimmer sweeps along the row/column | 400 ms |
+| Lay track | Rails draw from where the slide started towards the finger; sleepers drop in one by one with a small spring. A quick swipe is drawn faster, 320 ms at most | 120 ms per cell |
+| Piece completes (2 edges) | Gentle scale bounce 1.0 → 1.08 → 1.0 | 180 ms |
+| Mark X | X strokes draw in quickly, one after the other | 110 ms |
+| Clue satisfied | Number pops, turns green, a green ring fades out | 350 ms |
+| Line full (right number of track cells, an X everywhere else) | Faint shimmer sweeps along the row/column | 600 ms |
 | Mistake | The wrong piece shakes in red and turns into an X, the board shakes, the heart swells, cracks and falls apart, red glow along the screen edges. Built in step 8 | 400 to 1100 ms |
-| Score | `+40` floats up from the cell and fades; the score counter rolls up | 600 ms |
-| Combo | Combo word scales in with an overshoot above the board, colour escalates with the tier | 700 ms |
-| Progress | Bar fills smoothly with a soft highlight sweep | — |
+| Score | One `+40` for the whole move floats up from the cell where it ended; the score counter rolls up | 800 ms |
+| Combo | Combo word scales in with an overshoot above the board, colour and size go up with the tier | 450 ms |
+| Progress | Bar fills smoothly; a soft light sweeps along it after every scoring move | 350 ms |
 | Smart Hint | Board dims except the highlighted cells, which pulse; the card slides up from the bottom | 300 ms |
+
+All times are in `MOTION` in `src/data/config.ts`. Undo, starting over and opening a level are not animated: the board just changes. With **Reduce Motion** on, everything stays in place and only fades (200 ms).
 
 ### 9.3 Finish animation (signature moment)
 
@@ -500,7 +502,7 @@ The **engine and solver have no UI dependencies**, so the game, the generator an
 
 **Performance targets**: 60 fps during drag and animations on an iPhone 12 or newer, also on 12×16 boards · first load under 2 s on 4G · app download under 1.5 MB.
 
-**Accessibility**: colour is never the only signal (green clues also get ✓, mistakes also shake), forgiving hit areas, reduced motion support, sufficient contrast in both themes.
+**Accessibility**: colour is never the only signal (mistakes also shake; the exception is a finished clue, which only turns green, at the player's request), forgiving hit areas, reduced motion support, sufficient contrast in both themes.
 
 ---
 
@@ -573,6 +575,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-21 | **Dark mode required**, default **Auto** = follows the phone's system setting live; manual Light/Dark override in settings (§9.1) |
 | 2026-12-23 | **Step 8 rules**: only track in a cell without track costs a heart, and that cell becomes an X; connections are never checked and can be changed by sliding again; X marks are never checked and give no points. One slide can fill a whole row or column. No small `?` next to loose ends. Undo gives no hearts or points back. A level is solved when the whole route is laid, without needing the X marks |
 | 2026-12-23 | **Style**: Warm wood; Clean modern and the style switch are removed. A text tells the player when only the connections are left (step 9 playtest) |
+| 2026-12-23 | A finished clue only turns green, without a ✓. Animation times approved (step 10 playtest) |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).
 
