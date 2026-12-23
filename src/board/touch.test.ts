@@ -182,7 +182,7 @@ describe('track slides', () => {
       placePiece(b, 5, 2, 'NE')
       for (const c of [3, 4, 5]) placePiece(b, 5, c, 'H')
     })
-    p.slide([2.5, 2.5], [6.5, 3.5], [6.5, 5.5], [8.5, 5.5])
+    p.slide([2.5, 2.5], [4.5, 4.5], [6.5, 5.5], [8.5, 5.5])
     expect(p.row(5)).toBe('..######-.')
     expect(p.row(3) + p.row(4)).toBe('..#.......' + '..#.......')
   })
@@ -222,13 +222,19 @@ describe('a complete piece in the way', () => {
     expect(p.row(2)).toBe('##-#x.....')
   })
 
-  it('does not happen after joining a loose end: shooting past it lays nothing', () => {
+  it('ignores a finger that stops half a cell past a loose end it joined', () => {
     const p = play((b) => {
       placePiece(b, 2, 0, 'H')
       placePiece(b, 2, 4, 'SW')
     })
-    p.slide([1.5, 2.5], [9.5, 2.5])
+    p.slide([1.5, 2.5], [5.4, 2.5])
     expect(p.row(2)).toBe('#####.....')
+  })
+
+  it('also works when the slide starts on a complete piece', () => {
+    const p = play((b) => placePiece(b, 2, 4, 'H'))
+    p.slide([4.5, 2.5], [4.5, 5.5])
+    expect(p.kind(3, 4) + p.kind(4, 4) + p.kind(5, 4)).toBe('stubpiecestub')
   })
 })
 

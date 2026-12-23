@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_TUNING, PINCH_GRACE_MS } from '../data/config'
 import pool from '../data/pool.json'
 import { cellView } from '../engine/board'
+import { createCheck } from '../engine/check'
 import { createGame } from '../engine/game'
 import { levelFromPath, parseSolution, type Level } from '../engine/level'
 import { DELTA, OPPOSITE, otherSide, type Side } from '../engine/pieces'
@@ -107,10 +108,11 @@ describe('mistakes', () => {
     expect(g.game.board).toBe(g.start)
   })
 
-  it('puts no X where there is track, but in another direction', () => {
+  it('costs nothing to slide between two track cells that are not connected', () => {
     const g = round(bend)
-    g.slide([0, 0], [1, 0])
-    expect(g.game.view()).toMatchObject({ board: g.start, hearts: 2, missed: { cell: { r: 1, c: 0 } } })
+    g.slide([0, 0], [1, 0], [1, 1])
+    expect([g.kind(0, 0), g.kind(1, 0), g.kind(1, 1)]).toEqual(['stub', 'piece', 'stub'])
+    expect(g.game.view()).toMatchObject({ hearts: 3, mistakes: 0 })
   })
 
   it('never costs a heart for a pinch', () => {
@@ -217,6 +219,58 @@ describe('sliding across a complete piece', () => {
     g.slide([9, 0], [0, 0])
     expect(column(g)).not.toContain('empty')
     expect(g.game.view().hearts).toBe(3)
+  })
+})
+
+describe('filling rows and columns', () => {
+  it('one slide fills every stretch of track cells in every sample level, whatever turns they take', () => {
+    let count = 0
+    for (const level of sampleLevels(pool as Level[])) {
+      const { track } = createCheck(level)
+      const lines = [
+        ...level.rows.map((_, r) => level.cols.map((_, c): [number, number] => [r, c])),
+        ...level.cols.map((_, c) => level.rows.map((_, r): [number, number] => [r, c])),
+      ]
+      for (const line of lines.flatMap((l) => [l, [...l].reverse()])) {
+        let run: [number, number][] = []
+        for (const cell of [...line, null]) {
+          if (cell && track({ r: cell[0], c: cell[1] })) {
+            run.push(cell)
+            continue
+          }
+          if (run.length > 1) {
+            const g = round(level)
+            if (g.kind(...run[0]!) === 'empty') {
+              g.tap(...run[0]!)
+              g.tap(...run[0]!)
+            }
+            g.slide(run[0]!, run.at(-1)!)
+            const where = `${level.id} from ${run[0]} to ${run.at(-1)}`
+            expect(run.filter((c) => g.kind(...c) === 'empty'), where).toEqual([])
+            expect(g.game.view().hearts, where).toBe(3)
+            count++
+          }
+          run = []
+        }
+      }
+    }
+    expect(count).toBeGreaterThan(500)
+  })
+
+  it('costs a heart to go on into a cell without any track, but not to shoot past the end a little', () => {
+    const g = round(corner)
+    g.slide([0, 0], [0, 3])
+    g.slide([4, 4], [1, 4])
+    // Joins the two at the corner, and lifts the finger half a cell too far.
+    g.touch.down({ x: 4.5, y: 1.5 }, Date.now())
+    g.touch.move({ x: 4.5, y: 0.5 }, Date.now() + 100)
+    g.touch.move({ x: 3.6, y: 0.5 }, Date.now() + 200)
+    g.touch.up(Date.now() + 300)
+    expect(g.game.view()).toMatchObject({ hearts: 3, status: 'solved' })
+    const other = round(corner)
+    other.slide([0, 0], [0, 2], [1, 2])
+    expect(other.kind(1, 2)).toBe('x')
+    expect(other.game.view().hearts).toBe(2)
   })
 })
 

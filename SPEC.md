@@ -95,7 +95,7 @@ Plus a per-cell flag: `empty` (player marked X).
 What the player sees follows from this:
 
 - 0 track edges + X → **X cell**
-- 1 track edge → **stub** with a `?` at the open side
+- 1 track edge → **stub**: track up to the middle of the cell (no `?` next to it, removed after the step 8 playtest)
 - 2 track edges → **full piece** (straight or curve)
 - "Place Track" `?` tile → cell marked *has track, shape unknown*
 
@@ -119,12 +119,12 @@ There are no modes or tool buttons. **Where your finger starts decides what happ
 Details that matter:
 
 - **Single vs double tap**: after a single tap the X appears *immediately* on screen, and stays unless a second tap arrives within the double-tap window (~250 ms); then it turns into a `?` track instead.
-- **Slides are checked step by step.** In a track slide, each new connection is validated as the finger enters the next cell. At the first wrong step the slide stops, one heart is lost, and everything laid before it stays. X chains are never checked (§4.3).
+- **Slides are checked step by step.** A track slide **fills every cell it enters**. If the route really connects the two cells, they are connected; if both have track but the route turns another way, the next cell just gets a `?` and the slide goes on, at no cost. One slide can fill a whole row or column this way. Only when the next cell has no track at all, the slide stops, one heart is lost, and everything laid before it stays. X chains are never checked (§4.3).
 - **Diagonal or jittery movement**: the finger's path is turned into a clean chain of neighbouring cells (it snaps to the nearest cell-centre direction), so a slightly wobbly swipe still lays a straight line.
 - **Slide back** over the cell you just came from (during the same slide): removes the last laid step, if you placed it in this slide. This handles small overshoots. Confirmed in the step 7 playtest; look at it again with instant checking (step 8).
 - **A track slide may start on any piece**, not only at a loose end: follow the track, or cut the corner, and it goes on from the loose end. A piece that is already complete never gets a third side.
 - **Track never runs over an X**: the slide waits in the cell before it, and goes on once the finger is back there. Tap the X first to clear it.
-- **A complete piece in the way** is passed over when the finger goes straight on: the track continues behind it, starting with a `?`. This way one slide can fill a whole row or column. Not from a piece the slide has just completed itself, so shooting past the end lays nothing.
+- **Complete pieces** don't stop a slide that goes straight on: it passes over them and fills what lies behind. To leave a complete piece, the finger has to reach the middle of the next cell, so shooting a little past a loose end does nothing. If nothing is laid yet, the slide only goes on straight ahead and never costs a heart there, because the finger may be cutting a corner.
 - **A second finger** right at the start of a slide means zoom: the slide is taken back. The first 70 ms of a slide wait for this, so a pinch never costs a heart.
 - **Tuning**: double-tap time, how far a slide must enter the next cell, extra help with straight lines, and slide back on/off. Defaults in `src/data/config.ts`; adjustable on the phone with the **Tune** button on the debug game board.
 - **No erase tool is needed**: wrong track is never placed (instant checking, §4.3), so all track on the board is correct, and a tap clears an X. Undo exists for comfort.
@@ -133,8 +133,8 @@ Details that matter:
 ### 4.3 Mistakes and hearts
 
 - Each level starts with **3 hearts**.
-- **Only wrong track costs a heart**: a connection that isn't in the solution, or a `?` on an empty cell. It is **rejected**: the wrong piece shakes in red and one heart breaks. Undo never brings a heart back.
-- If there is no track in that cell at all, it **becomes an X**. If there is track, but in another direction, the cell stays as it was.
+- **Only track in a cell without track costs a heart**, by a slide or a double tap. It is **rejected**: the wrong piece shakes in red, one heart breaks and the cell **becomes an X**. Undo never brings a heart back.
+- A connection between two track cells that isn't in the solution is no mistake: it is simply not made (§4.2).
 - **X marks are the player's own notes** and are never checked: a wrong one costs nothing, and the game doesn't tell. That is also why X marks give no points and don't count for the progress bar.
 - Not a mistake, just not possible: a third side on a complete piece, or track onto an X.
 - At 0 hearts the **Out of hearts** dialog offers:
@@ -566,7 +566,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-22 | At most 11 % of a level's cells may be given, after the first round of picks in the Level lab (§7.2 step 6) |
 | 2026-12-21 | At most 2 rows and columns together may be empty (clue 0) in a generated level (§7.2 step 6) |
 | 2026-12-21 | **Dark mode required**, default **Auto** = follows the phone's system setting live; manual Light/Dark override in settings (§9.1) |
-| 2026-12-23 | **Step 8 rules**: only wrong track (also a wrong `?`) costs a heart and becomes an X; X marks are never checked and give no points. One slide can pass over a complete piece. Undo gives no hearts or points back. A level is solved when the whole route is laid, without needing the X marks |
+| 2026-12-23 | **Step 8 rules**: only track in a cell without track costs a heart, and that cell becomes an X; a wrong connection between two track cells is free and not made; X marks are never checked and give no points. One slide can fill a whole row or column. No small `?` next to loose ends. Undo gives no hearts or points back. A level is solved when the whole route is laid, without needing the X marks |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms) and "slide back to remove".
 

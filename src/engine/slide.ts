@@ -35,9 +35,7 @@ export interface Slide {
   at: Cell
   dir: Side | null
   /** The situation before each step, to slide back. */
-  steps: { kind: SlideKind; board: Board; at: Cell; dir: Side | null; crossing: boolean }[]
-  /** On a complete piece that is not part of this slide, on the way to the other side of it. */
-  crossing: boolean
+  steps: { kind: SlideKind; board: Board; at: Cell; dir: Side | null }[]
   /** The cell it started on. */
   readonly from: Cell
   /** True once it entered another cell, even if it came back. */
@@ -57,6 +55,10 @@ const BIT = 0.2
 /** Further away than this from the last cell, the slide waits for the finger to come back. */
 const LOST_AT = 1.5
 const FOUND_AT = 0.5
+/** Extra distance to leave a complete piece where it has no track, so shooting past the end a little does nothing. */
+const PASS = 0.35
+/** Before anything is laid, only a finger this close to the straight line passes a complete piece. */
+const STRAIGHT = 0.4
 
 /** With `check`, every step is compared with the solution before it is made (SPEC §4.2). */
 export function startSlide(board: Board, at: Cell, finger: SlidePoint, check?: Check): Slide {
@@ -66,7 +68,6 @@ export function startSlide(board: Board, at: Cell, finger: SlidePoint, check?: C
     at,
     dir: null,
     steps: [],
-    crossing: false,
     from: at,
     moved: false,
     finger,
@@ -96,13 +97,13 @@ function follow(s: Slide, p: SlidePoint, tuning: SlideTuning): void {
     s.lost = false
     // The side the finger is furthest over goes first; if that way is closed, the other one may do.
     const ways = [
-      { side: (dx > 0 ? 'E' : 'W') as Side, d: Math.abs(dx) },
-      { side: (dy > 0 ? 'S' : 'N') as Side, d: Math.abs(dy) },
+      { side: (dx > 0 ? 'E' : 'W') as Side, d: Math.abs(dx), aside: Math.abs(dy) },
+      { side: (dy > 0 ? 'S' : 'N') as Side, d: Math.abs(dy), aside: Math.abs(dx) },
     ]
-      .map(({ side, d }) => ({ side, over: d - tuning.step - (isTurn(s.dir, side) ? tuning.turn : 0) }))
+      .map((way) => ({ ...way, over: way.d - tuning.step - extra(s, way.side, tuning) }))
       .filter(({ over }) => over > 0)
       .sort((a, b) => b.over - a.over)
-    if (!ways.some(({ side }) => step(s, side, tuning))) {
+    if (!ways.some(({ side, aside }) => step(s, side, tuning, aside))) {
       s.lost = far > LOST_AT
       return
     }
@@ -114,7 +115,7 @@ function follow(s: Slide, p: SlidePoint, tuning: SlideTuning): void {
  * corners and picks the track up again wherever it touches it, such as at the loose end.
  */
 function pickUp(s: Slide, p: SlidePoint): boolean {
-  if (s.kind !== 'track' || !s.lost || s.steps.some(({ board }) => board !== s.board)) return false
+  if (s.kind !== 'track' || !s.lost || hasLaid(s)) return false
   const cell = { r: Math.floor(p.y), c: Math.floor(p.x) }
   if (!sameTrack(s.board, s.at, cell)) return false
   s.at = cell
@@ -124,11 +125,25 @@ function pickUp(s: Slide, p: SlidePoint): boolean {
   return true
 }
 
-function isTurn(dir: Side | null, side: Side): boolean {
-  return dir !== null && side !== dir && side !== OPPOSITE[dir]
+function hasLaid(s: Slide): boolean {
+  return s.steps.some(({ board }) => board !== s.board)
 }
 
-function step(s: Slide, side: Side, tuning: SlideTuning): boolean {
+function isFull(b: Board, { r, c }: Cell): boolean {
+  return trackSides(b, r, c).length >= 2
+}
+
+/** Extra distance the finger has to go for a step to this side. */
+function extra(s: Slide, side: Side, tuning: SlideTuning): number {
+  if (s.dir && side === OPPOSITE[s.dir]) return 0
+  const turn = s.dir && side !== s.dir ? tuning.turn : 0
+  const { r, c } = s.at
+  const leaves = s.kind === 'track' && isFull(s.board, s.at) && !trackSides(s.board, r, c).includes(side)
+  return leaves ? Math.max(turn, PASS) : turn
+}
+
+/** `aside` is how far the finger is off the straight line, in cells. */
+function step(s: Slide, side: Side, tuning: SlideTuning, aside: number): boolean {
   const next = { r: s.at.r + DELTA[side].dr, c: s.at.c + DELTA[side].dc }
   const last = s.steps.at(-1)
   if (tuning.back && last && last.at.r === next.r && last.at.c === next.c) {
@@ -137,17 +152,14 @@ function step(s: Slide, side: Side, tuning: SlideTuning): boolean {
     s.board = last.board
     s.at = last.at
     s.dir = last.dir
-    s.crossing = last.crossing
     return true
   }
   if (!inBounds(s.board, next.r, next.c)) return false
   const kind = s.kind === 'undecided' ? decide(s.board, next) : s.kind
   let board = apply(s, kind, side, next)
-  const across = !board && kind === 'track' ? cross(s, side, next) : null
-  board ??= across?.board ?? null
+  if (!board && kind === 'track') board = pass(s, side, next, aside)
   if (!board) return false
-  s.steps.push({ kind: s.kind, board: s.board, at: s.at, dir: s.dir, crossing: s.crossing })
-  s.crossing = across?.crossing ?? false
+  s.steps.push({ kind: s.kind, board: s.board, at: s.at, dir: s.dir })
   s.kind = kind
   s.board = board
   s.at = next
@@ -167,7 +179,7 @@ function apply(s: Slide, kind: SlideKind, side: Side, next: Cell): Board | null 
   if (kind === 'track') {
     const board = connect(s.board, s.at, side)
     if (!board || board === s.board || s.check?.edge(s.at, side) !== false) return board
-    return refuse(s, next, OPPOSITE[side])
+    return enter(s, next, OPPOSITE[side])
   }
   // X marks are the player's own notes: they are never checked (SPEC §4.3).
   if (kind === 'x') return crossOut(s.board, [s.from, next])
@@ -176,22 +188,27 @@ function apply(s: Slide, kind: SlideKind, side: Side, next: Cell): Board | null 
 }
 
 /**
- * A complete piece in the way doesn't end a straight slide: the finger passes over it, and the track
- * goes on behind it, starting with a `?`. Null if that is not possible.
+ * Complete pieces don't end a slide that goes straight on: the finger passes over them, and what lies
+ * behind is filled in too. Null if that is not possible.
  */
-function cross(s: Slide, side: Side, next: Cell): { board: Board; crossing: boolean } | null {
-  const isFull = (cell: Cell) => trackSides(s.board, cell.r, cell.c).length >= 2
-  // Not from a piece this slide completed itself: a finger that shoots past the end lays nothing.
-  if (s.crossing ? side !== s.dir : isFull(s.at)) return null
-  if (isFull(next)) return { board: s.board, crossing: true }
-  if (!s.crossing || cellView(s.board, next.r, next.c).kind === 'x') return null
-  if (hasTrack(s.board, next)) return { board: s.board, crossing: false }
-  const wrong = s.check?.track(next) === false
-  return { board: wrong ? refuse(s, next, null) : markTrack(s.board, next)!, crossing: false }
+function pass(s: Slide, side: Side, next: Cell, aside: number): Board | null {
+  const laid = hasLaid(s)
+  if (isFull(s.board, s.at)) {
+    if (s.dir && side !== s.dir) return null
+    // Nothing laid yet: the finger may just be cutting a corner on its way to the loose end.
+    if (!laid && (aside > STRAIGHT || s.check?.track(next) === false)) return null
+  } else if (!isFull(s.board, next)) return null
+  if (cellView(s.board, next.r, next.c).kind === 'x') return null
+  return enter(s, next, null)
 }
 
-/** Notes the mistake. If there is no track at all in that cell, it gets an X. */
-function refuse(s: Slide, cell: Cell, side: Side | null): Board {
+/**
+ * Goes into a cell without connecting it (SPEC §4.2). If the route runs through it, it gets a `?`: no mistake,
+ * the track just goes another way. If not, the step is refused and the cell becomes an X.
+ */
+function enter(s: Slide, cell: Cell, side: Side | null): Board {
+  if (hasTrack(s.board, cell)) return s.board
+  if (s.check?.track(cell) !== false) return markTrack(s.board, cell)!
   s.mistake = { cell, side }
-  return s.check?.track(cell) ? s.board : crossOut(s.board, [cell])
+  return crossOut(s.board, [cell])
 }
