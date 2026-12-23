@@ -11,6 +11,11 @@ body,
   margin: 0;
 }
 
+/* On html too: Safari paints the area behind its toolbar with it. */
+html {
+  background: var(--bg);
+}
+
 body {
   background: var(--bg);
   color: var(--text);
@@ -392,4 +397,133 @@ button.small {
 .lab-panel .gen-actions .primary {
   flex: 1.6;
   white-space: nowrap;
+}
+
+/* Game screen: fills the phone exactly, never scrolls (SPEC §8) */
+.game {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.game-top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 44px;
+  flex: none;
+}
+
+.game-top h1 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.game-back {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  font-size: 30px;
+  line-height: 1;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.game-timer {
+  justify-self: end;
+  padding-right: 14px;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Room for hearts and progress, and for undo and hints */
+.game-status {
+  height: 32px;
+  flex: none;
+}
+
+.game-actions {
+  height: 60px;
+  flex: none;
+}
+
+.game-board {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none; /* our own pinch zoom, not Safari's */
+}
+
+.game-board svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.game-clues {
+  fill: var(--text);
+  font-weight: 700;
+  text-anchor: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.fit-button {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  min-width: 52px;
+  height: 44px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--bg);
+  background: var(--rail);
+  border: 0;
+  border-radius: 22px;
+}
+
+.board-list {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.board-list a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 4px;
+  color: var(--text);
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.board-list span {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.board-link {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--bg);
+  text-decoration: none;
+  background: var(--rail);
+  border-radius: 12px;
 }

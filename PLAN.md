@@ -23,7 +23,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 | 3 | Level generator + uniqueness solver | 1 · Engine | ✅ |
 | 4 | Rule solver + Level lab | 1 · Engine | ✅ |
 | 5 | Advanced techniques + level pool | 1 · Engine | ✅ |
-| 6 | Board on screen (plain) | 2 · Playable | ⬜ |
+| 6 | Board on screen (plain) | 2 · Playable | ✅ |
 | 7 | **Controls** (key checkpoint) | 2 · Playable | ⬜ |
 | 8 | Game rules: checking, hearts, timer, win | 2 · Playable | ⬜ |
 | 9 | Visual design | 3 · Look & feel | ⬜ |

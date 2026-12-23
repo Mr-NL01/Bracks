@@ -2,6 +2,15 @@
 export const GUTTER = 1.1 // room for clues on the top and left
 export const MARGIN = 0.32 // room for entrance/exit stubs on the bottom and right
 
+/**
+ * Where to put the baseline of a digit or `?` so it looks vertically centred on `middle`:
+ * half the height of a digit lower. (`dominant-baseline: central` sits too high on the
+ * iPhone's rounded font.)
+ */
+export function baseline(middle: number, fontSize: number): number {
+  return middle + fontSize * 0.35
+}
+
 /** Total board width in cell units, used to convert rendered width into a cell size. */
 export function boardUnitsWide(w: number): number {
   return w + GUTTER + MARGIN

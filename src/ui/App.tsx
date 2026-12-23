@@ -1,3 +1,5 @@
+import { BoardListPage, BoardPage } from './BoardPages'
+import { PROGRESS } from './boardSamples'
 import { DebugPage } from './DebugPage'
 import { GeneratorPage } from './GeneratorPage'
 import { LabPage } from './LabPage'
@@ -34,5 +36,11 @@ export function App({ path = window.location.pathname }: { path?: string }) {
   if (route === '/debug') return <DebugPage />
   if (route === '/debug/generator') return <GeneratorPage />
   if (route === '/debug/lab') return <LabPage />
+  const [, first, second] = /^\/debug\/board(?:\/([a-z0-9]+))?(?:\/([a-z]+))?$/.exec(route) ?? []
+  if (route.startsWith('/debug/board')) {
+    const progress = PROGRESS.find((p) => p === (second ?? first))
+    if (first && /^\d+$/.test(first)) return <BoardPage number={Number(first)} progress={progress ?? 'start'} />
+    return <BoardListPage initial={progress} />
+  }
   return <Placeholder />
 }

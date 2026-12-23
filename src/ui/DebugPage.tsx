@@ -38,6 +38,9 @@ export function DebugPage() {
           Generator ›
         </a>
       </header>
+      <a href="/debug/board" className="board-link">
+        Open the game board ›
+      </a>
 
       <div className="segmented" role="tablist" aria-label="Level">
         {TEST_LEVELS.map((l, i) => (
