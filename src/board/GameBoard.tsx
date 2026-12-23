@@ -1,5 +1,7 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import type { Board } from '../engine/board'
+import { clueStates, type ClueState } from '../engine/check'
+import type { Cell } from '../engine/game'
 import type { Level } from '../engine/level'
 import { BoardLayer } from './BoardLayer'
 import { baseline } from './geometry'
@@ -17,15 +19,26 @@ export interface GameBoardProps {
   board: Board
   /** Handles one finger on the board. Without it, the board can only be looked at. */
   touch?: Touch
+  /** The last mistake: a new object makes that cell flash. */
+  missed?: { cell: Cell } | null
+}
+
+/** Keeps counting mistakes, so the same cell can flash twice in a row. */
+function useFlash(missed: { cell: Cell } | null | undefined) {
+  const [flash, setFlash] = useState({ missed, id: 0 })
+  if (flash.missed !== missed) setFlash({ missed, id: flash.id + 1 })
+  return flash
 }
 
 /** The board you play on: fills its container, zooms with two fingers, clues stay in view (SPEC §6.2). */
-export function GameBoard({ level, board, touch }: GameBoardProps) {
+export function GameBoard({ level, board, touch, missed }: GameBoardProps) {
   const [ref, el, measured] = useElementSize()
   const size = measured ?? FALLBACK
   const { view, zoomed, fit } = usePinch(el, level, size)
   useTouch(el, view, touch)
   const clip = useId()
+  const flash = useFlash(missed)
+  const clues = clueStates(level, board)
   const { cell, x, y } = view
   const left = pinned(x)
   const top = pinned(y)
@@ -34,19 +47,23 @@ export function GameBoard({ level, board, touch }: GameBoardProps) {
   const font = Math.min(17, Math.max(13, cell * 0.5))
 
   // A clue whose row or column is mostly off screen is hidden, not squeezed in.
-  const clue = (kind: 'row' | 'column', n: number, i: number) => {
+  const clue = (kind: 'row' | 'column', n: number, i: number, state: ClueState) => {
     const at = (kind === 'row' ? y : x) + (i + 0.5) * cell
     const from = (kind === 'row' ? top : left) + CLUE_STRIP + font / 3
     const to = (kind === 'row' ? size.height : size.width) - font / 3
     if (at < from || at > to) return null
+    const cx = kind === 'row' ? left + CLUE_STRIP / 2 : at
+    const cy = kind === 'row' ? at : top + CLUE_STRIP / 2
+    const under = cy + font * 0.35 + 3
     return (
-      <text
-        key={`${kind}${i}`}
-        x={kind === 'row' ? left + CLUE_STRIP / 2 : at}
-        y={baseline(kind === 'row' ? at : top + CLUE_STRIP / 2, font)}
-      >
-        {n}
-      </text>
+      <g key={`${kind}${i}`} className={`clue ${state}`}>
+        <text x={cx} y={baseline(cy, font)}>
+          {n}
+        </text>
+        {/* Colour is never the only signal (SPEC §10): a tick when done, a line when over. */}
+        {state === 'done' && <path d={`M ${cx - 3.5} ${under + 1.5} l 2.5 2.5 l 4.5 -4.5`} />}
+        {state === 'over' && <path d={`M ${cx - 5} ${under + 1} h 10`} />}
+      </g>
     )
   }
 
@@ -65,11 +82,21 @@ export function GameBoard({ level, board, touch }: GameBoardProps) {
         <g clipPath={zoomed ? `url(#${clip})` : undefined}>
           <g transform={`translate(${x} ${y}) scale(${cell})`}>
             <BoardLayer level={level} board={board} />
+            {flash.missed && (
+              <rect
+                key={flash.id}
+                className="mistake"
+                x={flash.missed.cell.c}
+                y={flash.missed.cell.r}
+                width={1}
+                height={1}
+              />
+            )}
           </g>
         </g>
         <g className="game-clues" fontSize={font}>
-          {level.cols.map((n, c) => clue('column', n, c))}
-          {level.rows.map((n, r) => clue('row', n, r))}
+          {level.cols.map((n, c) => clue('column', n, c, clues.cols[c]!))}
+          {level.rows.map((n, r) => clue('row', n, r, clues.rows[r]!))}
         </g>
       </svg>
       {zoomed && (

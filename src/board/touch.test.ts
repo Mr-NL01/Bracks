@@ -15,13 +15,15 @@ function play(setup: (b: Board) => void = () => {}, change: Partial<Tuning> = {}
     game,
     touch,
     start,
-    kind: (r: number, c: number) => cellView(game.board, r, c).kind,
+    kind: (r: number, c: number) => cellView(game.view().board, r, c).kind,
     /** All cells: . empty, x, ? unknown, - stub, # piece */
     row: (r: number) =>
       Array.from({ length: 10 }, (_, c) => {
-        const { kind } = cellView(game.board, r, c)
+        const { kind } = cellView(game.view().board, r, c)
         return { empty: '.', x: 'x', unknownTrack: '?', stub: '-', piece: '#', invalid: '!' }[kind]
       }).join(''),
+    /** The Undo button. */
+    undo: touch.undo,
     tap(x: number, y: number, wait = 1000) {
       time += wait
       touch.down({ x, y }, time)
@@ -30,7 +32,7 @@ function play(setup: (b: Board) => void = () => {}, change: Partial<Tuning> = {}
     },
     slide(...points: [number, number][]) {
       time += 1000
-      points.forEach(([x, y], i) => (i === 0 ? touch.down({ x, y }, time) : touch.move({ x, y })))
+      points.forEach(([x, y], i) => (i === 0 ? touch.down({ x, y }, time) : touch.move({ x, y }, time + 100 * i)))
       touch.up(time + 300)
     },
   }
@@ -52,7 +54,7 @@ describe('taps', () => {
     p.tap(3.5, 4.5)
     p.tap(3.5, 4.5, 100)
     expect(p.kind(4, 3)).toBe('unknownTrack')
-    p.game.undo()
+    p.undo()
     expect(p.game.board).toBe(p.start)
   })
 
@@ -65,7 +67,7 @@ describe('taps', () => {
     p.tap(3.5, 4.5, 800)
     p.tap(3.5, 4.5, 100)
     expect(p.kind(4, 3)).toBe('unknownTrack')
-    p.game.undo()
+    p.undo()
     expect(p.kind(4, 3)).toBe('x')
   })
 
@@ -102,7 +104,7 @@ describe('taps', () => {
   it('does not see a double tap after an undo in between', () => {
     const p = play()
     p.tap(3.5, 4.5)
-    p.game.undo()
+    p.undo()
     p.tap(3.5, 4.5, 100)
     expect(p.kind(4, 3)).toBe('x')
   })
@@ -113,7 +115,7 @@ describe('track slides', () => {
     const p = play(stubLeft)
     p.slide([0.5, 2.5], [9.5, 2.5])
     expect(p.row(2)).toBe('#########-')
-    p.game.undo()
+    p.undo()
     expect(p.game.board).toBe(p.start)
   })
 
@@ -198,7 +200,7 @@ describe('X slides', () => {
     const p = play((b) => placePiece(b, 6, 4, 'V'))
     p.slide([0.5, 6.5], [9.5, 6.5])
     expect(p.row(6)).toBe('xxxx#xxxxx')
-    p.game.undo()
+    p.undo()
     expect(p.game.board).toBe(p.start)
   })
 
@@ -209,7 +211,7 @@ describe('X slides', () => {
     expect(p.row(6)).toBe('.xxx#xxxxx')
     p.slide([0.5, 6.5], [7.5, 6.5])
     expect(p.row(6)).toBe('....#...xx')
-    p.game.undo()
+    p.undo()
     expect(p.game.board).toBe(crossed)
   })
 
@@ -247,20 +249,29 @@ describe('X slides', () => {
 })
 
 describe('two fingers', () => {
+  it('ignores movement in the first moments, until it is sure this is no pinch', () => {
+    const p = play()
+    p.touch.down({ x: 0.5, y: 0.5 }, 0)
+    p.touch.move({ x: 1.6, y: 0.5 }, 30)
+    expect(p.game.view().board).toBe(p.start)
+    p.touch.up(40)
+    expect(p.row(0)).toBe('xx........')
+  })
+
   it('takes back a slide that was really the start of a pinch', () => {
     const p = play()
     p.touch.down({ x: 0.5, y: 0.5 }, 0)
-    p.touch.move({ x: 1.6, y: 0.5 })
+    p.touch.move({ x: 1.6, y: 0.5 }, 100)
     expect(cellView(p.game.view().board, 0, 1).kind).toBe('x')
     p.touch.pinch()
     p.touch.up(100)
-    expect(p.game.view()).toEqual({ board: p.start, canUndo: false })
+    expect(p.game.view()).toMatchObject({ board: p.start, canUndo: false })
   })
 
   it('keeps a long slide when another finger touches by accident', () => {
     const p = play()
     p.touch.down({ x: 0.5, y: 0.5 }, 0)
-    p.touch.move({ x: 7.5, y: 0.5 })
+    p.touch.move({ x: 7.5, y: 0.5 }, 100)
     p.touch.pinch()
     expect(p.row(0)).toBe('xxxxxxxx..')
   })

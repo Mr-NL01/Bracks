@@ -1,9 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { fitView } from '../board/view'
 import { DEFAULT_TUNING } from '../data/config'
 import pool from '../data/pool.json'
 import { cellView } from '../engine/board'
+import { createCheck } from '../engine/check'
 import type { Level } from '../engine/level'
 import { App } from './App'
 import { boardAt, sampleLevels } from './boardSamples'
@@ -14,18 +15,18 @@ afterEach(cleanup)
 
 const samples = sampleLevels(pool as Level[])
 
-/** Screen position of the first empty cell, at the size the board has in tests. */
-function cellAt(level: Level) {
+/** Screen position of the first open cell that fits, at the size the board has in tests. */
+function cellAt(level: Level, fits: (cell: { r: number; c: number }) => boolean) {
   const board = boardAt(level, 'start')
   const view = fitView(level, { width: 390, height: 520 })
   for (let r = 0; r < level.h; r++) {
     for (let c = 0; c < level.w; c++) {
-      if (cellView(board, r, c).kind === 'empty') {
+      if (cellView(board, r, c).kind === 'empty' && fits({ r, c })) {
         return { clientX: view.x + (c + 0.5) * view.cell, clientY: view.y + (r + 0.5) * view.cell }
       }
     }
   }
-  throw new Error('no empty cell')
+  throw new Error('no such cell')
 }
 
 describe('board samples', () => {
@@ -35,17 +36,27 @@ describe('board samples', () => {
 
   it('fills in more track as the level progresses', () => {
     const level = samples[0]!
-    const track = (p: 'start' | 'halfway' | 'solved') => JSON.stringify(boardAt(level, p))
-    expect(new Set([track('start'), track('halfway'), track('solved')]).size).toBe(3)
+    const track = (p: 'start' | 'halfway' | 'almost') => JSON.stringify(boardAt(level, p))
+    expect(new Set([track('start'), track('halfway'), track('almost')]).size).toBe(3)
+  })
+})
+
+describe('almost finished samples', () => {
+  it('are never solved yet, but close', () => {
+    for (const level of samples) {
+      const progress = createCheck(level).progress(boardAt(level, 'almost'))
+      expect(progress).toBeGreaterThan(0.5)
+      expect(progress).toBeLessThan(1)
+    }
   })
 })
 
 describe('game board pages', () => {
   it('lists the levels and keeps the chosen progress in the links', async () => {
     render(<App path="/debug/board" />)
-    fireEvent.click(await screen.findByRole('tab', { name: 'Solved' }))
+    fireEvent.click(await screen.findByRole('tab', { name: 'Almost' }))
     const links = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
-    expect(links).toContain('/debug/board/32/solved')
+    expect(links).toContain('/debug/board/32/almost')
   })
 
   it('shows a level with its number, timer and every clue', async () => {
@@ -73,27 +84,51 @@ describe('game board pages', () => {
     expect(screen.queryByRole('button', { name: 'Fit' })).toBeNull()
   })
 
-  it('can be played: tap, double tap, undo', async () => {
+  it('can be played: X, mistakes, out of hearts, and starting over', async () => {
     const { container } = render(<App path="/debug/board/1/start" />)
     await screen.findByRole('heading', { name: 'Level 1' })
     const board = container.querySelector<HTMLElement>('.game-board')!
     const level = samples[0]!
-    const start = cellAt(level)
-    const tap = () => {
-      fireEvent.pointerDown(board, { pointerId: 1, ...start })
-      fireEvent.pointerUp(board, { pointerId: 1, ...start })
+    const check = createCheck(level)
+    const tap = (at: { clientX: number; clientY: number }) => {
+      fireEvent.pointerDown(board, { pointerId: 1, ...at })
+      fireEvent.pointerUp(board, { pointerId: 1, ...at })
     }
-    const crosses = () => container.querySelectorAll('[data-mark="x"]').length
+    const marks = (kind: string) => container.querySelectorAll(`[data-mark="${kind}"]`).length
     const undo = screen.getByRole<HTMLButtonElement>('button', { name: 'Undo' })
     expect(undo.disabled).toBe(true)
-    tap()
-    expect(crosses()).toBe(1)
-    tap()
-    expect(crosses()).toBe(0)
-    expect(container.querySelectorAll('[data-mark="unknown"]')).toHaveLength(1)
+    tap(cellAt(level, (cell) => !check.track(cell)))
+    expect(marks('x')).toBe(1)
     fireEvent.click(undo)
-    expect(container.querySelectorAll('[data-mark="unknown"]')).toHaveLength(0)
-    expect(undo.disabled).toBe(true)
+    expect(marks('x')).toBe(0)
+
+    const track = cellAt(level, check.track)
+    tap(track)
+    tap(track)
+    expect(marks('unknown')).toBe(1)
+    fireEvent.click(undo)
+    // An X on a track cell is taken away again and costs a heart.
+    const status = () => screen.getByRole('img', { name: /hearts/ }).getAttribute('aria-label')
+    for (const left of [2, 1, 0]) {
+      tap(track)
+      expect(marks('x')).toBe(1)
+      await waitFor(() => expect(status()).toBe(`${left} of 3 hearts`), { timeout: 1000 })
+      expect(marks('x')).toBe(0)
+    }
+    expect(screen.getByRole('dialog', { name: 'Out of hearts' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep going' }))
+    expect(status()).toBe('3 of 3 hearts')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('keeps touches on the board from the browser, but not those on buttons', async () => {
+    const { container } = render(<App path="/debug/board/32/start" />)
+    await screen.findByRole('heading', { name: 'Level 32' })
+    const board = container.querySelector<HTMLElement>('.game-board')!
+    // fireEvent returns false when the default was prevented.
+    expect(fireEvent.touchStart(board)).toBe(false)
+    fireEvent.wheel(board, { deltaY: -80, ctrlKey: true, clientX: 200, clientY: 250 })
+    expect(fireEvent.touchStart(screen.getByRole('button', { name: 'Fit' }))).toBe(true)
   })
 
   it('has a tuning panel that remembers its settings', async () => {

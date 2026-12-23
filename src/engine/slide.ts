@@ -1,4 +1,5 @@
 import { cellView, type Board } from './board'
+import type { Check } from './check'
 import { clearX, connect, crossOut, hasTrack, sameTrack, type Cell } from './game'
 import { DELTA, OPPOSITE, type Side } from './pieces'
 
@@ -42,6 +43,11 @@ export interface Slide {
   finger: SlidePoint
   /** The finger ran ahead past something in the way; it has to come back to the last cell first. */
   lost: boolean
+  /** The cell of the first wrong step. That step is not made. */
+  mistake: Cell | null
+  /** Ended by a mistake or because the level is solved: the finger does nothing any more. */
+  over: boolean
+  readonly check: Check | undefined
 }
 
 /** Finger positions are followed in small bits, so a fast swipe doesn't skip cells. */
@@ -50,7 +56,8 @@ const BIT = 0.2
 const LOST_AT = 1.5
 const FOUND_AT = 0.5
 
-export function startSlide(board: Board, at: Cell, finger: SlidePoint): Slide {
+/** With `check`, every step is compared with the solution before it is made (SPEC §4.2). */
+export function startSlide(board: Board, at: Cell, finger: SlidePoint, check?: Check): Slide {
   return {
     kind: hasTrack(board, at) ? 'track' : cellView(board, at.r, at.c).kind === 'x' ? 'x' : 'undecided',
     board,
@@ -61,20 +68,23 @@ export function startSlide(board: Board, at: Cell, finger: SlidePoint): Slide {
     moved: false,
     finger,
     lost: false,
+    mistake: null,
+    over: false,
+    check,
   }
 }
 
 export function moveSlide(s: Slide, to: SlidePoint, tuning: SlideTuning): void {
   const { x, y } = s.finger
   const bits = Math.max(1, Math.ceil(Math.hypot(to.x - x, to.y - y) / BIT))
-  for (let i = 1; i <= bits; i++) {
+  for (let i = 1; i <= bits && !s.over; i++) {
     follow(s, { x: x + ((to.x - x) * i) / bits, y: y + ((to.y - y) * i) / bits }, tuning)
   }
   s.finger = to
 }
 
 function follow(s: Slide, p: SlidePoint, tuning: SlideTuning): void {
-  for (;;) {
+  while (!s.over) {
     const dx = p.x - (s.at.c + 0.5)
     const dy = p.y - (s.at.r + 0.5)
     const far = Math.max(Math.abs(dx), Math.abs(dy))
@@ -136,6 +146,7 @@ function step(s: Slide, side: Side, tuning: SlideTuning): boolean {
   s.at = next
   s.dir = side
   s.moved = true
+  s.over = s.mistake !== null || (s.kind === 'track' && s.check?.solved(board) === true)
   return true
 }
 
@@ -144,10 +155,29 @@ function decide(b: Board, next: Cell): SlideKind {
   return cellView(b, next.r, next.c).kind === 'x' ? 'clear' : 'x'
 }
 
-/** The board after entering `next`, or null if that is not possible. */
+/**
+ * The board after entering `next`, or null if that is not possible. A wrong step is left out
+ * and noted in `mistake`.
+ */
 function apply(s: Slide, kind: SlideKind, side: Side, next: Cell): Board | null {
-  if (kind === 'track') return connect(s.board, s.at, side)
-  if (kind === 'x') return crossOut(s.board, [s.from, next])
+  if (kind === 'track') {
+    const board = connect(s.board, s.at, side)
+    if (!board || board === s.board || s.check?.edge(s.at, side) !== false) return board
+    s.mistake = next
+    return s.board
+  }
+  if (kind === 'x') {
+    let { board } = s
+    for (const cell of [s.from, next]) {
+      const crossed = crossOut(board, [cell])
+      if (crossed !== board && s.check?.track(cell)) {
+        s.mistake = cell
+        return board
+      }
+      board = crossed
+    }
+    return board
+  }
   if (kind === 'clear') return clearX(s.board, [next])
   return s.board
 }
