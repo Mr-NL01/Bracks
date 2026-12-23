@@ -19,7 +19,7 @@ html {
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 200ms ease, color 200ms ease;
@@ -124,7 +124,8 @@ body {
   border-radius: 8px;
 }
 
-.segmented button[aria-selected='true'] {
+.segmented button[aria-selected='true'],
+.segmented button[aria-pressed='true'] {
   background: var(--bg);
   color: var(--text);
 }
@@ -404,7 +405,8 @@ button.small {
   position: relative;
   height: 100dvh;
   overflow: hidden;
-  background: var(--bg);
+  /* A soft glow of the pack's colour behind the board; the edges stay plain, next to Safari's own bars. */
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--pack) 12%, var(--bg)), var(--bg));
   display: flex;
   flex-direction: column;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -499,7 +501,7 @@ button.small {
 .progress span {
   display: block;
   height: 100%;
-  background: var(--success);
+  background: var(--pack);
   border-radius: 5px;
 }
 
@@ -743,9 +745,9 @@ button.small {
 }
 
 .game-button.main {
-  color: var(--bg);
-  background: var(--rail);
-  border-color: var(--rail);
+  color: var(--on-pack);
+  background: var(--pack);
+  border-color: var(--pack);
 }
 
 a.game-button {
@@ -778,6 +780,69 @@ a.game-button {
   font-weight: 700;
   text-anchor: middle;
   font-variant-numeric: tabular-nums;
+}
+
+/* Board: tiles, X and track, in cell units */
+.board-base {
+  fill: var(--board);
+}
+
+.board-edge {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 0.05;
+}
+
+.cell {
+  fill: var(--cell);
+}
+
+.cell.unknown {
+  fill: var(--unknown);
+}
+
+.cell.given {
+  fill: var(--given);
+}
+
+[data-look='modern'] .cell {
+  stroke: var(--grid-line);
+  stroke-width: 0.03;
+}
+
+.crosses {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 0.09;
+  stroke-linecap: round;
+}
+
+.sleepers {
+  stroke: var(--sleeper);
+  stroke-width: 0.12;
+}
+
+.rails {
+  fill: none;
+  stroke: var(--rail);
+  stroke-width: 0.065;
+}
+
+.line {
+  fill: none;
+  stroke: var(--pack);
+  stroke-width: 0.28;
+  stroke-linecap: round;
+}
+
+.questions {
+  fill: var(--text);
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.look-switch {
+  margin-bottom: 4px;
 }
 
 .clue path {

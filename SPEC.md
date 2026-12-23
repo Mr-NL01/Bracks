@@ -387,6 +387,9 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
 - **No mascot, no characters, no trains as figures.** The track itself is the hero.
 - **Palette**: light warm grey board, cream cells, wood brown `#C98A4B` sleepers, navy rails `#1F2A44`, success green `#3BB273`, mistake red `#E5484D`, accent signal yellow `#FFC531`. Each pack tints the backdrop and accents.
 - **Typography**: rounded, friendly sans (e.g. *Nunito* or *Baloo 2*), self-hosted. Tabular figures for clues, timer and score.
+- **Two styles to choose from** (step 9; one stays): *Warm wood* (rounded cream tiles on a wooden base, navy rails on wooden sleepers, font Baloo 2) and *Clean modern* (thin grid, the track as one bold line in the pack's colour, font Nunito). Switch with the buttons on the debug game board list or in the Tune panel.
+- **Pack colours**: 1 orange, 2 teal, 3 blue, 4 purple, each with a lighter version for dark mode. Used for the progress bar, the main button, a soft glow behind the board and, in Clean modern, the track. Red and green are kept for mistakes and finished clues.
+- A test checks the contrast of all text and track colours in both styles, light and dark.
 - **Dark mode** (required): "night railway" palette (deep blue board, warm lamp glow on sleepers).
   - **Default = Auto**: the theme follows the phone/OS system setting (`prefers-color-scheme`). If the phone switches between light and dark (e.g. automatically at sunset), the app follows **live**, without a reload.
   - Settings can override this with **Light** or **Dark**; **Auto** is always the first and default option.

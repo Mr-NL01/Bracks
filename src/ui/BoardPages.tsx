@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Level } from '../engine/level'
 import { GameScreen } from './GameScreen'
+import { LookSwitch } from './LookSwitch'
 import { PROGRESS, boardAt, sampleLevels, type Progress } from './boardSamples'
 
 const LIST = '/debug/board'
@@ -43,6 +44,8 @@ export function BoardPage({ number, progress }: { number: number; progress: Prog
       level={level}
       board={board}
       number={number}
+      // The samples have no packs yet, so their tier picks the colour.
+      pack={level.difficulty?.tier}
       backHref={`${LIST}/${progress}`}
       nextHref={number < levels.length ? `${LIST}/${number + 1}/${progress}` : undefined}
       tunable
@@ -70,6 +73,7 @@ export function BoardListPage({ initial = 'start' }: { initial?: Progress }) {
           </button>
         ))}
       </div>
+      <LookSwitch />
       <div className="board-list">
         {levels.map((l, i) => (
           <a key={l.id} href={`${LIST}/${i + 1}/${progress}`}>

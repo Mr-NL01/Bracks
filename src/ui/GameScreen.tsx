@@ -6,6 +6,7 @@ import { createGame } from '../engine/game'
 import type { Level } from '../engine/level'
 import { OutOfHeartsCard, SolvedCard } from './GameCards'
 import { StatusBar, Timer } from './GameStatus'
+import { useLook } from './look'
 import { TuningPanel } from './TuningPanel'
 import { getTuning } from './tuning'
 
@@ -14,6 +15,8 @@ export interface GameScreenProps {
   /** The board to start from. For another level, render a new GameScreen (with a key). */
   board: Board
   number: number
+  /** Pack 1 to 4: gives the screen its colour. */
+  pack?: number
   backHref: string
   nextHref?: string
   /** Shows the button for the tuning panel (debug only). */
@@ -21,13 +24,14 @@ export interface GameScreenProps {
 }
 
 /** The game screen (SPEC §8): one level from the first move to solved. */
-export function GameScreen({ level, board: start, number, backHref, nextHref, tunable = false }: GameScreenProps) {
+export function GameScreen({ level, board: start, number, pack = 1, backHref, nextHref, tunable = false }: GameScreenProps) {
   const [{ game, touch }] = useState(() => {
     const game = createGame(start, level)
     return { game, touch: createTouch(game, getTuning) }
   })
   const view = useSyncExternalStore(game.subscribe, game.view)
   const [tuning, setTuning] = useState(false)
+  const look = useLook()
 
   useEffect(() => {
     const update = () => game.setActive(document.visibilityState === 'visible')
@@ -36,7 +40,7 @@ export function GameScreen({ level, board: start, number, backHref, nextHref, tu
   }, [game])
 
   return (
-    <main className="game">
+    <main className="game" data-pack={pack}>
       <header className="game-top">
         <a href={backHref} className="game-back" aria-label="Back">
           ‹
@@ -50,7 +54,7 @@ export function GameScreen({ level, board: start, number, backHref, nextHref, tu
         <Timer game={game} />
       </header>
       <StatusBar view={view} />
-      <GameBoard level={level} board={view.board} touch={touch} missed={view.missed} />
+      <GameBoard level={level} board={view.board} touch={touch} missed={view.missed} look={look} />
       <div className="game-actions">
         <button type="button" className="game-button" disabled={!view.canUndo} onClick={game.undo}>
           Undo

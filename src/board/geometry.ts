@@ -7,8 +7,8 @@ export const MARGIN = 0.32 // room for entrance/exit stubs on the bottom and rig
  * half the height of a digit lower. (`dominant-baseline: central` sits too high on the
  * iPhone's rounded font.)
  */
-export function baseline(middle: number, fontSize: number): number {
-  return middle + fontSize * 0.35
+export function baseline(middle: number, fontSize: number, digitHeight: number): number {
+  return middle + (fontSize * digitHeight) / 2
 }
 
 /** Total board width in cell units, used to convert rendered width into a cell size. */

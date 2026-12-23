@@ -1,0 +1,72 @@
+import type { CellView } from '../engine/board'
+import type { Port } from '../engine/level'
+import { pieceSides, type Side } from '../engine/pieces'
+
+/**
+ * The shapes of the track, in cell units (one cell = 1). A corner is a quarter circle around the
+ * corner of the cell, so rails and sleepers run on smoothly into the next cell.
+ */
+
+/** Distance of each rail from the middle of the track. */
+const RAIL = 0.13
+/** Half the length of a sleeper. */
+const SLEEPER = 0.25
+/** How far the entrance and exit stick out of the grid. */
+const STUB = 0.14
+
+const OUT: Record<Side, [number, number]> = { N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0] }
+
+const n = (v: number) => String(Math.round(v * 1000) / 1000)
+const line = (x1: number, y1: number, x2: number, y2: number) => `M${n(x1)} ${n(y1)}L${n(x2)} ${n(y2)}`
+
+/** A straight stretch from (x, y) in direction (dx, dy). */
+function straight(x: number, y: number, [dx, dy]: [number, number], length: number, sleepersAt: number[]): TrackShape {
+  const along = (off: number) => line(x - dy * off, y + dx * off, x - dy * off + dx * length, y + dx * off + dy * length)
+  return {
+    middle: along(0),
+    rails: along(RAIL) + along(-RAIL),
+    sleepers: sleepersAt
+      .map((t) => line(x + dx * t - dy * SLEEPER, y + dy * t + dx * SLEEPER, x + dx * t + dy * SLEEPER, y + dy * t - dx * SLEEPER))
+      .join(''),
+  }
+}
+
+export interface TrackShape {
+  /** One line through the middle. */
+  middle: string
+  rails: string
+  sleepers: string
+}
+
+/** The track in a cell, or null if there is none to draw. A loose end stops in the middle of the cell. */
+export function trackShape(view: CellView, r: number, c: number): TrackShape | null {
+  const x = c + 0.5
+  const y = r + 0.5
+  if (view.kind === 'stub') {
+    const [dx, dy] = OUT[view.side]
+    return straight(x + dx / 2, y + dy / 2, [-dx, -dy], 0.5, [0.125, 0.375])
+  }
+  if (view.kind !== 'piece') return null
+  const [a, b] = pieceSides(view.piece).map((s) => OUT[s]) as [[number, number], [number, number]]
+  if (a[0] === -b[0] && a[1] === -b[1]) return straight(x + a[0] / 2, y + a[1] / 2, b, 1, [0.125, 0.375, 0.625, 0.875])
+  // Turn around the corner between both sides. From there, side a lies towards -b and side b towards -a.
+  const kx = x + (a[0] + b[0]) / 2
+  const ky = y + (a[1] + b[1]) / 2
+  const sweep = b[0] * a[1] - b[1] * a[0] > 0 ? 1 : 0
+  const arc = (radius: number) =>
+    `M${n(kx - b[0] * radius)} ${n(ky - b[1] * radius)}A${n(radius)} ${n(radius)} 0 0 ${sweep} ${n(kx - a[0] * radius)} ${n(ky - a[1] * radius)}`
+  const sleeper = (degrees: number) => {
+    const cos = Math.cos((degrees * Math.PI) / 180)
+    const sin = Math.sin((degrees * Math.PI) / 180)
+    const dx = -b[0] * cos - a[0] * sin
+    const dy = -b[1] * cos - a[1] * sin
+    return line(kx + dx * (0.5 - SLEEPER), ky + dy * (0.5 - SLEEPER), kx + dx * (0.5 + SLEEPER), ky + dy * (0.5 + SLEEPER))
+  }
+  return { middle: arc(0.5), rails: arc(0.5 - RAIL) + arc(0.5 + RAIL), sleepers: [15, 45, 75].map(sleeper).join('') }
+}
+
+/** The entrance or exit: a bit of track outside the grid. */
+export function portShape(p: Port): TrackShape {
+  const [dx, dy] = OUT[p.side]
+  return straight(p.c + 0.5 + dx / 2, p.r + 0.5 + dy / 2, [dx, dy], STUB, [0.07])
+}

@@ -11,7 +11,7 @@ afterEach(cleanup)
 
 describe('centred text', () => {
   it('puts the baseline half a digit below the middle', () => {
-    expect(baseline(10, 20)).toBeCloseTo(17)
+    expect(baseline(10, 20, 0.7)).toBeCloseTo(17)
   })
 
   it("does not lean on the browser's own centring, which is off on iPhone", () => {

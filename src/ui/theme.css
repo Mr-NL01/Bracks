@@ -5,26 +5,31 @@
  * Each token is light-dark(<light>, <dark>). Which one applies follows color-scheme:
  * - default ("auto"): both, so the browser follows the system setting live;
  * - override: <html data-theme="light|dark"> (set from settings, step 12).
+ *
+ * There are two styles to choose from in step 9: "wood" (default) and <html data-look="modern">.
  */
 :root {
   color-scheme: light dark;
 
+  --font: 'Baloo 2', ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
   --bg: light-dark(#f4f1ec, #121a2e);
   --surface: light-dark(#fffaf2, #1b2540);
   --text: light-dark(#1f2a44, #eef0f6);
-  --text-muted: light-dark(#6b7286, #9aa3bb);
+  --text-muted: light-dark(#6b6a74, #9aa3bb);
   --border: light-dark(#e3ddd3, #2b3656);
 
   /* Board */
-  --cell: light-dark(#fffaf2, #1b2540);
+  --board: light-dark(#d9c4a3, #0c1222); /* between the tiles */
+  --cell: light-dark(#fffaf0, #1e2946);
   --grid-line: light-dark(#d9d1c4, #33406a);
-  --given: light-dark(#e6dccd, #2c3a63);
-  --unknown: light-dark(#fdeec2, #3a3f5c); /* `?` tile */
-  --mark: light-dark(#a39b8d, #6d7aa3); /* X */
+  --given: light-dark(#ecdcc0, #33426f);
+  --unknown: light-dark(#ffe9ad, #4a4a5e); /* `?` tile */
+  --mark: light-dark(#b0a28c, #66749f); /* X */
 
   /* Track (night railway: warm lamp glow on sleepers) */
-  --rail: light-dark(#1f2a44, #c9d1e6);
-  --sleeper: light-dark(#c98a4b, #e0a565);
+  --rail: light-dark(#1f2a44, #dfe5f5);
+  --sleeper: light-dark(#c98a4b, #d9964f);
 
   /* Signals */
   --accent: light-dark(#ffc531, #ffd25e);
@@ -33,6 +38,38 @@
   /* The same signals for small text, dark enough to read */
   --success-text: light-dark(#1e7a4a, #4cc685);
   --mistake-text: light-dark(#c2262c, #f58187);
+
+  /* Every pack of 25 levels has its own colour; these are for pack 1 */
+  --pack: light-dark(#b95107, #ffb454);
+  --on-pack: light-dark(#fffaf2, #14192b);
+}
+
+[data-pack='2'] {
+  --pack: light-dark(#0f766e, #5ccfc4);
+}
+
+[data-pack='3'] {
+  --pack: light-dark(#3f5fcf, #93a9ff);
+}
+
+[data-pack='4'] {
+  --pack: light-dark(#8e3fab, #dc9ff2);
+}
+
+:root[data-look='modern'] {
+  --font: 'Nunito', ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --bg: light-dark(#f5f6f8, #0f1218);
+  --surface: light-dark(#ffffff, #1a1f29);
+  --text: light-dark(#1b2130, #eef0f4);
+  --text-muted: light-dark(#646c7c, #98a1b2);
+  --border: light-dark(#dfe2e8, #2c3340);
+
+  --cell: light-dark(#ffffff, #181d27);
+  --grid-line: light-dark(#dde1e8, #303846);
+  --given: light-dark(#e9ecf2, #2a313e);
+  --unknown: light-dark(#fff1c9, #413d30);
+  --mark: light-dark(#aab1be, #667083);
 }
 
 :root[data-theme='light'] {
