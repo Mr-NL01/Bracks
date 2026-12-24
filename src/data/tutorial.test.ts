@@ -116,8 +116,18 @@ describe('a guided move', () => {
   })
 })
 
-it('costs no hearts in practice, but does count the mistake', () => {
+it('never runs out of hearts in practice, but does count the mistakes', () => {
   const game = start(0)
-  game.mistake({ cell: { r: 0, c: 0 }, side: null })
-  expect(game.view()).toMatchObject({ hearts: 3, mistakes: 1, status: 'playing' })
+  const miss = () => game.mistake({ cell: { r: 0, c: 0 }, side: null })
+  miss()
+  game.refill()
+  expect(game.view()).toMatchObject({ hearts: 2, mistakes: 1, status: 'playing' })
+  miss()
+  miss()
+  expect(game.view()).toMatchObject({ hearts: 0, mistakes: 3, status: 'playing' })
+  // Closed before the new hearts came.
+  const again = createGame(boardFromLevel(levels[0]!), levels[0]!, () => 0, game.save()!, { practice: true })
+  expect(again.view()).toMatchObject({ hearts: 3, mistakes: 3, status: 'playing' })
+  game.refill()
+  expect(game.view()).toMatchObject({ hearts: 3, mistakes: 3, status: 'playing' })
 })

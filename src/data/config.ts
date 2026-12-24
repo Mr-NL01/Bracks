@@ -96,6 +96,9 @@ export const MOTION = {
   hintCard: 350,
   /** To the next level: the old one slides out, then the new one slides in and its cells appear. */
   slide: 260,
+  /** In the first levels: from losing the last heart to the three new ones, and how long the text about them stays. */
+  refill: 1200,
+  refilled: 3000,
   /** What replaces all movement with "Reduce Motion" on. */
   fade: 200,
 }

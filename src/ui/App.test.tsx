@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { pathCells } from '../board/guide'
 import { fitView } from '../board/view'
-import { GUIDE } from '../data/config'
+import { GUIDE, MOTION } from '../data/config'
 import { LEVELS } from '../data/levels'
 import { TUTORIAL } from '../data/tutorial'
 import { cellView } from '../engine/board'
@@ -92,7 +92,7 @@ describe('level grid', () => {
 })
 
 describe('playing', () => {
-  // Level 4: mistakes cost no hearts in the first three.
+  // Level 4: hearts come back in the first three.
   const fourth = LEVELS[3]!
   const level = LEVELS[0]!
   const start = boardFromLevel(fourth)
@@ -120,6 +120,32 @@ describe('playing', () => {
     expect(hearts()).toBe('2 of 3 hearts')
     expect(marks()).toBe(before)
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Undo' }).disabled).toBe(false)
+  })
+
+  it('gives new hearts in the first levels when the last one is gone', async () => {
+    const { container } = open('/level/1')
+    const open1 = boardFromLevel(level)
+    const empty = cells.filter((cell) => !createCheck(level).track(cell) && cellView(open1, cell.r, cell.c).kind === 'empty')
+    const hearts = () => screen.getByRole('img', { name: /hearts/ }).getAttribute('aria-label')
+    for (const [i, cell] of empty.slice(0, 3).entries()) {
+      touch(level, [cell])
+      touch(level, [cell])
+      expect(hearts()).toBe(`${2 - i} of 3 hearts`)
+      // The X of the mistake is red once; put there again, it is an ordinary one.
+      const red = () => container.querySelectorAll('.mistake-cross').length
+      expect(red()).toBe(1)
+      for (const marks of [0, 1]) {
+        // Not a double tap.
+        await act(() => new Promise((done) => setTimeout(done, 400)))
+        touch(level, [cell])
+        expect(container.querySelectorAll('[data-mark="x"]')).toHaveLength(i + marks)
+        expect(red()).toBe(0)
+      }
+    }
+    await act(() => new Promise((done) => setTimeout(done, MOTION.refill)))
+    expect(hearts()).toBe('3 of 3 hearts')
+    expect(screen.getByText('Three new hearts! Keep practising.')).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('keeps the result, opens the next level, and compares the time on a replay', () => {

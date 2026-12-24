@@ -47,7 +47,7 @@ const offline = VitePWA({
   injectRegister: false,
   manifest: false, // it is in /public
   workbox: {
-    globPatterns: ['**/*.{html,js,css,woff2,svg,webmanifest}', 'icon-*.png'],
+    globPatterns: ['**/*.{html,js,css,woff2,svg,webmanifest}', '*icon*.png'],
     navigateFallback: '/index.html',
     cleanupOutdatedCaches: true,
   },

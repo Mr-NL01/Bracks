@@ -72,7 +72,7 @@ export const TUTORIAL: Record<string, TutorialStep[]> = {
       line: column(7),
     },
     { text: 'Track in the right cell can still be connected the wrong way. Just slide again to change it.' },
-    { text: 'Track in a wrong cell costs a heart. Not in these first three levels: here you can practise.' },
+    { text: 'Track in a wrong cell costs a heart. In these first three levels you get new ones when they are gone.' },
     { text: 'Stuck? The Hint button shows the next step, and why. In these first three levels it is free. Good luck!', button: 'Play' },
   ],
 }

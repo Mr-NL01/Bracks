@@ -42,7 +42,7 @@ async function main() {
     await page.screenshot({ path: join(out, file) })
     await page.close()
   }
-  for (const size of [180, 192, 512]) await save(`icon-${size}.png`, size, size, 1, `">${drawing({ size })}`)
+  for (const [file, size] of [['apple-touch-icon', 180], ['icon-192', 192], ['icon-512', 512]]) await save(`${file}.png`, size, size, 1, `">${drawing({ size })}`)
   for (const [w, h, scale] of iphones) {
     for (const theme of ['light', 'dark']) {
       await save(`launch/${w}x${h}@${scale}-${theme}.png`, w, h, scale, `background:${colors[theme]}">${drawing({ size: 112, round: 230 })}`)

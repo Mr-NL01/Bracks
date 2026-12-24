@@ -11,6 +11,18 @@ body,
   margin: 0;
 }
 
+/* Where the screen starts, below the notch */
+:root {
+  --top: env(safe-area-inset-top);
+}
+
+/* On the home screen, the iPhone blurs a strip below the status bar too (step 15 playtest) */
+@media (display-mode: standalone) {
+  :root {
+    --top: calc(env(safe-area-inset-top) + 20px);
+  }
+}
+
 /* On html too: Safari paints the area behind its toolbar with it. */
 html {
   background: var(--bg);
@@ -35,7 +47,7 @@ body {
 .debug {
   max-width: 560px;
   margin: 0 auto;
-  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+  padding: max(12px, var(--top)) max(12px, env(safe-area-inset-right))
     max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
@@ -364,7 +376,7 @@ button.small {
   background: radial-gradient(closest-side, color-mix(in srgb, var(--pack) 12%, var(--bg)), var(--bg));
   display: flex;
   flex-direction: column;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: var(--top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
@@ -457,6 +469,18 @@ button.small {
   stroke: var(--text-muted);
 }
 
+.heart.fresh {
+  animation: pop-in var(--ms-combo) cubic-bezier(0.3, 1.9, 0.5, 1) backwards;
+}
+
+.heart.fresh:nth-child(2) {
+  animation-delay: 100ms;
+}
+
+.heart.fresh:nth-child(3) {
+  animation-delay: 200ms;
+}
+
 .progress {
   height: 10px;
   overflow: hidden;
@@ -507,6 +531,12 @@ button.small {
   background: var(--pack);
   border-radius: 12px;
   animation: hint-in var(--ms-hint) cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+
+.connect-hint .brief {
+  animation:
+    hint-in var(--ms-hint) cubic-bezier(0.2, 0.7, 0.3, 1) backwards,
+    fade-out var(--ms-refilled) ease-in forwards;
 }
 
 @keyframes hint-in {
@@ -804,6 +834,14 @@ button.small {
   }
 
   .connect-hint span {
+    animation: fade-in var(--ms-hint) ease-out;
+  }
+
+  .connect-hint .brief {
+    animation: fade-out var(--ms-refilled) ease-in forwards;
+  }
+
+  .heart.fresh {
     animation: fade-in var(--ms-hint) ease-out;
   }
 
@@ -1409,7 +1447,7 @@ a.game-button {
   display: flex;
   flex-direction: column;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--pack) 12%, var(--bg)), var(--bg));
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: var(--top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
@@ -2162,7 +2200,7 @@ a.game-button:active,
 /* Under the header, so the logo stays where it is */
 .home .update {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 56px);
+  top: calc(var(--top) + 56px);
   z-index: 1;
 }
 

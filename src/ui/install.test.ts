@@ -14,7 +14,7 @@ it('opens like an app, in the colours of the game', () => {
 })
 
 it('has every icon and launch screen it mentions', () => {
-  const icon = /rel="apple-touch-icon" href="([^"]+)"/.exec(html)![1]!
+  const icon = /rel="apple-touch-icon"[^>]* href="([^"]+)"/.exec(html)![1]!
   const screens = launch.iphones.flatMap(([w, h, scale]) => ['light', 'dark'].map((theme) => `/launch/${w}x${h}@${scale}-${theme}.png`))
   const wanted = [icon, ...manifest.icons.map((i) => i.src), ...screens]
   expect(wanted.filter((f) => !files.includes(f))).toEqual([])
