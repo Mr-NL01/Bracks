@@ -1,6 +1,6 @@
 import { ENDLESS } from '../data/config'
 import { DEFAULT_ENDLESS, settingsKey, type EndlessSettings } from '../generator/endless'
-import { navigate } from './navigation'
+import { cameFrom, navigate } from './navigation'
 import { changeSettings, dropEndless, useSave } from './save'
 import { SIZES } from './sizes'
 
@@ -26,7 +26,7 @@ export function GeneratorSettingsPage() {
   return (
     <main className="screen settings">
       <header className="screen-top">
-        <a href="/settings" className="game-back" aria-label="Back" data-up>
+        <a href={cameFrom() ?? '/settings'} className="game-back" aria-label="Back" data-up>
           ‹
         </a>
         <h1>Level generator</h1>

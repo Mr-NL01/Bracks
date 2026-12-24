@@ -14,7 +14,8 @@ import { OutOfHeartsCard } from './GameCards'
 import { StatusBar, Timer } from './GameStatus'
 import { HintMenu, SmartHintCard } from './HintCards'
 import { createHints } from './hints'
-import { CogIcon, Tickets } from './icons'
+import { PauseIcon, Tickets } from './icons'
+import { PauseMenu } from './PauseMenu'
 import { reducedMotion } from './reducedMotion'
 import type { Outcome, Solved } from './save'
 import { StatsCard } from './StatsCard'
@@ -42,7 +43,8 @@ export interface GameScreenProps {
   /** Where "Levels" on the stats card goes; without it, back. */
   levelsHref?: string
   levelsLabel?: string
-  settingsHref?: string
+  /** Endless only: the settings for new levels, in the pause menu. */
+  generatorHref?: string
   nextHref?: string
   /** Shows the next level in place. Without it, the button is a normal link to `nextHref`. */
   onNext?: () => void
@@ -143,7 +145,7 @@ function useRoom() {
 
 /** The game screen (SPEC §8): one level from the first move to the stats card. */
 export function GameScreen(props: GameScreenProps) {
-  const { level, number, title = `Level ${number}`, levelsLabel, pack = 1, backHref, levelsHref = backHref, settingsHref, nextHref, onNext, arriving = false, tickets, tutorial: steps, onTutorialEnd, onTutorialSkip, practice = false, tunable = false } = props
+  const { level, number, title = `Level ${number}`, levelsLabel, pack = 1, backHref, levelsHref = backHref, generatorHref, nextHref, onNext, arriving = false, tickets, tutorial: steps, onTutorialEnd, onTutorialSkip, practice = false, tunable = false } = props
   const [{ game, touch, hints, result, pieces }] = useState(() => createSession(props))
   const view = useSyncExternalStore(game.subscribe, game.view)
   const [tuning, setTuning] = useState(false)
@@ -164,9 +166,10 @@ export function GameScreen(props: GameScreenProps) {
     [level, hints],
   )
   const [leaving, setLeaving] = useState(false)
+  const [paused, setPaused] = useState(false)
 
   useEffect(() => {
-    const update = () => game.setActive(document.visibilityState === 'visible')
+    const update = () => game.setActive(!paused && document.visibilityState === 'visible')
     update()
     document.addEventListener('visibilitychange', update)
     return () => {
@@ -174,7 +177,7 @@ export function GameScreen(props: GameScreenProps) {
       // Leaving the screen: stops the clock, and saves the time.
       game.setActive(false)
     }
-  }, [game])
+  }, [game, paused])
 
   useEffect(() => {
     if (!leaving || !onNext) return
@@ -195,6 +198,11 @@ export function GameScreen(props: GameScreenProps) {
   const smartHint = () => {
     const hint = hints.smart()
     setHelp(hint && { kind: 'smart', hint })
+  }
+  const restart = () => {
+    setPaused(false)
+    setHelp(null)
+    game.retry()
   }
   const apply = (hint: Hint) => {
     setHelp(null)
@@ -217,10 +225,10 @@ export function GameScreen(props: GameScreenProps) {
         </div>
         <div className="game-top-right">
           <Timer game={game} done={phase !== null} />
-          {settingsHref && phase === null && (
-            <a href={settingsHref} className="icon-button" aria-label="Settings">
-              <CogIcon />
-            </a>
+          {phase === null && (
+            <button type="button" className="icon-button" aria-label="Pause" disabled={view.status !== 'playing'} onClick={() => setPaused(true)}>
+              <PauseIcon />
+            </button>
           )}
         </div>
       </header>
@@ -280,6 +288,15 @@ export function GameScreen(props: GameScreenProps) {
         <SmartHintCard ref={hintCard} hint={help.hint} onApply={() => apply(help.hint)} onClose={() => setHelp(null)} />
       )}
       {tuning && <TuningPanel onClose={() => setTuning(false)} />}
+      {paused && (
+        <PauseMenu
+          title={`${title} · ${level.w}×${level.h}`}
+          // Not during the tutorial, which goes step by step, nor before the first move.
+          onRestart={tutorial || !game.save() ? undefined : restart}
+          onResume={() => setPaused(false)}
+          generatorHref={generatorHref}
+        />
+      )}
       {view.status === 'outOfHearts' && <OutOfHeartsCard game={game} />}
       {phase !== null && phase !== 'card' && (
         <button type="button" className="skip" onClick={skipLight}>

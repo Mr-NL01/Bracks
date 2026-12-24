@@ -56,7 +56,7 @@ function Play({ now, number, arriving, onNext }: { now: EndlessGame; number: num
       arriving={arriving}
       backHref="/"
       levelsLabel="Home"
-      settingsHref="/settings"
+      generatorHref="/settings/generator"
       nextHref="/endless"
       onNext={onNext}
     />

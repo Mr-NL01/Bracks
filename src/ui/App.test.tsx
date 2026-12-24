@@ -332,6 +332,66 @@ describe('your stats', () => {
   })
 })
 
+describe('pause menu', () => {
+  const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
+  const FOUR = LEVELS[3]!
+  const emptyCell = () =>
+    [...Array(FOUR.w * FOUR.h).keys()]
+      .map((i) => ({ r: Math.floor(i / FOUR.w), c: i % FOUR.w }))
+      .find((c) => !createCheck(FOUR).track(c) && cellView(boardFromLevel(FOUR), c.r, c.c).kind === 'empty')!
+
+  it('has only what belongs to the level, and stops the clock', async () => {
+    pretendSolved(3)
+    finishTutorial()
+    open('/level/4')
+    fireEvent.click(button('Pause'))
+    expect(button('Restart').disabled).toBe(true)
+    expect(screen.queryByText('Reset progress')).toBeNull()
+    expect(screen.queryByText('Level generator')).toBeNull()
+    expect(link('Home').getAttribute('href')).toBe('/')
+    fireEvent.click(button('Resume'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    touch(FOUR, [emptyCell()])
+    await settle()
+    fireEvent.click(button('Pause'))
+    const saved = () => getSave().games[FOUR.id]!.elapsed
+    const at = saved()
+    await act(() => new Promise((done) => setTimeout(done, 60)))
+    fireEvent.click(button('Resume'))
+    expect(saved() - at).toBeLessThan(30)
+  })
+
+  it('restarts the level, but asks first', async () => {
+    pretendSolved(3)
+    finishTutorial()
+    open('/level/4')
+    touch(FOUR, [emptyCell()])
+    await settle()
+    const marks = () => document.querySelectorAll('[data-mark="x"]').length
+    expect(marks()).toBe(1)
+    fireEvent.click(button('Pause'))
+    fireEvent.click(button('Restart'))
+    fireEvent.click(button('Cancel'))
+    expect(marks()).toBe(1)
+    fireEvent.click(button('Restart'))
+    fireEvent.click(button('Restart'))
+    expect(marks()).toBe(0)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(getSave().games[FOUR.id]).toBeUndefined()
+  })
+
+  it('leads to the generator from an endless level, and back', async () => {
+    changeSettings({ generator: { ...DEFAULT_ENDLESS, w: 8, h: 8 } })
+    open('/endless')
+    await waitFor(() => heading('Endless 1'), { timeout: 8000 })
+    fireEvent.click(button('Pause'))
+    fireEvent.click(link('Level generator'))
+    expect(heading('Level generator')).toBeTruthy()
+    expect(link('Back').getAttribute('href')).toBe('/endless')
+  }, 20_000)
+})
+
 describe('endless', () => {
   const small = { ...DEFAULT_ENDLESS, w: 8, h: 8 }
   const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name })

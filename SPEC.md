@@ -146,7 +146,7 @@ Details that matter:
 ### 4.4 Time
 
 - The timer **starts at your first move** (not when the board appears) and **stops when the last piece is placed**.
-- It **pauses** when the pause sheet is open or the app goes to the background.
+- It **pauses** when the pause menu is open or the app goes to the background.
 - The timer is **always shown at the top of the game screen** (`mm:ss`, tabular figures so it doesn't jitter).
 - It also stands still while the Out of hearts dialog is open. That dialog is in the middle of the screen, with the rest a bit darker.
 - Time doesn't affect stars. It's a personal record to beat on replay.
@@ -387,7 +387,7 @@ Difficulty score = weighted sum of technique uses + a bonus for how often the so
 
 ```
 Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next level (Game)
-            │        └─▶ Pause sheet (resume · restart · settings · home)
+            │        └─▶ Pause menu (resume · restart · home · dark mode · reduced motion)
             ├─▶ Levels (4 pages × 25)
             ├─▶ Endless (§6.4)
             ├─▶ Your stats
@@ -399,10 +399,11 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
 | **Splash** | Logo animates in (rails draw left → right, sleepers drop in) and fades into Home. Under 1.5 s. |
 | **Home** | Bracks logo (animated rails underline), big **Continue · Level N** button, **Levels**, **Endless** and **Your stats** buttons, ticket + star counters, settings cog. Clean and typographic, with no characters. |
 | **Levels** | §6.3: 4 pages × 25 tiles (5 × 5), with stars and best time. |
-| **Game** | Top bar: back · Level N with the board size below it · **timer** · settings. Second row: hearts · progress bar. Board with clues. Under the board: Undo. Bottom: Smart Hint 💡 and Reveal 🔍 with ticket costs. |
+| **Game** | Top bar: back · Level N with the board size below it · **timer** · pause. Second row: hearts · progress bar. Board with clues. Under the board: Undo. Bottom: Smart Hint 💡 and Reveal 🔍 with ticket costs. |
+| **Pause menu** | Opens with the pause button in a level; the clock stops. Resume, Restart (asks first; not during the tutorial), Home, dark mode and reduced motion. In endless also Level generator. Nothing about the whole game, such as reset progress. |
 | **Level stats** | §9.4: short stats card + **Next level**. |
 | **Your stats** | Overall: levels solved, total stars, 3-star rate, total play time, hints used, best combo, track laid, and the average best time per board size. Endless has its own part (§6.4). Opens from Home. |
-| **Settings** | Level generator (§6.4), reduced motion, dark mode (**auto** = follow system, default / light / dark), haptics (Android only), replay tutorial, reset progress (with confirm). |
+| **Settings** | Level generator (§6.4), reduced motion, dark mode (**auto** = follow system, default / light / dark), haptics (Android only), replay tutorial, reset progress (with confirm). Opens only from Home. |
 
 ---
 
@@ -628,6 +629,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-24 | New versions wait for a tap on Update, or for the next fresh start, so a game is never interrupted (step 15) |
 | 2026-12-24 | In levels 1 to 3 mistakes do cost hearts, and three new ones come when they are gone, so the hearts match the stars. An X placed again where a mistake was made is no longer red (step 15 playtest) |
 | 2026-12-24 | Endless levels only need steps that Smart Hints can explain, and the next one is made while you play (step 16) |
+| 2026-12-24 | A level has its own short pause menu instead of the full settings, which now open only from Home (step 16 playtest) |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).
 

@@ -1,27 +1,15 @@
 import { useState } from 'react'
 import { buildDate, buildLabel } from './buildInfo'
 import { Dialog } from './GameCards'
+import { MotionSwitch, ThemeChoice } from './LookSettings'
 import { cameFrom, navigate } from './navigation'
 import { reducedMotion } from './reducedMotion'
 import { UpdateNotice } from './UpdateNotice'
-import { THEMES, changeSettings, replayTutorial, resetProgress, useSave } from './save'
+import { replayTutorial, resetProgress, useSave } from './save'
 
-function Choice<T extends string>({ name, options, value, onChange }: { name: string; options: readonly T[]; value: T; onChange: (v: T) => void }) {
-  return (
-    <div className="segmented" role="group" aria-label={name}>
-      {options.map((option) => (
-        <button key={option} type="button" aria-pressed={option === value} onClick={() => onChange(option)}>
-          {option[0]!.toUpperCase() + option.slice(1)}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-/** Settings (SPEC §8). Every change works right away and is saved. */
+/** Settings (SPEC §8), opened from Home; a level has its own short menu. Every change works right away and is saved. */
 export function SettingsPage() {
-  const { settings } = useSave()
-  // Follows the phone until the player chooses.
+  useSave()
   const reduced = reducedMotion()
   const [reset, setReset] = useState<'ask' | 'done' | null>(null)
   return (
@@ -37,20 +25,11 @@ export function SettingsPage() {
       <div className="settings-list">
         <section>
           <h2>Dark mode</h2>
-          <Choice name="Dark mode" options={THEMES} value={settings.theme} onChange={(theme) => changeSettings({ theme })} />
+          <ThemeChoice />
           <p>Auto follows your phone.</p>
         </section>
         <section>
-          <button
-            type="button"
-            className="switch"
-            role="switch"
-            aria-checked={reduced}
-            onClick={() => changeSettings({ motion: reduced ? 'full' : 'less' })}
-          >
-            Reduced motion
-            <i />
-          </button>
+          <MotionSwitch />
           <p>{reduced ? 'Calm fades only. Turn this off to see all animations.' : 'You see all animations.'} This only changes Bracks, not your phone.</p>
         </section>
         <section>
