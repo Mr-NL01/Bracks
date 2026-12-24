@@ -16,7 +16,7 @@ import { HintMenu, SmartHintCard } from './HintCards'
 import { createHints } from './hints'
 import { CogIcon, Tickets } from './icons'
 import { reducedMotion } from './reducedMotion'
-import type { Outcome } from './save'
+import type { Outcome, Solved } from './save'
 import { StatsCard } from './StatsCard'
 import { TutorialPanel } from './TutorialPanel'
 import { TuningPanel } from './TuningPanel'
@@ -50,7 +50,7 @@ export interface GameScreenProps {
   /** Gets the game after every move, and when the player leaves; null when there is nothing to keep. */
   onSave?: (game: SavedGame | null) => void
   /** Keeps the result and says how the time compares with the best one. */
-  onSolved?: (result: { stars: number; time: number; score: number }) => Outcome
+  onSolved?: (result: Solved) => Outcome
   /** Tickets for hints; without it, there are no hints. */
   tickets?: number
   /** Pays for a hint; false if that is not possible. */
@@ -79,7 +79,7 @@ function createSession({ level, board, saved, onSave, onSolved, onSpend, practic
       result = null
     } else if (!result) {
       const stars = starsFor({ mistakes, hints, keptGoing })
-      const record = onSolved?.({ stars, time: game.elapsed(), score: score.points })
+      const record = onSolved?.({ stars, time: game.elapsed(), score: score.points, hints, bestCombo: score.best })
       result = { stars, record: record ?? { previous: null, isBest: false, tickets: 0 } }
     }
     keep()

@@ -393,7 +393,7 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
 | **Levels** | §6.3: 4 pages × 25 tiles (5 × 5), with stars and best time. |
 | **Game** | Top bar: back · Level N with the board size below it · **timer** · settings. Second row: hearts · progress bar. Board with clues. Under the board: Undo. Bottom: Smart Hint 💡 and Reveal 🔍 with ticket costs. |
 | **Level stats** | §9.4: short stats card + **Next level**. |
-| **Your stats** | Overall: levels solved, total stars, 3-star rate, total play time, average time per size, hints used. |
+| **Your stats** | Overall: levels solved, total stars, 3-star rate, total play time, hints used, best combo, track laid, and the average best time per board size. Opens from Home. |
 | **Settings** | Level generator (§6.4), reduced motion, dark mode (**auto** = follow system, default / light / dark), haptics (Android only), replay tutorial, reset progress (with confirm). |
 
 ---
@@ -502,6 +502,13 @@ A short card, readable in about 3 seconds:
 | Hosting | **Netlify** (free plan), connected to the GitHub repo | Works with a private repo (GitHub Pages needs a paid GitHub plan for that); a free **preview link for every pull request**, so each step can be tested on the phone before merging. Updating the main address costs credits, so that only happens for merges with `[release]` in the pull request title |
 | CI | GitHub Actions | Type check, tests and build on every pull request |
 
+**Installed app** (step 15)
+- The service worker stores all files on the phone after the first visit, so everything works without internet. The launch pictures are left out: the iPhone gets those when the app is installed.
+- A new version is downloaded quietly and waits. Home and Settings then show "There is a new version · Update"; never during a level. Without a tap it starts by itself once the app was fully closed.
+- The game looks for a new version when it opens, and when the player comes back after half an hour or more.
+- Icon and launch screens are drawn by `tools/icons.cjs`; a new iPhone screen size goes in `tools/launch.json`.
+- On an iPhone the installed app has its own storage: progress made in Safari does not move along.
+
 **Code layout**
 
 ```
@@ -537,8 +544,8 @@ The **engine and solver have no UI dependencies**, so the game, the generator an
   taught: levelId[],      // tutorial done or skipped (step 14)
   spent: number,          // tickets spent on hints; what was earned follows from `levels` (step 13)
   settings: { theme: 'auto' | 'light' | 'dark', motion: 'auto' | 'full' | 'less' },  // both 'auto' at first
+  stats: { totalTimeMs, hintsUsed, trackLaid, bestCombo },   // added up over all games, also unfinished ones and replays (step 15)
   // Later steps:
-  stats: { totalTimeMs, trackLaid, hintsUsed, bestCombo },   // step 15
   settings.generator: { size, coverage, straightness, maxStraight, extraGivens, lookAhead },  // step 16
   endless: { played: number, bestTimeMs: { [size]: number } },                                // step 16
 }
@@ -608,6 +615,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-24 | A slide that starts on an X clears X marks. The twinkle takes 40% longer, and the stats card starts coming up before it is done (step 13 playtest) |
 | 2026-12-24 | The tutorial guides the first moves of levels 1 to 3 on the board itself, instead of extra given pieces (step 14) |
 | 2026-12-24 | Hints are free in levels 1 to 3, so nobody starts level 4 with fewer than 5 tickets (step 14 playtest) |
+| 2026-12-24 | New versions wait for a tap on Update, or for the next fresh start, so a game is never interrupted (step 15) |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).
 

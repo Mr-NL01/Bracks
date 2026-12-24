@@ -1,12 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#1F2A44"/>
-  <g fill="#C98A4B">
-    <rect x="12" y="18" width="8" height="28" rx="2"/>
-    <rect x="28" y="18" width="8" height="28" rx="2"/>
-    <rect x="44" y="18" width="8" height="28" rx="2"/>
-  </g>
-  <g fill="#FFC531">
-    <rect x="6" y="23" width="52" height="5" rx="2.5"/>
-    <rect x="6" y="36" width="52" height="5" rx="2.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs><clipPath id="c"><rect width="1024" height="1024" rx="230"/></clipPath></defs>
+  <g clip-path="url(#c)">
+    <rect width="1024" height="1024" fill="#c65d12"/>
+    <g fill="#7a3503"><rect x="-172" y="-33" width="344" height="66" rx="14" transform="translate(400.0 1010.0) rotate(0)"/><rect x="-172" y="-33" width="344" height="66" rx="14" transform="translate(400.0 880.0) rotate(0)"/><rect x="-172" y="-33" width="344" height="66" rx="14" transform="translate(400.0 750.0) rotate(0)"/><rect x="-172" y="-33" width="344" height="66" rx="14" transform="translate(408.2 577.9) rotate(15)"/><rect x="-172" y="-33" width="344" height="66" rx="14" transform="translate(470.3 470.3) rotate(45)"/><rect x="-172" y="-33" width="344" height="66" rx="14" transform="translate(577.9 408.2) rotate(75)"/><rect x="-172" y="-33" width="344" height="66" rx="14" transform="translate(750.0 400.0) rotate(90)"/><rect x="-172" y="-33" width="344" height="66" rx="14" transform="translate(880.0 400.0) rotate(90)"/><rect x="-172" y="-33" width="344" height="66" rx="14" transform="translate(1010.0 400.0) rotate(90)"/></g>
+    <g fill="none" stroke="#fffaf2" stroke-width="54"><path d="M306 1100V640A334 334 0 0 1 640 306H1100"/><path d="M494 1100V640A146 146 0 0 1 640 494H1100"/></g>
   </g>
 </svg>

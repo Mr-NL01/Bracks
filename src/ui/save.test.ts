@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { LEVELS } from '../data/levels'
+import { routeCells } from '../engine/route'
 import type { SavedGame } from '../engine/saved'
 import {
   changeSettings, continueNumber, getSave, isOpen, nextNumber, openLevel, pretendSolved, recordResult, reloadSave, resetProgress, saveGame,
@@ -10,7 +11,9 @@ const GAME: SavedGame = {
   board: '0', past: [], hearts: 3, mistakes: 0, keptGoing: false, points: 0, bestCombo: 0, scored: [], elapsed: 5000,
 }
 const id = (number: number) => LEVELS[number - 1]!.id
-const result = (time: number, stars = 3, score = 100) => ({ time, stars, score })
+const result = (time: number, stars = 3, score = 100) => ({ time, stars, score, hints: 0, bestCombo: 0 })
+
+const NOTHING = { totalTimeMs: 0, hintsUsed: 0, trackLaid: 0, bestCombo: 0 }
 
 beforeEach(() => {
   localStorage.clear()
@@ -91,6 +94,34 @@ describe('tickets', () => {
   })
 })
 
+describe('totals', () => {
+  const stats = () => getSave().stats
+  const pieces = routeCells(LEVELS[0]!).length
+
+  it('counts all time and hints once, also of games that were left or started again', () => {
+    saveGame(id(1), { ...GAME, elapsed: 5000, hints: 1, bestCombo: 4 })
+    saveGame(id(1), { ...GAME, elapsed: 8000, hints: 2, bestCombo: 4 })
+    expect(stats()).toEqual({ totalTimeMs: 8000, hintsUsed: 2, trackLaid: 0, bestCombo: 4 })
+    // Started again.
+    saveGame(id(1), { ...GAME, elapsed: 0, hints: 0 })
+    saveGame(id(1), { ...GAME, elapsed: 2000, hints: 1 })
+    reloadSave()
+    recordResult(id(1), { ...result(3000), hints: 1, bestCombo: 7 })
+    saveGame(id(1), null)
+    expect(stats()).toEqual({ totalTimeMs: 11_000, hintsUsed: 3, trackLaid: pieces, bestCombo: 7 })
+    // Solved again right away, slower than the best time.
+    recordResult(id(1), result(4000))
+    expect(stats()).toEqual({ totalTimeMs: 15_000, hintsUsed: 3, trackLaid: 2 * pieces, bestCombo: 7 })
+  })
+
+  it('starts with what an older save shows', () => {
+    const old = { levels: { [id(1)]: { stars: 3, bestTimeMs: 60_000, bestScore: 1 } }, games: { [id(2)]: { ...GAME, bestCombo: 3 } }, spent: 2 }
+    localStorage.setItem('bracks', JSON.stringify(old))
+    reloadSave()
+    expect(stats()).toEqual({ totalTimeMs: 65_000, hintsUsed: 2, trackLaid: pieces, bestCombo: 3 })
+  })
+})
+
 describe('storage', () => {
   it('keeps the settings when the progress is reset', () => {
     changeSettings({ theme: 'dark' })
@@ -98,7 +129,7 @@ describe('storage', () => {
     saveGame('b', GAME)
     resetProgress()
     reloadSave()
-    expect(getSave()).toEqual({ version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], settings: { theme: 'dark', motion: 'auto' } })
+    expect(getSave()).toEqual({ version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], stats: NOTHING, settings: { theme: 'dark', motion: 'auto' } })
   })
 
   it('survives damaged data, and keeps what still makes sense', () => {

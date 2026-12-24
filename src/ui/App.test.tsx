@@ -281,6 +281,30 @@ describe('hints', () => {
   })
 })
 
+describe('your stats', () => {
+  const row = (name: RegExp | string) => screen.getByText(name, { selector: 'dt' }).parentElement!.textContent
+
+  it('adds up all results', () => {
+    pretendSolved(30)
+    open()
+    fireEvent.click(link('Your stats'))
+    expect(heading('Your stats')).toBeTruthy()
+    expect(row('Levels solved')).toContain('30/100')
+    const solved = Object.values(getSave().levels)
+    expect(row('Stars')).toContain(`${solved.reduce((sum, l) => sum + l.stars, 0)}/300`)
+    expect(row('With 3 stars')).toContain(`${Math.round((solved.filter((l) => l.stars === 3).length / 30) * 100)}%`)
+    expect(row('Hints used')).toContain('0')
+    expect(row(/^8×8/)).toMatch(/\d+ levels\d+:\d\d$/)
+  })
+
+  it('has something to say before the first level', () => {
+    open('/stats')
+    expect(row('Levels solved')).toContain('0/100')
+    expect(row('Play time')).toContain('0 sec')
+    expect(screen.getByText(/^Solve a level/)).toBeTruthy()
+  })
+})
+
 describe('settings', () => {
   it('changes the theme right away, and remembers it', () => {
     open('/settings')

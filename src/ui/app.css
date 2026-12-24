@@ -2132,3 +2132,129 @@ a.game-button:active,
     animation-name: fade-in;
   }
 }
+
+/* A new version is ready (SPEC §10): one quiet line under the top bar */
+.update {
+  flex: none;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+  padding-left: 18px;
+  font-size: 15px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 23px;
+  animation: hint-in 260ms ease-out;
+}
+
+.update button {
+  height: 44px;
+  padding: 0 18px 0 10px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--pack);
+  background: none;
+  border: 0;
+}
+
+/* Under the header, so the logo stays where it is */
+.home .update {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 56px);
+  z-index: 1;
+}
+
+/* Your stats (SPEC §8) */
+.overall-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 8px 18px 24px;
+}
+
+.overall dl,
+.overall dd {
+  margin: 0;
+}
+
+.overall dd {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.overall small {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.overall h2 {
+  margin: 26px 0 8px;
+  font-size: 18px;
+}
+
+.overall p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.overall-main {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.overall-main > div {
+  padding: 14px 8px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+
+.overall-main dt {
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.overall-main dd {
+  font-size: 32px;
+  line-height: 1.2;
+}
+
+.overall-main .star-icon {
+  width: 0.85em;
+  height: 0.85em;
+  vertical-align: -0.06em;
+}
+
+.overall-rows small {
+  margin-left: 6px;
+}
+
+.overall-main + .overall-rows {
+  margin-top: 14px;
+}
+
+.overall-rows > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 17px;
+  border-bottom: 1px solid var(--border);
+}
+
+.overall-rows > div:last-child {
+  border-bottom: 0;
+}
+
+:root[data-motion='less'] .update {
+  animation-name: fade-in;
+}

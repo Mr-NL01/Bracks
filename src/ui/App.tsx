@@ -10,10 +10,12 @@ import { LevelPage } from './LevelPage'
 import { LevelsPage } from './LevelsPage'
 import { followLinks, usePath } from './navigation'
 import { SettingsPage } from './SettingsPage'
+import { YourStatsPage } from './YourStatsPage'
 
 function Screen({ route }: { route: string }) {
   if (route === '/levels') return <LevelsPage />
   if (route === '/settings') return <SettingsPage />
+  if (route === '/stats') return <YourStatsPage />
   const level = /^\/level\/(\d+)$/.exec(route)
   if (level) return <LevelPage number={Number(level[1])} />
   if (route === '/debug') return <DebugPage />

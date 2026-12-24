@@ -4,6 +4,7 @@ import { LEVELS, packOf } from '../data/levels'
 import { formatTime } from '../engine/clock'
 import { CogIcon, StarIcon, Tickets } from './icons'
 import { hasNavigated } from './navigation'
+import { UpdateNotice } from './UpdateNotice'
 import { continueNumber, ticketCount, totalStars, useSave } from './save'
 
 const SLEEPERS = Array.from({ length: 11 }, (_, i) => i)
@@ -51,6 +52,7 @@ export function HomePage() {
           <CogIcon />
         </a>
       </header>
+      <UpdateNotice />
       <Logo />
       <nav className="home-buttons">
         {level ? (
@@ -66,6 +68,9 @@ export function HomePage() {
         )}
         <a href="/levels" className={level ? 'game-button' : 'big-button'}>
           Levels
+        </a>
+        <a href="/stats" className="game-button">
+          Your stats
         </a>
       </nav>
     </main>

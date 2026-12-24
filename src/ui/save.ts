@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { TICKETS } from '../data/config'
 import { LEVELS, PACKS, PACK_SIZE } from '../data/levels'
 import { TUTORIAL_LEVELS } from '../data/tutorial'
+import { routeCells } from '../engine/route'
 import type { SavedGame } from '../engine/saved'
 
 /** Everything the game remembers on this phone (SPEC §11). `index.html` reads the theme from it too. */
@@ -12,6 +13,24 @@ export interface LevelResult {
   stars: number
   bestTimeMs: number
   bestScore: number
+}
+
+/** A level that was just solved. */
+export interface Solved {
+  stars: number
+  time: number
+  score: number
+  hints: number
+  bestCombo: number
+}
+
+/** Added up over all games, also unfinished ones and replays. */
+export interface Totals {
+  totalTimeMs: number
+  hintsUsed: number
+  /** Pieces of track in solved levels. */
+  trackLaid: number
+  bestCombo: number
 }
 
 export const THEMES = ['auto', 'light', 'dark'] as const
@@ -35,10 +54,12 @@ export interface Save {
   spent: number
   /** Levels whose tutorial is done or skipped. */
   taught: string[]
+  stats: Totals
   settings: Settings
 }
 
-const EMPTY: Save = { version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], settings: { theme: 'auto', motion: 'auto' } }
+const NO_TOTALS: Totals = { totalTimeMs: 0, hintsUsed: 0, trackLaid: 0, bestCombo: 0 }
+const EMPTY: Save = { version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], stats: NO_TOTALS, settings: { theme: 'auto', motion: 'auto' } }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const areNumbers = (...list: unknown[]) => list.every((v) => typeof v === 'number' && Number.isFinite(v))
@@ -58,6 +79,25 @@ function keep<T>(list: unknown, fits: (v: unknown) => v is T): Record<string, T>
   return Object.fromEntries(Object.entries(list).filter((entry): entry is [string, T] => fits(entry[1])))
 }
 
+const piecesOf = (id: string): number => {
+  const level = LEVELS.find((l) => l.id === id)
+  return level ? routeCells(level).length : 0
+}
+
+/** A save from before the totals were kept: at least what the results and unfinished games show. */
+function guessTotals(levels: Save['levels'], games: Save['games'], spent: number): Totals {
+  const sum = (list: number[]) => list.reduce((a, b) => a + b, 0)
+  const open = Object.values(games)
+  return {
+    totalTimeMs: sum([...Object.values(levels).map((l) => l.bestTimeMs), ...open.map((g) => g.elapsed)]),
+    hintsUsed: Math.max(spent, sum(open.map((g) => g.hints ?? 0))),
+    trackLaid: sum(Object.keys(levels).map(piecesOf)),
+    bestCombo: Math.max(0, ...open.map((g) => g.bestCombo)),
+  }
+}
+
+const isTotals = (v: unknown): v is Totals => isObject(v) && areNumbers(v.totalTimeMs, v.hintsUsed, v.trackLaid, v.bestCombo)
+
 function load(): Save {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null')
@@ -65,14 +105,16 @@ function load(): Save {
     const settings = isObject(raw.settings) ? raw.settings : {}
     const levels = keep(raw.levels, isResult)
     const games = keep(raw.games, isGame)
+    const spent = areNumbers(raw.spent) ? (raw.spent as number) : 0
     return {
       version: 1,
       levels,
       games,
       last: typeof raw.last === 'string' ? raw.last : null,
-      spent: areNumbers(raw.spent) ? (raw.spent as number) : 0,
+      spent,
       // Saved before there was a tutorial: not for levels that were already played.
       taught: Array.isArray(raw.taught) ? raw.taught.filter((id) => typeof id === 'string') : TUTORIAL_LEVELS.filter((id) => levels[id] || games[id]),
+      stats: isTotals(raw.stats) ? raw.stats : guessTotals(levels, games, spent),
       settings: {
         theme: THEMES.find((t) => t === settings.theme) ?? 'auto',
         motion: MOTIONS.find((m) => m === settings.motion) ?? 'auto',
@@ -120,10 +162,24 @@ export function openLevel(id: string): void {
   if (getSave().last !== id) update({ last: id })
 }
 
+/** The totals with what was played since this game was last saved. */
+function countPlay(id: string, { elapsed, hints = 0, bestCombo }: Pick<SavedGame, 'elapsed' | 'hints' | 'bestCombo'>): Totals {
+  const { stats, games } = getSave()
+  const old = games[id]
+  // Less time on the clock than before: the level was started again.
+  const [time, helped] = old && old.elapsed <= elapsed ? [old.elapsed, old.hints ?? 0] : [0, 0]
+  return {
+    ...stats,
+    totalTimeMs: stats.totalTimeMs + elapsed - time,
+    hintsUsed: stats.hintsUsed + Math.max(0, hints - helped),
+    bestCombo: Math.max(stats.bestCombo, bestCombo),
+  }
+}
+
 /** Keeps an unfinished game; null forgets it. */
 export function saveGame(id: string, game: SavedGame | null): void {
   const { [id]: old, ...others } = getSave().games
-  if (game) update({ games: { ...others, [id]: game } })
+  if (game) update({ games: { ...others, [id]: game }, stats: countPlay(id, game) })
   else if (old) update({ games: others })
 }
 
@@ -168,7 +224,7 @@ export interface Outcome {
 const seconds = (ms: number) => Math.floor(ms / 1000)
 
 /** Keeps the best of every result, and compares the time with the best one so far. */
-export function recordResult(id: string, result: { stars: number; time: number; score: number }): Outcome {
+export function recordResult(id: string, result: Solved): Outcome {
   const before = getSave()
   const { levels } = before
   const old = levels[id]
@@ -177,7 +233,8 @@ export function recordResult(id: string, result: { stars: number; time: number; 
     bestTimeMs: Math.min(old?.bestTimeMs ?? Infinity, result.time),
     bestScore: Math.max(old?.bestScore ?? 0, result.score),
   }
-  update({ levels: { ...levels, [id]: best } })
+  const stats = countPlay(id, { ...result, elapsed: Math.round(result.time) })
+  update({ levels: { ...levels, [id]: best }, stats: { ...stats, trackLaid: stats.trackLaid + piecesOf(id) } })
   // Only better if you can see it: the screen shows whole seconds.
   return { previous: old?.bestTimeMs ?? null, isBest: !!old && seconds(result.time) < seconds(old.bestTimeMs), tickets: earnedTickets(getSave()) - earnedTickets(before) }
 }
@@ -197,7 +254,8 @@ export function pretendSolved(count: number): void {
     l.id,
     { stars: 3 - (i % 5 === 2 ? 1 : 0) - (i % 7 === 5 ? 1 : 0), bestTimeMs: (45 + ((i * 37) % 90) + i * 4) * 1000, bestScore: 1000 },
   ])
-  update({ levels: Object.fromEntries(levels), games: {}, last: null, spent: 0, taught: TUTORIAL_LEVELS })
+  const solved = Object.fromEntries(levels)
+  update({ levels: solved, games: {}, last: null, spent: 0, taught: TUTORIAL_LEVELS, stats: guessTotals(solved, {}, 0) })
 }
 
 /** The first level that is not solved; levels up to this number are open. One past the end if all are solved. */
