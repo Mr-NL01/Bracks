@@ -261,7 +261,14 @@ Besides the 100 fixed levels, the game can make new levels on the phone with the
 
 - **Settings → Level generator** holds the generator settings: grid size, coverage (share of cells on the route), straightness, longest straight run, extra givens and look-ahead. Defaults are the values tuned in PLAN step 3 (coverage 40–55 %, straightness 0.35, longest straight 7, no extra givens, look-ahead on). A **Reset to defaults** button restores them. Saved on the phone (§11).
 - **Endless** on the Home screen generates a level with these settings in the background and plays it like any other level (timer, hearts, hints, stats card). Every endless level is checked the same way as the fixed ones: one solution, solvable by logic alone.
-- Endless levels don't count towards pack stars or tickets; they keep their own small stats (levels played, best time per size).
+- Endless levels don't count towards pack stars or tickets; they keep their own small stats (levels solved, best time per size), shown in Your stats. Hints work as in the other levels and cost a ticket.
+
+As built (step 16):
+
+- The settings have a page of their own, opened from Settings, and are saved right away. The sizes are the 8 sizes of §6.1 and the default is 10×10. Coverage is one slider for the least share of track (30 to 50 %); the most is 15 % higher. **Play a new level** starts one with the settings on the page.
+- Endless levels use only the steps that Smart Hints can explain (§7.4): with look-ahead up to T12, without it up to T11. Levels that turn out dull (§7.2 step 6) are made again, unless the settings ask for it, such as many straights.
+- While you play, the next level is already being made, so **Next level** starts at once. The first level on 12×16 takes about 1 to 2 seconds in a test browser.
+- An unfinished endless level stays. If the settings changed since, Endless asks: go on, or a new level.
 
 ---
 
@@ -382,6 +389,7 @@ Difficulty score = weighted sum of technique uses + a bonus for how often the so
 Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next level (Game)
             │        └─▶ Pause sheet (resume · restart · settings · home)
             ├─▶ Levels (4 pages × 25)
+            ├─▶ Endless (§6.4)
             ├─▶ Your stats
             └─▶ Settings
 ```
@@ -389,11 +397,11 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
 | Screen | Contents |
 |---|---|
 | **Splash** | Logo animates in (rails draw left → right, sleepers drop in) and fades into Home. Under 1.5 s. |
-| **Home** | Bracks logo (animated rails underline), big **Continue · Level N** button, **Levels** button, ticket + star counters, settings cog. Clean and typographic, with no characters. |
+| **Home** | Bracks logo (animated rails underline), big **Continue · Level N** button, **Levels**, **Endless** and **Your stats** buttons, ticket + star counters, settings cog. Clean and typographic, with no characters. |
 | **Levels** | §6.3: 4 pages × 25 tiles (5 × 5), with stars and best time. |
 | **Game** | Top bar: back · Level N with the board size below it · **timer** · settings. Second row: hearts · progress bar. Board with clues. Under the board: Undo. Bottom: Smart Hint 💡 and Reveal 🔍 with ticket costs. |
 | **Level stats** | §9.4: short stats card + **Next level**. |
-| **Your stats** | Overall: levels solved, total stars, 3-star rate, total play time, hints used, best combo, track laid, and the average best time per board size. Opens from Home. |
+| **Your stats** | Overall: levels solved, total stars, 3-star rate, total play time, hints used, best combo, track laid, and the average best time per board size. Endless has its own part (§6.4). Opens from Home. |
 | **Settings** | Level generator (§6.4), reduced motion, dark mode (**auto** = follow system, default / light / dark), haptics (Android only), replay tutorial, reset progress (with confirm). |
 
 ---
@@ -545,11 +553,11 @@ The **engine and solver have no UI dependencies**, so the game, the generator an
   last: levelId | null,   // opened last
   taught: levelId[],      // tutorial done or skipped (step 14)
   spent: number,          // tickets spent on hints; what was earned follows from `levels` (step 13)
-  settings: { theme: 'auto' | 'light' | 'dark', motion: 'auto' | 'full' | 'less' },  // both 'auto' at first
+  settings: { theme: 'auto' | 'light' | 'dark', motion: 'auto' | 'full' | 'less',  // both 'auto' at first
+              generator: { w, h, coverage, straightness, maxStraight, extraGivens, lookAhead } },   // step 16
   stats: { totalTimeMs, hintsUsed, trackLaid, bestCombo },   // added up over all games, also unfinished ones and replays (step 15)
-  // Later steps:
-  settings.generator: { size, coverage, straightness, maxStraight, extraGivens, lookAhead },  // step 16
-  endless: { played: number, bestTimeMs: { [size]: number } },                                // step 16
+  endless: { played: number, bestTimeMs: { [size]: number },
+             now: { level, key, game, solved } | null, next: { level, key } | null },   // the level itself is saved too; `key` = its settings (step 16)
 }
 ```
 
@@ -619,6 +627,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-24 | Hints are free in levels 1 to 3, so nobody starts level 4 with fewer than 5 tickets (step 14 playtest) |
 | 2026-12-24 | New versions wait for a tap on Update, or for the next fresh start, so a game is never interrupted (step 15) |
 | 2026-12-24 | In levels 1 to 3 mistakes do cost hearts, and three new ones come when they are gone, so the hearts match the stars. An X placed again where a mistake was made is no longer red (step 15 playtest) |
+| 2026-12-24 | Endless levels only need steps that Smart Hints can explain, and the next one is made while you play (step 16) |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).
 

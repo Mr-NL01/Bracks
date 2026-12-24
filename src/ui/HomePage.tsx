@@ -54,7 +54,7 @@ export function HomePage() {
       </header>
       <UpdateNotice />
       <Logo />
-      <nav className="home-buttons">
+      <nav className={level ? 'home-buttons' : 'home-buttons all'}>
         {level ? (
           <a href={`/level/${number}`} className="big-button" data-zoom>
             <strong>{fresh ? 'Play' : 'Continue'}</strong>
@@ -68,6 +68,9 @@ export function HomePage() {
         )}
         <a href="/levels" className={level ? 'game-button' : 'big-button'}>
           Levels
+        </a>
+        <a href="/endless" className="game-button">
+          Endless
         </a>
         <a href="/stats" className="game-button">
           Your stats

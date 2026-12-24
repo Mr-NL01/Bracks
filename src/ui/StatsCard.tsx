@@ -27,13 +27,14 @@ export interface StatsCardProps {
   record: Outcome
   onReplay: () => void
   levelsHref: string
+  levelsLabel?: string
   nextHref?: string
   onNext: (e: MouseEvent) => void
   ref?: Ref<HTMLElement>
 }
 
 /** The end of a level (SPEC §9.4): readable in a few seconds, with one big button to go on. */
-export function StatsCard({ stats, record, onReplay, levelsHref, nextHref, onNext, ref }: StatsCardProps) {
+export function StatsCard({ stats, record, onReplay, levelsHref, levelsLabel = 'Levels', nextHref, onNext, ref }: StatsCardProps) {
   const facts: [string, number, ((v: number) => string)?][] = [
     ['Mistakes', stats.mistakes],
     ['Hints', stats.hints],
@@ -89,7 +90,7 @@ export function StatsCard({ stats, record, onReplay, levelsHref, nextHref, onNex
           Replay
         </button>
         <a className="game-button" href={levelsHref} data-up>
-          Levels
+          {levelsLabel}
         </a>
       </div>
     </section>

@@ -54,6 +54,13 @@ export function SettingsPage() {
           <p>{reduced ? 'Calm fades only. Turn this off to see all animations.' : 'You see all animations.'} This only changes Bracks, not your phone.</p>
         </section>
         <section>
+          <h2>Endless</h2>
+          <a href="/settings/generator" className="game-button">
+            Level generator
+          </a>
+          <p>Choose the size and the kind of levels.</p>
+        </section>
+        <section>
           <h2>Tutorial</h2>
           <button
             type="button"
@@ -83,7 +90,7 @@ export function SettingsPage() {
       {reset === 'ask' && (
         <Dialog name="Reset progress">
           <h2>Reset all progress?</h2>
-          <p>This deletes your stars, best times, tickets and unfinished levels. You can’t undo it.</p>
+          <p>This deletes your stars, best times, tickets, stats and unfinished levels. You can’t undo it.</p>
           <div className="game-card-buttons">
             <button type="button" className="game-button" onClick={() => setReset(null)}>
               Cancel

@@ -34,11 +34,14 @@ export interface GameScreenProps {
   /** The board to start from. For another level, render a new GameScreen (with a key). */
   board: Board
   number: number
+  /** Instead of "Level" and the number. */
+  title?: string
   /** Pack 1 to 4: gives the screen its colour. */
   pack?: number
   backHref: string
   /** Where "Levels" on the stats card goes; without it, back. */
   levelsHref?: string
+  levelsLabel?: string
   settingsHref?: string
   nextHref?: string
   /** Shows the next level in place. Without it, the button is a normal link to `nextHref`. */
@@ -140,7 +143,7 @@ function useRoom() {
 
 /** The game screen (SPEC §8): one level from the first move to the stats card. */
 export function GameScreen(props: GameScreenProps) {
-  const { level, number, pack = 1, backHref, levelsHref = backHref, settingsHref, nextHref, onNext, arriving = false, tickets, tutorial: steps, onTutorialEnd, onTutorialSkip, practice = false, tunable = false } = props
+  const { level, number, title = `Level ${number}`, levelsLabel, pack = 1, backHref, levelsHref = backHref, settingsHref, nextHref, onNext, arriving = false, tickets, tutorial: steps, onTutorialEnd, onTutorialSkip, practice = false, tunable = false } = props
   const [{ game, touch, hints, result, pieces }] = useState(() => createSession(props))
   const view = useSyncExternalStore(game.subscribe, game.view)
   const [tuning, setTuning] = useState(false)
@@ -207,7 +210,7 @@ export function GameScreen(props: GameScreenProps) {
           ‹
         </a>
         <div className="game-title">
-          <h1>Level {number}</h1>
+          <h1>{title}</h1>
           <span>
             {level.w}×{level.h}
           </span>
@@ -298,6 +301,7 @@ export function GameScreen(props: GameScreenProps) {
           record={solved.record}
           onReplay={game.retry}
           levelsHref={levelsHref}
+          levelsLabel={levelsLabel}
           nextHref={nextHref}
           onNext={next}
         />

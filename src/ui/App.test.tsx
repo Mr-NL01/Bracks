@@ -11,8 +11,9 @@ import type { Level } from '../engine/level'
 import { routeCells } from '../engine/route'
 import { boardFromLevel } from '../engine/setup'
 import html from '../../index.html?raw'
+import { DEFAULT_ENDLESS } from '../generator/endless'
 import { App } from './App'
-import { finishTutorial, getSave, pretendSolved, reloadSave } from './save'
+import { changeSettings, finishTutorial, getSave, pretendSolved, reloadSave } from './save'
 
 /** Opens the app at an address, as if the phone starts it: only the storage is left. */
 function open(path = '/') {
@@ -328,6 +329,74 @@ describe('your stats', () => {
     expect(row('Levels solved')).toContain('0/100')
     expect(row('Play time')).toContain('0 sec')
     expect(screen.getByText(/^Solve a level/)).toBeTruthy()
+  })
+})
+
+describe('endless', () => {
+  const small = { ...DEFAULT_ENDLESS, w: 8, h: 8 }
+  const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name })
+  const now = () => getSave().endless.now!.level
+  const started = (name: string) => waitFor(() => heading(name), { timeout: 8000 })
+  const solve = () => {
+    touch(now(), routeCells(now()))
+    fireEvent.click(button('Tap to skip'))
+  }
+
+  it('makes one level after another, and keeps its own results', async () => {
+    changeSettings({ generator: small })
+    open()
+    fireEvent.click(link('Endless'))
+    expect(screen.getByText('Making a new level')).toBeTruthy()
+    await started('Endless 1')
+    const first = now()
+    expect([first.w, first.h]).toEqual([8, 8])
+    solve()
+    expect(screen.getByRole('dialog', { name: 'Solved' })).toBeTruthy()
+    expect(link('Home').getAttribute('href')).toBe('/')
+    fireEvent.click(link('Next level'))
+    await started('Endless 2')
+    expect(now().id).not.toBe(first.id)
+    expect(getSave().levels).toEqual({})
+    open('/stats')
+    expect(screen.getByText('Best time 8×8').parentElement!.textContent).toMatch(/0:0\d$/)
+  }, 20_000)
+
+  it('goes on with an unfinished level, and asks when the settings are different now', async () => {
+    changeSettings({ generator: small })
+    open('/endless')
+    await started('Endless 1')
+    const first = now()
+    const free = boardFromLevel(first)
+    const cells = Array.from({ length: 64 }, (_, i) => ({ r: Math.floor(i / 8), c: i % 8 }))
+    touch(first, [cells.find((cell) => !createCheck(first).track(cell) && cellView(free, cell.r, cell.c).kind === 'empty')!])
+    await settle()
+    open('/endless')
+    expect(heading('Endless 1')).toBeTruthy()
+    expect(document.querySelectorAll('[data-mark="x"]')).toHaveLength(1)
+
+    open('/settings/generator')
+    fireEvent.click(button('9×9'))
+    expect(screen.getByText('This replaces your unfinished endless level.')).toBeTruthy()
+    open('/endless')
+    fireEvent.click(button('Go on'))
+    expect(now().id).toBe(first.id)
+    open('/endless')
+    fireEvent.click(button('New level'))
+    await started('Endless 1')
+    expect(now().w).toBe(9)
+  }, 20_000)
+
+  it('keeps the generator settings, and can put them back', () => {
+    open('/settings/generator')
+    const longest = () => screen.getByRole<HTMLInputElement>('slider', { name: /^Longest straight/ })
+    expect(button('Reset to defaults').disabled).toBe(true)
+    fireEvent.change(longest(), { target: { value: '4' } })
+    fireEvent.click(button('12×16'))
+    open('/settings/generator')
+    expect(longest().value).toBe('4')
+    expect(button('12×16').getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(button('Reset to defaults'))
+    expect(getSave().settings.generator).toEqual(DEFAULT_ENDLESS)
   })
 })
 

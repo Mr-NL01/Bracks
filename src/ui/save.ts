@@ -3,7 +3,9 @@ import { TICKETS } from '../data/config'
 import { LEVELS, PACKS, PACK_SIZE } from '../data/levels'
 import { TUTORIAL_LEVELS } from '../data/tutorial'
 import { routeCells } from '../engine/route'
+import { parseLevel, type Level } from '../engine/level'
 import type { SavedGame } from '../engine/saved'
+import { DEFAULT_ENDLESS, readSettings, settingsKey, type EndlessSettings } from '../generator/endless'
 
 /** Everything the game remembers on this phone (SPEC §11). `index.html` reads the theme from it too. */
 const KEY = 'bracks'
@@ -40,6 +42,30 @@ export interface Settings {
   /** Auto follows the phone; for the animations that is until the player uses the switch. */
   theme: (typeof THEMES)[number]
   motion: (typeof MOTIONS)[number]
+  /** How endless levels are made. */
+  generator: EndlessSettings
+}
+
+/** An endless level; `key` tells with which settings it was made. */
+interface EndlessLevel {
+  level: Level
+  key: string
+}
+
+export interface EndlessGame extends EndlessLevel {
+  game: SavedGame | null
+  solved: boolean
+}
+
+export interface Endless {
+  /** Levels solved. */
+  played: number
+  /** By board size, such as "10×12". */
+  bestTimeMs: Record<string, number>
+  /** The level that was opened last. */
+  now: EndlessGame | null
+  /** Made in advance. */
+  next: EndlessLevel | null
 }
 
 export interface Save {
@@ -55,11 +81,13 @@ export interface Save {
   /** Levels whose tutorial is done or skipped. */
   taught: string[]
   stats: Totals
+  endless: Endless
   settings: Settings
 }
 
 const NO_TOTALS: Totals = { totalTimeMs: 0, hintsUsed: 0, trackLaid: 0, bestCombo: 0 }
-const EMPTY: Save = { version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], stats: NO_TOTALS, settings: { theme: 'auto', motion: 'auto' } }
+const NO_ENDLESS: Endless = { played: 0, bestTimeMs: {}, now: null, next: null }
+const EMPTY: Save = { version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], stats: NO_TOTALS, endless: NO_ENDLESS, settings: { theme: 'auto', motion: 'auto', generator: DEFAULT_ENDLESS } }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const areNumbers = (...list: unknown[]) => list.every((v) => typeof v === 'number' && Number.isFinite(v))
@@ -98,6 +126,25 @@ function guessTotals(levels: Save['levels'], games: Save['games'], spent: number
 
 const isTotals = (v: unknown): v is Totals => isObject(v) && areNumbers(v.totalTimeMs, v.hintsUsed, v.trackLaid, v.bestCombo)
 
+function readEndless(raw: unknown): Endless {
+  if (!isObject(raw)) return NO_ENDLESS
+  const level = (v: unknown): EndlessLevel | null => {
+    try {
+      return isObject(v) && typeof v.key === 'string' ? { level: parseLevel(v.level), key: v.key } : null
+    } catch {
+      return null
+    }
+  }
+  const now = level(raw.now)
+  const { game, solved } = isObject(raw.now) ? raw.now : {}
+  return {
+    played: areNumbers(raw.played) ? (raw.played as number) : 0,
+    bestTimeMs: keep(raw.bestTimeMs, (v): v is number => areNumbers(v)),
+    now: now && { ...now, game: isGame(game) ? game : null, solved: solved === true },
+    next: level(raw.next),
+  }
+}
+
 function load(): Save {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null')
@@ -115,9 +162,11 @@ function load(): Save {
       // Saved before there was a tutorial: not for levels that were already played.
       taught: Array.isArray(raw.taught) ? raw.taught.filter((id) => typeof id === 'string') : TUTORIAL_LEVELS.filter((id) => levels[id] || games[id]),
       stats: isTotals(raw.stats) ? raw.stats : guessTotals(levels, games, spent),
+      endless: readEndless(raw.endless),
       settings: {
         theme: THEMES.find((t) => t === settings.theme) ?? 'auto',
         motion: MOTIONS.find((m) => m === settings.motion) ?? 'auto',
+        generator: readSettings(settings.generator),
       },
     }
   } catch {
@@ -162,10 +211,9 @@ export function openLevel(id: string): void {
   if (getSave().last !== id) update({ last: id })
 }
 
-/** The totals with what was played since this game was last saved. */
-function countPlay(id: string, { elapsed, hints = 0, bestCombo }: Pick<SavedGame, 'elapsed' | 'hints' | 'bestCombo'>): Totals {
-  const { stats, games } = getSave()
-  const old = games[id]
+/** The totals with what was played since this game was last saved, as `old`. */
+function countPlay(old: SavedGame | null | undefined, { elapsed, hints = 0, bestCombo }: Pick<SavedGame, 'elapsed' | 'hints' | 'bestCombo'>): Totals {
+  const { stats } = getSave()
   // Less time on the clock than before: the level was started again.
   const [time, helped] = old && old.elapsed <= elapsed ? [old.elapsed, old.hints ?? 0] : [0, 0]
   return {
@@ -179,7 +227,7 @@ function countPlay(id: string, { elapsed, hints = 0, bestCombo }: Pick<SavedGame
 /** Keeps an unfinished game; null forgets it. */
 export function saveGame(id: string, game: SavedGame | null): void {
   const { [id]: old, ...others } = getSave().games
-  if (game) update({ games: { ...others, [id]: game }, stats: countPlay(id, game) })
+  if (game) update({ games: { ...others, [id]: game }, stats: countPlay(old, game) })
   else if (old) update({ games: others })
 }
 
@@ -233,10 +281,58 @@ export function recordResult(id: string, result: Solved): Outcome {
     bestTimeMs: Math.min(old?.bestTimeMs ?? Infinity, result.time),
     bestScore: Math.max(old?.bestScore ?? 0, result.score),
   }
-  const stats = countPlay(id, { ...result, elapsed: Math.round(result.time) })
+  const stats = countPlay(before.games[id], { ...result, elapsed: Math.round(result.time) })
   update({ levels: { ...levels, [id]: best }, stats: { ...stats, trackLaid: stats.trackLaid + piecesOf(id) } })
   // Only better if you can see it: the screen shows whole seconds.
   return { previous: old?.bestTimeMs ?? null, isBest: !!old && seconds(result.time) < seconds(old.bestTimeMs), tickets: earnedTickets(getSave()) - earnedTickets(before) }
+}
+
+const sizeOf = ({ w, h }: Level) => `${w}×${h}`
+
+/** Keeps a level for when the next one is needed. */
+export function keepEndless(level: Level, key: string): void {
+  update({ endless: { ...getSave().endless, next: { level, key } } })
+}
+
+/** Goes to the level that is ready; without one that fits the settings, there is none for now. */
+export function nextEndless(): void {
+  const { endless, settings } = getSave()
+  const { next } = endless
+  const fits = next?.key === settingsKey(settings.generator)
+  update({ endless: { ...endless, now: next && fits ? { ...next, game: null, solved: false } : null, next: null } })
+}
+
+/** Forgets the level that was opened last, finished or not. */
+export function dropEndless(): void {
+  update({ endless: { ...getSave().endless, now: null } })
+}
+
+/** Keeps the unfinished game of the endless level with this id. */
+export function saveEndless(id: string, game: SavedGame | null): void {
+  const { endless } = getSave()
+  const { now } = endless
+  if (now?.level.id !== id || (!game && !now.game)) return
+  update({ endless: { ...endless, now: { ...now, game } }, ...(game && { stats: countPlay(now.game, game) }) })
+}
+
+/** Endless levels keep the best time per size, and earn no stars or tickets. */
+export function recordEndless(result: Solved): Outcome {
+  const { endless } = getSave()
+  const { now, bestTimeMs, played } = endless
+  if (!now) return { previous: null, isBest: false, tickets: 0 }
+  const size = sizeOf(now.level)
+  const old = bestTimeMs[size]
+  const stats = countPlay(now.game, { ...result, elapsed: Math.round(result.time) })
+  update({
+    endless: {
+      ...endless,
+      played: now.solved ? played : played + 1,
+      bestTimeMs: { ...bestTimeMs, [size]: Math.min(old ?? Infinity, result.time) },
+      now: { ...now, game: null, solved: true },
+    },
+    stats: { ...stats, trackLaid: stats.trackLaid + routeCells(now.level).length },
+  })
+  return { previous: old ?? null, isBest: old !== undefined && seconds(result.time) < seconds(old), tickets: 0 }
 }
 
 export function changeSettings(change: Partial<Settings>): void {
