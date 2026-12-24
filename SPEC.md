@@ -216,13 +216,13 @@ Levels come in **4 packs of 25**. Each pack is one page of the level grid (§6.3
 | 3 · Harbour | 51–75 | 12×12 → 12×14 | Tier 2–3 |
 | 4 · Night | 76–100 | 12×14 → 12×16 | Tier 3 (a few tier 4) |
 
-**Tutorial (levels 1–3, 8×8)**: interactive overlays show each gesture (tap = X, double tap = track, slide from track = lay track, slide from empty = chain of X) and one rule per level. No hearts lost. It can be replayed from settings.
+**Tutorial (levels 1–3, 8×8)**: interactive overlays show each gesture (tap = X, double tap = track, slide from track = lay track, slide from empty = chain of X) and one rule per level. Hearts never run out. It can be replayed from settings.
 
 As built (step 14):
 - Each level starts with a few steps: the board gets darker except where to look, a finger shows the move over and over, and a short text below the board says why. Only that move works; a slide sticks to its path and is taken back if it stops halfway. After the steps the player finishes the level alone.
 - Level 1: what the numbers mean, tap, slide of X, slide of track. Level 2: a 0, a line that needs every cell that is left, double tap, laying a corner. Level 3: every piece needs two openings, changing connections, hearts, hints.
 - The steps lay part of the track, so the levels got no extra given pieces.
-- Mistakes in levels 1–3 never cost a heart, and hints there never cost a ticket, so everyone starts level 4 with at least 5 tickets. Both do count for the stars.
+- Mistakes in levels 1–3 cost a heart as always, but when the last one is gone you get three new ones, without a dialog. Hints there never cost a ticket, so everyone starts level 4 with at least 5 tickets. Mistakes and hints do count for the stars.
 - "Skip tutorial" skips it in all three levels. Players who already played a level don't get its steps, unless they choose "Play the tutorial again" in Settings.
 - The texts and steps are in `src/data/tutorial.ts` and belong to exactly these three levels: step 17 has to keep them, or write new steps. A test guards this.
 
@@ -393,7 +393,7 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
 | **Levels** | §6.3: 4 pages × 25 tiles (5 × 5), with stars and best time. |
 | **Game** | Top bar: back · Level N with the board size below it · **timer** · settings. Second row: hearts · progress bar. Board with clues. Under the board: Undo. Bottom: Smart Hint 💡 and Reveal 🔍 with ticket costs. |
 | **Level stats** | §9.4: short stats card + **Next level**. |
-| **Your stats** | Overall: levels solved, total stars, 3-star rate, total play time, average time per size, hints used. |
+| **Your stats** | Overall: levels solved, total stars, 3-star rate, total play time, hints used, best combo, track laid, and the average best time per board size. Opens from Home. |
 | **Settings** | Level generator (§6.4), reduced motion, dark mode (**auto** = follow system, default / light / dark), haptics (Android only), replay tutorial, reset progress (with confirm). |
 
 ---
@@ -502,6 +502,15 @@ A short card, readable in about 3 seconds:
 | Hosting | **Netlify** (free plan), connected to the GitHub repo | Works with a private repo (GitHub Pages needs a paid GitHub plan for that); a free **preview link for every pull request**, so each step can be tested on the phone before merging. Updating the main address costs credits, so that only happens for merges with `[release]` in the pull request title |
 | CI | GitHub Actions | Type check, tests and build on every pull request |
 
+**Installed app** (step 15)
+- The service worker stores all files on the phone after the first visit, so everything works without internet. The launch pictures are left out: the iPhone gets those when the app is installed.
+- A new version is downloaded quietly and waits. Home and Settings then show "There is a new version · Update"; never during a level. Without a tap it starts by itself once the app was fully closed.
+- The game looks for a new version when it opens, and when the player comes back after half an hour or more.
+- On the home screen everything starts 20 px lower than in Safari: iOS blurs a strip below its status bar there.
+- The iPhone fetches the icon without being logged in. Previews are behind a Netlify login, so an app installed from a preview gets a letter as its icon.
+- Icon and launch screens are drawn by `tools/icons.cjs`; a new iPhone screen size goes in `tools/launch.json`.
+- On an iPhone the installed app has its own storage: progress made in Safari does not move along.
+
 **Code layout**
 
 ```
@@ -537,8 +546,8 @@ The **engine and solver have no UI dependencies**, so the game, the generator an
   taught: levelId[],      // tutorial done or skipped (step 14)
   spent: number,          // tickets spent on hints; what was earned follows from `levels` (step 13)
   settings: { theme: 'auto' | 'light' | 'dark', motion: 'auto' | 'full' | 'less' },  // both 'auto' at first
+  stats: { totalTimeMs, hintsUsed, trackLaid, bestCombo },   // added up over all games, also unfinished ones and replays (step 15)
   // Later steps:
-  stats: { totalTimeMs, trackLaid, hintsUsed, bestCombo },   // step 15
   settings.generator: { size, coverage, straightness, maxStraight, extraGivens, lookAhead },  // step 16
   endless: { played: number, bestTimeMs: { [size]: number } },                                // step 16
 }
@@ -608,6 +617,8 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-24 | A slide that starts on an X clears X marks. The twinkle takes 40% longer, and the stats card starts coming up before it is done (step 13 playtest) |
 | 2026-12-24 | The tutorial guides the first moves of levels 1 to 3 on the board itself, instead of extra given pieces (step 14) |
 | 2026-12-24 | Hints are free in levels 1 to 3, so nobody starts level 4 with fewer than 5 tickets (step 14 playtest) |
+| 2026-12-24 | New versions wait for a tap on Update, or for the next fresh start, so a game is never interrupted (step 15) |
+| 2026-12-24 | In levels 1 to 3 mistakes do cost hearts, and three new ones come when they are gone, so the hearts match the stars. An X placed again where a mistake was made is no longer red (step 15 playtest) |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).
 

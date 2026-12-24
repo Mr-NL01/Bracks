@@ -207,6 +207,8 @@ export interface Game {
   retry(): void
   /** Goes on with new hearts after running out. */
   keepGoing(): void
+  /** New hearts after losing the last one, in practice. */
+  refill(): void
   /** The app went to the background or came back: time only counts while playing. */
   setActive(active: boolean): void
   /** What to keep so the game can go on later; null before the first move and once it is solved. */
@@ -219,7 +221,7 @@ export interface Game {
 /**
  * Without a level nothing is checked: every move is accepted and the game never ends.
  * With `saved`, the game goes on where it was; if that doesn't fit the level, it starts over.
- * In `practice`, mistakes cost no hearts.
+ * In `practice`, hearts never run out: at 0 the game goes on, until `refill` or the next mistake gives new ones.
  */
 export function createGame(
   start: Board,
@@ -256,8 +258,8 @@ export function createGame(
     g = {
       ...g,
       ...boards,
-      ...{ hearts, mistakes, hints, keptGoing },
-      status: hearts > 0 ? 'playing' : 'outOfHearts',
+      ...{ hearts: practice && hearts <= 0 ? HEARTS : hearts, mistakes, hints, keptGoing },
+      status: hearts > 0 || practice ? 'playing' : 'outOfHearts',
       banked: points,
       started: true,
       clock: createClock(saved.elapsed),
@@ -341,10 +343,11 @@ export function createGame(
       g.shown = null
       g.started = true
       g.mistakes++
-      if (!practice) g.hearts--
+      if (practice && g.hearts <= 0) g.hearts = HEARTS
+      g.hearts--
       g.missed = { ...mistake }
       g.scorer.miss()
-      if (g.hearts <= 0) g.status = 'outOfHearts'
+      if (g.hearts <= 0 && !practice) g.status = 'outOfHearts'
       changed()
     },
     countHint() {
@@ -373,6 +376,11 @@ export function createGame(
       g.status = 'playing'
       g.hearts = HEARTS
       g.keptGoing = true
+      changed()
+    },
+    refill() {
+      if (!practice || g.hearts > 0) return
+      g.hearts = HEARTS
       changed()
     },
     setActive(next) {

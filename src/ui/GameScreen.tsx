@@ -4,7 +4,7 @@ import { createPicker, createTouch } from '../board/touch'
 import { COMBO_MS, MOTION } from '../data/config'
 import type { TutorialStep } from '../data/tutorial'
 import type { Board } from '../engine/board'
-import { createGame } from '../engine/game'
+import { createGame, type Game } from '../engine/game'
 import type { Level } from '../engine/level'
 import type { SavedGame } from '../engine/saved'
 import { routeCells } from '../engine/route'
@@ -16,7 +16,7 @@ import { HintMenu, SmartHintCard } from './HintCards'
 import { createHints } from './hints'
 import { CogIcon, Tickets } from './icons'
 import { reducedMotion } from './reducedMotion'
-import type { Outcome } from './save'
+import type { Outcome, Solved } from './save'
 import { StatsCard } from './StatsCard'
 import { TutorialPanel } from './TutorialPanel'
 import { TuningPanel } from './TuningPanel'
@@ -50,12 +50,12 @@ export interface GameScreenProps {
   /** Gets the game after every move, and when the player leaves; null when there is nothing to keep. */
   onSave?: (game: SavedGame | null) => void
   /** Keeps the result and says how the time compares with the best one. */
-  onSolved?: (result: { stars: number; time: number; score: number }) => Outcome
+  onSolved?: (result: Solved) => Outcome
   /** Tickets for hints; without it, there are no hints. */
   tickets?: number
   /** Pays for a hint; false if that is not possible. */
   onSpend?: () => boolean
-  /** Mistakes cost no hearts, and hints no tickets. */
+  /** Hearts come back when they are gone, and hints cost no tickets. */
   practice?: boolean
   /** What to show before the player goes on alone. */
   tutorial?: TutorialStep[]
@@ -79,7 +79,7 @@ function createSession({ level, board, saved, onSave, onSolved, onSpend, practic
       result = null
     } else if (!result) {
       const stars = starsFor({ mistakes, hints, keptGoing })
-      const record = onSolved?.({ stars, time: game.elapsed(), score: score.points })
+      const record = onSolved?.({ stars, time: game.elapsed(), score: score.points, hints, bestCombo: score.best })
       result = { stars, record: record ?? { previous: null, isBest: false, tickets: 0 } }
     }
     keep()
@@ -95,6 +95,25 @@ function createSession({ level, board, saved, onSave, onSolved, onSpend, practic
 
 /** Getting help: choosing a hint, reading one, or picking a cell to reveal. */
 type Help = { kind: 'menu' } | { kind: 'smart'; hint: Hint } | { kind: 'reveal'; refused: boolean }
+
+/** Practice: gives new hearts once the last one has broken. True while there is something to say about it. */
+function useRefill(game: Game, empty: boolean): boolean {
+  const [refilled, setRefilled] = useState(false)
+  useEffect(() => {
+    if (!empty) return
+    const timer = setTimeout(() => {
+      game.refill()
+      setRefilled(true)
+    }, MOTION.refill)
+    return () => clearTimeout(timer)
+  }, [game, empty])
+  useEffect(() => {
+    if (!refilled) return
+    const timer = setTimeout(() => setRefilled(false), MOTION.refilled)
+    return () => clearTimeout(timer)
+  }, [refilled])
+  return refilled
+}
 
 /** The height between the top of the board and the card at the bottom, live. */
 function useRoom() {
@@ -132,6 +151,7 @@ export function GameScreen(props: GameScreenProps) {
   if (phase === 'run' && lit === null) setLit(run)
   if ((phase === 'rest' || phase === 'card') && lit === null) setLit(0)
   if (phase === null && lit !== null) setLit(null)
+  const refilled = useRefill(game, practice && view.status === 'playing' && view.hearts === 0)
   const [card, room] = useRoom()
   const tutorial = useTutorial(steps, game, touch, onTutorialEnd)
   const [help, setHelp] = useState<Help | null>(null)
@@ -201,7 +221,7 @@ export function GameScreen(props: GameScreenProps) {
           )}
         </div>
       </header>
-      <StatusBar view={view} light={lit === null ? null : { pieces, ms: lit }} />
+      <StatusBar view={view} light={lit === null ? null : { pieces, ms: lit }} refilled={refilled && view.status === 'playing'} />
       <GameBoard
         level={level}
         board={view.board}

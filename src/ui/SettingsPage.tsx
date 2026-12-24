@@ -3,6 +3,7 @@ import { buildDate, buildLabel } from './buildInfo'
 import { Dialog } from './GameCards'
 import { cameFrom, navigate } from './navigation'
 import { reducedMotion } from './reducedMotion'
+import { UpdateNotice } from './UpdateNotice'
 import { THEMES, changeSettings, replayTutorial, resetProgress, useSave } from './save'
 
 function Choice<T extends string>({ name, options, value, onChange }: { name: string; options: readonly T[]; value: T; onChange: (v: T) => void }) {
@@ -32,6 +33,7 @@ export function SettingsPage() {
         <h1>Settings</h1>
         <span />
       </header>
+      <UpdateNotice />
       <div className="settings-list">
         <section>
           <h2>Dark mode</h2>

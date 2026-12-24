@@ -61,6 +61,9 @@ export const TICKETS = {
 /** The tutorial, in milliseconds: how long the finger shows a move (longer for each cell), and the pause after one is done. */
 export const GUIDE = { show: 1500, perCell: 130, pause: 600 }
 
+/** New versions, in milliseconds: how often to look for one when the app is opened again, and how long switching may take. */
+export const UPDATES = { checkEvery: 30 * 60_000, patience: 4000 }
+
 /** Points for each new track cell, times the combo (SPEC §4.5). Every cell counts once per game. */
 export const POINTS = 10
 
@@ -93,6 +96,9 @@ export const MOTION = {
   hintCard: 350,
   /** To the next level: the old one slides out, then the new one slides in and its cells appear. */
   slide: 260,
+  /** In the first levels: from losing the last heart to the three new ones, and how long the text about them stays. */
+  refill: 1200,
+  refilled: 3000,
   /** What replaces all movement with "Reduce Motion" on. */
   fade: 200,
 }

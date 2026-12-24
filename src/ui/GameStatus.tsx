@@ -28,10 +28,10 @@ const HEART = 'M12 20.5 C5 15 2.5 11.8 2.5 8.2 A5 5 0 0 1 12 6 A5 5 0 0 1 21.5 8
 const LEFT = 'M12 20.5 C5 15 2.5 11.8 2.5 8.2 A5 5 0 0 1 12 6 L10 10 L13.5 13 L10.5 16.5 Z'
 const RIGHT = 'M12 20.5 L10.5 16.5 L13.5 13 L10 10 L12 6 A5 5 0 0 1 21.5 8.2 C21.5 11.8 19 15 12 20.5 Z'
 
-/** `breaking` is the heart that was lost last: it swells, cracks and falls apart. */
-function Heart({ full, breaking }: { full: boolean; breaking: boolean }) {
+/** `breaking` is the heart that was lost last: it swells, cracks and falls apart. `fresh` ones pop in. */
+function Heart({ full, breaking, fresh }: { full: boolean; breaking: boolean; fresh: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" className={full ? 'heart' : 'heart lost'} aria-hidden="true">
+    <svg viewBox="0 0 24 24" className={full ? (fresh ? 'heart fresh' : 'heart') : 'heart lost'} aria-hidden="true">
       <path d={HEART} />
       {breaking && (
         <>
@@ -64,7 +64,7 @@ function PieceCount({ pieces, ms }: { pieces: number; ms: number }) {
 }
 
 /** Hearts, progress and score. Below it the combo word, or the piece count once the light runs. */
-export function StatusBar({ view, light }: { view: GameView; light: { pieces: number; ms: number } | null }) {
+export function StatusBar({ view, light, refilled = false }: { view: GameView; light: { pieces: number; ms: number } | null; refilled?: boolean }) {
   const { hearts, progress, score, missed, onlyConnect, gain } = view
   const percent = Math.floor(progress * 100)
   const word = COMBO_WORDS[score.combo - 2]
@@ -73,7 +73,7 @@ export function StatusBar({ view, light }: { view: GameView; light: { pieces: nu
       <div className="game-status-row">
         <span className="hearts" role="img" aria-label={`${hearts} of ${HEARTS} hearts`}>
           {Array.from({ length: HEARTS }, (_, i) => (
-            <Heart key={i} full={i < hearts} breaking={missed !== null && i === hearts} />
+            <Heart key={i} full={i < hearts} breaking={missed !== null && i === hearts} fresh={refilled} />
           ))}
         </span>
         <span className="progress" role="progressbar" aria-label="Progress" aria-valuenow={percent}>
@@ -86,10 +86,10 @@ export function StatusBar({ view, light }: { view: GameView; light: { pieces: nu
       </div>
       {/* Always there, so screen readers announce the text when it appears. */}
       <div className="connect-hint" role="status">
-        {onlyConnect && <span>All track cells found! Now connect them.</span>}
+        {onlyConnect ? <span>All track cells found! Now connect them.</span> : refilled && <span className="brief">Three new hearts! Keep practising.</span>}
       </div>
       {light && <PieceCount {...light} />}
-      {word && !onlyConnect && view.status !== 'solved' && (
+      {word && !onlyConnect && !refilled && view.status !== 'solved' && (
         // The word pops with every step up; the inner key restarts the fade with every new track cell.
         <div className="combo" key={score.combo} data-tier={score.combo - 1}>
           <span key={score.points}>
