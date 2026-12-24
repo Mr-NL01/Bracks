@@ -3,7 +3,7 @@ import { execSync } from 'node:child_process'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
-import { iphones } from './tools/launch.json' with { type: 'json' }
+import launch from './tools/launch.json' with { type: 'json' }
 
 // Build info shown on screen, so you can see which version you're looking at.
 // Netlify sets COMMIT_REF, REVIEW_ID (pull request number) and CONTEXT.
@@ -28,7 +28,7 @@ const buildInfo = {
 const launchScreens: Plugin = {
   name: 'launch-screens',
   transformIndexHtml: () =>
-    iphones.flatMap(([w, h, scale]) =>
+    launch.iphones.flatMap(([w, h, scale]) =>
       ['light', 'dark'].map((theme) => ({
         tag: 'link',
         attrs: {
