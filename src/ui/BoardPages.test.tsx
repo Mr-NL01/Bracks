@@ -209,10 +209,10 @@ describe('game board pages', () => {
     wait(FINISH.flash)
     expect(phase()).toBe('run')
     expect(container.querySelectorAll('.gold path')).toHaveLength(routeCells(samples[0]!).length)
-    wait(FINISH.longestRun)
-    expect(phase()).toBe('rest')
-    wait(FINISH.rest)
+    // The card comes up while the light is still on its way, and does not end it.
+    wait(FINISH.longestRun - FINISH.overlap)
     expect(screen.getByRole('dialog', { name: 'Solved' })).toBeTruthy()
+    expect(container.querySelector('.light-run .twinkle')).toBeTruthy()
     expect(screen.getByRole('img', { name: '3 of 3 stars' })).toBeTruthy()
     wait(2000)
     expect(container.querySelector('.stats dl')!.textContent).toBe(`Mistakes0Hints0Pieces${routeCells(samples[0]!).length}Best combo×1`)

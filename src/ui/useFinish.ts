@@ -4,8 +4,8 @@ import type { GameStatus } from '../engine/game'
 import { reducedMotion } from './reducedMotion'
 
 /**
- * The end of a level, one part after the other (SPEC §9.3): the clues flash, the light runs along the
- * track, the X marks fade while the track stands out, and the stats card comes up.
+ * The end of a level (SPEC §9.3): the clues flash, the light runs along the track, and just before it is
+ * there the stats card comes up. `rest` replaces the light with reduced motion: only the golden track.
  */
 export type FinishPhase = 'flash' | 'run' | 'rest' | 'card'
 
@@ -26,7 +26,7 @@ export function useFinish(status: GameStatus, run: number): { phase: FinishPhase
     if (phase === null || phase === 'card') return
     const [next, ms] = {
       flash: ['run', FINISH.flash] as const,
-      run: ['rest', run] as const,
+      run: ['card', run - FINISH.overlap] as const,
       rest: ['card', FINISH.rest] as const,
     }[phase]
     const timer = setTimeout(() => setPhase(next), ms)

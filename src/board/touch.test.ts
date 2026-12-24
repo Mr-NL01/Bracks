@@ -347,11 +347,22 @@ describe('X slides', () => {
     expect(p.row(6)).toBe('..........')
   })
 
-  it('starting on an X keeps adding, it does not clear', () => {
+  it('starting on an X clears every X on the way, also that first one, as one undo', () => {
+    const p = play((b) => placePiece(b, 6, 4, 'V'))
+    p.slide([0.5, 6.5], [6.5, 6.5])
+    const crossed = p.game.board
+    expect(p.row(6)).toBe('xxxx#xx...')
+    p.slide([1.5, 6.5], [9.5, 6.5])
+    expect(p.row(6)).toBe('x...#.....')
+    p.undo()
+    expect(p.game.board).toBe(crossed)
+  })
+
+  it('starting on a single X never adds any', () => {
     const p = play()
     p.tap(0.5, 6.5)
     p.slide([0.5, 6.5], [3.5, 6.5])
-    expect(p.row(6)).toBe('xxxx......')
+    expect(p.row(6)).toBe('..........')
   })
 })
 

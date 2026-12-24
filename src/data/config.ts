@@ -102,10 +102,12 @@ export const FINISH = {
   /** The last piece is drawn, the clues flash. */
   flash: 450,
   /** The light along the track: this long per piece, within limits. */
-  runPerPiece: 32,
-  shortestRun: 1500,
-  longestRun: 2500,
-  /** The X marks fade and the golden track stands out. */
+  runPerPiece: 45,
+  shortestRun: 2100,
+  longestRun: 3500,
+  /** The board already shrinks and the stats card comes up while the light rides this last bit. */
+  overlap: 600,
+  /** Without the light (reduced motion): the golden track stands out for a moment. */
   rest: 600,
 }
 

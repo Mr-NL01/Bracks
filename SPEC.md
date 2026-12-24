@@ -110,8 +110,8 @@ There are no modes or tool buttons. **Where your finger starts decides what happ
 | **Tap** (once) | empty cell | **X** |
 | **Tap** (once) | X | clears the X (back to empty) |
 | **Double tap** | empty cell or X | **track, direction unknown** (`?` tile) |
-| **Slide** | empty cell **or** X | **chain of X** across every *empty* cell the finger passes (cells with track or X are skipped, never overwritten) |
-| **Slide** | empty cell, straight onto an X | **clears** every X the finger passes |
+| **Slide** | empty cell | **chain of X** across every *empty* cell the finger passes (cells with track or X are skipped, never overwritten) |
+| **Slide** | X, or an empty cell straight onto an X | **clears** every X the finger passes, the first one too |
 | **Slide** | any cell with track (given piece, `?` tile, stub, full piece, entrance/exit) | **lays track** along the finger's path: each step into a neighbouring cell connects the two cells. Sliding straight along a row of 10 completes it in one motion. |
 | **Two-finger pinch / drag** | anywhere | zoom and pan (large boards, §6.2) |
 | **Undo** button | — | steps back one action (a whole slide counts as one action) |
@@ -428,11 +428,10 @@ All times are in `MOTION` in `src/data/config.ts`. Undo, starting over and openi
 ### 9.3 Finish animation (signature moment)
 
 1. Last piece snaps → the timer freezes and briefly pulses; every clue flashes green (300 ms).
-2. **Light runs along the route**: a warm glow travels from the entrance to the exit. Each sleeper lights up as it passes and then settles to a soft gold, and a small counter ticks up the number of pieces. Speed scales with route length (~1.5–2.5 s). **Tap to skip.**
-3. The X cells fade back so the finished route stands out on its own for a beat (300 ms).
-4. The board shrinks up and the stats card slides in from below (§9.4).
+2. **Light runs along the route**: a warm glow travels from the entrance to the exit. Each sleeper lights up as it passes and then settles to a soft gold, and a small counter ticks up the number of pieces. Speed scales with route length (~2–3.5 s). **Tap to skip.**
+3. While the light rides the last bit, the X cells fade, the board shrinks up and the stats card slides in from below (§9.4).
 
-As built (step 11): the piece count stands above the board, where the combo word was. The light is a twinkle that rides the track with a short glowing trail and leaves small sparks behind; the gold is a warm amber, not yellow. It takes 32 ms per piece, 1.5 s at least and 2.5 s at most. The board shrinks and the stats card flies in from below at the same time, with the same curve (650 ms). With Reduce Motion there is no light, only the golden track. The times are in `FINISH` in `src/data/config.ts`.
+As built (step 11): the piece count stands above the board, where the combo word was. The light is a twinkle that rides the track with a short glowing trail and leaves small sparks behind; the gold is a warm amber, not yellow. It takes 45 ms per piece, 2.1 s at least and 3.5 s at most (40% longer since the step 13 playtest). The board shrinks and the stats card flies in from below at the same time, with the same curve (650 ms), starting while the twinkle rides its last 600 ms; there is no separate pause for the golden track any more. With Reduce Motion there is no light, only the golden track. The times are in `FINISH` in `src/data/config.ts`.
 
 No banners, characters or confetti: the finished track is the reward.
 
@@ -597,6 +596,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-23 | The game has its own Reduced motion switch, so the phone can keep Reduce Motion on while Bracks shows every animation. Every unfinished level is kept, not only one (step 12) |
 | 2026-12-23 | No light along a full row or column any more. Questions such as Out of hearts are in the middle of a darker screen (step 12 playtest) |
 | 2026-12-24 | A hint never says only that a row or column is full, because the green number shows that. Small steps of the same kind are one hint. Tickets follow from the stars, so changing the numbers also works for levels that are solved already (step 13) |
+| 2026-12-24 | A slide that starts on an X clears X marks. The twinkle takes 40% longer, and the stats card starts coming up before it is done (step 13 playtest) |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).
 
