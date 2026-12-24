@@ -5,7 +5,7 @@ import { settingsKey } from '../generator/endless'
 import { requestEndless } from './endlessClient'
 import { Dialog } from './GameCards'
 import { GameScreen, type GameScreenProps } from './GameScreen'
-import { nextEndless, keepEndless, recordEndless, saveEndless, spendTicket, ticketCount, useSave, type EndlessGame } from './save'
+import { nextEndless, keepEndless, recordEndless, saveEndless, spendTickets, ticketCount, useSave, type EndlessGame } from './save'
 import { SIZES } from './sizes'
 
 /** Bigger boards have the colour of a later pack. */
@@ -43,7 +43,7 @@ function Play({ now, number, arriving, onNext }: { now: EndlessGame; number: num
   const { level } = now
   const save = useSave()
   const [start] = useState(() => ({ board: boardFromLevel(level), saved: now.game ?? undefined }))
-  const [keeper] = useState(() => ({ onSave: (game) => saveEndless(level.id, game), onSolved: recordEndless, onSpend: spendTicket }) satisfies Partial<GameScreenProps>)
+  const [keeper] = useState(() => ({ onSave: (game) => saveEndless(level.id, game), onSolved: recordEndless, onSpend: spendTickets }) satisfies Partial<GameScreenProps>)
   return (
     <GameScreen
       level={level}

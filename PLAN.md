@@ -1,4 +1,4 @@
-# Bracks — Build Plan
+# Bracks: Build Plan
 
 Step-by-step plan to build Bracks as described in [SPEC.md](SPEC.md). **Each step ends with a test checkpoint.** We test, adjust if needed, and only then move to the next step.
 
@@ -13,6 +13,8 @@ Step-by-step plan to build Bracks as described in [SPEC.md](SPEC.md). **Each ste
 6. If a decision changes, Claude also updates SPEC.md and adds a line to its decisions log (§14), so the spec stays the single source of truth.
 
 Steps can be reordered or split if a checkpoint shows we need to.
+
+The texts of finished steps say what was planned and built **at that time**. Playtests changed some of it later; how the game works now is in SPEC.md.
 
 ## Status
 
@@ -35,7 +37,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 | 15 | Installable app + offline | 4 · Game loop | ✅ |
 | 16 | Endless mode + generator settings | 4 · Game loop | ✅ |
 | 17 | The 100 levels | 5 · Content | ✅ |
-| 18 | Polish: logo, backup, install tip | 5 · Content | ⬜ |
+| 18 | Polish: logo, backup, install tip | 5 · Content | ✅ |
 | 19 | Level menu + 1,000 new levels | 6 · More to play | ⬜ |
 | 20 | Better Endless | 6 · More to play | ⬜ |
 | 21 | Daily puzzle + go-live of v1.0 | 6 · More to play | ⬜ |
@@ -44,7 +46,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 
 ## Phase 0 · Setup
 
-### Step 1 — Setup, hosting and access check
+### Step 1: Setup, hosting and access check
 
 **Goal**: an empty app that builds, deploys and opens on your phone, and proof that cloud sessions can work on the repo.
 
@@ -68,7 +70,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 
 ## Phase 1 · Engine (riskiest part first)
 
-### Step 2 — Board model and level format
+### Step 2: Board model and level format
 
 **Goal**: the game's "brain" can describe a board, a level and a solution.
 
@@ -82,7 +84,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 - [ ] Open `/debug` on your phone: all 3 levels and solutions show correctly.
 - [ ] **First impression of 12×16 on your screen**: are the cells big enough? (Decide early; this affects everything after.)
 
-### Step 3 — Level generator + uniqueness solver
+### Step 3: Level generator + uniqueness solver
 
 **Goal**: the computer makes valid levels with exactly one solution.
 
@@ -98,7 +100,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 - [ ] Is 12×16 generation fast enough (target: under ~10 s per level)? If not, Claude applies the backup plan from SPEC §7.3 before we continue.
 - [ ] Adjust the knobs (coverage, turns) until the routes look right to you.
 
-### Step 4 — Rule solver + Level lab
+### Step 4: Rule solver + Level lab
 
 **Goal**: the computer solves levels the way a person does, step by step, and explains each step. This later becomes the Smart Hint, and it grades difficulty.
 
@@ -112,7 +114,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 - [ ] Do the tiers feel right (a tier 1 level feels easier than a tier 2)?
 - [ ] Rewrite any hint text you don't like; Claude updates it.
 
-### Step 5 — Advanced techniques + level pool
+### Step 5: Advanced techniques + level pool
 
 **Goal**: harder levels for packs 3–4 and a big pool to choose the 100 from.
 
@@ -129,7 +131,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 
 ## Phase 2 · Playable
 
-### Step 6 — Board on screen (plain)
+### Step 6: Board on screen (plain)
 
 **Goal**: the real game board, still in plain looks, at every size.
 
@@ -143,7 +145,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 - [ ] Open levels of every size on your phone: is everything readable and does it fit?
 - [ ] Zoom in on a 12×16 board: do the clues stay visible?
 
-### Step 7 — Controls ⭐ key checkpoint
+### Step 7: Controls ⭐ key checkpoint
 
 **Goal**: the game *feels* right in your hands. Nothing is checked yet: you can play freely on any level to judge the feel.
 
@@ -164,7 +166,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 
 **Anything that feels off gets changed here, before we continue.**
 
-### Step 8 — Game rules: checking, hearts, timer, win
+### Step 8: Game rules: checking, hearts, timer, win
 
 **Goal**: a complete, playable game, still plain-looking.
 
@@ -185,7 +187,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 
 ## Phase 3 · Look & feel
 
-### Step 9 — Visual design
+### Step 9: Visual design
 
 **Goal**: Bracks gets its own look.
 
@@ -197,7 +199,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 - [ ] Compare both styles on your phone, in light and dark mode. Pick one, or mix parts of both.
 - [ ] Toggle the iPhone's system appearance mid-level: the board switches theme live, nothing becomes unreadable.
 
-### Step 10 — Micro-animations
+### Step 10: Micro-animations
 
 **Goal**: every action feels alive (SPEC §9.2).
 
@@ -207,7 +209,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 - [ ] Play 2–3 levels. Is anything too slow, too much or too subtle? Claude tunes durations from your notes.
 - [ ] Turn on iPhone **Reduce Motion** (Settings → Accessibility → Motion): the game should switch to calm fades.
 
-### Step 11 — Finish animation + stats page
+### Step 11: Finish animation + stats page
 
 **Goal**: the end of a level feels rewarding (SPEC §9.3–9.4).
 
@@ -222,7 +224,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 
 ## Phase 4 · Game loop
 
-### Step 12 — Home, level grid, saving
+### Step 12: Home, level grid, saving
 
 **Built**: splash, home (Continue · Level N + Levels), level grid (4 pages × 25 tiles, 5 × 5), unlocking in order, saving progress and best times, **resume mid-level** (board, hearts and timer), settings screen.
 
@@ -231,7 +233,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 - [ ] Close the app completely mid-level and reopen: everything restored.
 - [ ] Settings work (dark mode Auto/Light/Dark with Auto as default, reduced motion, reset progress with confirmation).
 
-### Step 13 — Stars, tickets and hints
+### Step 13: Stars, tickets and hints
 
 **Built**: star rules, tickets (start with 5, earn per 3 stars, pack bonus), **Smart Hint** (live rule solver on your current board, highlighted with explanation card) and **Reveal**.
 
@@ -239,14 +241,14 @@ Steps can be reordered or split if a checkpoint shows we need to.
 - [ ] Get stuck on purpose and use a Smart Hint: is the explanation helpful?
 - [ ] Does the ticket economy feel generous enough, or too generous? Tune the numbers.
 
-### Step 14 — Tutorial
+### Step 14: Tutorial
 
 **Built**: levels 1–3 with interactive overlays teaching tap, double tap and both slides, plus one rule per level. Replayable from settings.
 
 **Test checkpoint**
 - [ ] Hand your phone to someone who has never seen the game and **don't explain anything**. Can they play level 4 on their own?
 
-### Step 15 — Installable app + offline
+### Step 15: Installable app + offline
 
 **Built**: app icon, launch screen, full-screen mode when installed from the home screen, offline play, a gentle "new version available" refresh, overall stats screen.
 
@@ -255,7 +257,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 - [ ] Airplane mode: the game still works.
 - [ ] After a new version is merged, the app picks it up.
 
-### Step 16 — Endless mode + generator settings
+### Step 16: Endless mode + generator settings
 
 **Goal**: besides the 100 fixed levels, the game can make new levels on your phone, with the generator settings you choose (SPEC §6.4).
 
@@ -271,9 +273,9 @@ Steps can be reordered or split if a checkpoint shows we need to.
 
 ---
 
-## Phase 5 · Content and release
+## Phase 5 · Content
 
-### Step 17 — The 100 levels
+### Step 17: The 100 levels
 
 **Built**: final generation run; curation in the Level lab; ordering into 4 packs of 25 following the size and tier curve (SPEC §6.1); automated test that checks all 100 levels.
 
@@ -290,6 +292,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 - A phone on its side shows "Turn your phone upright", and the clock stops.
 - A tip on Home to install the game before playing.
 - 11×11 is out of the 100 levels; it gets its own pack in step 19.
+- Playtest: **Keep going** without hearts costs 10 tickets, and screens no longer bounce when you pull them.
 
 **Test checkpoint**
 - [ ] The tip on Home is clear, and stays away after you close it.
@@ -311,11 +314,21 @@ Steps can be reordered or split if a checkpoint shows we need to.
   - *Square*: 8×8, 9×9, 10×10, 11×11, 12×12.
   - *Tall*: 8×12, 10×12, 10×14, 12×14, 12×16.
 - Every size has 100 levels: 25 each of Easy, Medium, Hard and Expert. All packs and difficulties are open; the levels inside open one by one.
+- A test checks all 1,100 levels, and the app still opens quickly.
+
+**Test checkpoint**
+- [ ] Find your way: open a pack, choose a difficulty, play a level, go back.
+- [ ] Continue opens the level you played last, also from a size pack.
+- [ ] Play an Easy and an Expert level of a few sizes: does the difficulty fit the name?
 
 ### Step 20: Better Endless
 
 - Choose a preferred size and difficulty instead of sliders; the sliders move to "Advanced".
 - Endless levels earn tickets.
+
+**Test checkpoint**
+- [ ] Choose a size and difficulty and play a few: do they fit your choice, and is it still chosen the next time?
+- [ ] Does the number of tickets feel right, now that they also buy new hearts?
 
 ### Step 21: Daily puzzle and go-live
 
@@ -323,6 +336,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 - **Go-live of v1.0** with `[release]`: set the version to 1.0.0, lock the levels (`npm run levels -- --lock`), check that `src/ui/saves/v1.0.json` matches the final save, and send the address to family.
 
 **Test checkpoint**
+- [ ] Two phones show the same puzzle on the same day; the next day there is a new one, and the streak goes up.
 - [ ] Play over a few days; report anything odd in a session.
 - [ ] Sign off on v1.0. 🎉
 

@@ -22,7 +22,7 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: ['react', 'react-dom', 'react/*', '**/ui/**', '**/board/**', '**/fx/**'] },
+        { patterns: ['react', 'react-dom', 'react/*', '**/ui/**', '**/board/**'] },
       ],
     },
   },

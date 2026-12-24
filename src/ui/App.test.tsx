@@ -14,7 +14,7 @@ import html from '../../index.html?raw'
 import { DEFAULT_ENDLESS } from '../generator/endless'
 import { App } from './App'
 import { makeBackup } from './backup'
-import { changeSettings, finishTutorial, getSave, pretendSolved, reloadSave } from './save'
+import { changeSettings, finishTutorial, getSave, pretendSolved, reloadSave, ticketCount } from './save'
 
 /** Opens the app at an address, as if the phone starts it: only the storage is left. */
 function open(path = '/') {
@@ -306,6 +306,48 @@ describe('hints', () => {
     expect(button(/^Reveal.*Free/).disabled).toBe(false)
     expect(getSave().spent).toBe(7)
     expect(getSave().games[LEVELS[2]!.id]!.hints).toBe(6)
+  })
+})
+
+describe('out of hearts', () => {
+  const keepGoing = () => screen.getByRole<HTMLButtonElement>('button', { name: /^Keep going/ })
+  const hearts = () => screen.getByRole('img', { name: /hearts/ }).getAttribute('aria-label')
+  /** Opens a level and lays track in three cells without any. */
+  const loseAll = (number: number) => {
+    open(`/level/${number}`)
+    const level = LEVELS[number - 1]!
+    const start = boardFromLevel(level)
+    const wrong = [...Array(level.w * level.h).keys()]
+      .map((i) => ({ r: Math.floor(i / level.w), c: i % level.w }))
+      .filter((c) => !createCheck(level).track(c) && cellView(start, c.r, c.c).kind === 'empty')
+    for (const cell of wrong.slice(0, 3)) {
+      touch(level, [cell])
+      touch(level, [cell])
+    }
+    expect(hearts()).toBe('0 of 3 hearts')
+  }
+
+  it('sells new hearts for 10 tickets', () => {
+    pretendSolved(30)
+    const before = ticketCount(getSave())
+    loseAll(31)
+    expect(screen.getByRole('dialog').textContent).toContain(`You have ${before}.`)
+    fireEvent.click(keepGoing())
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(hearts()).toBe('3 of 3 hearts')
+    expect(ticketCount(getSave())).toBe(before - 10)
+  })
+
+  it('only lets you start over with fewer than 10 tickets', () => {
+    pretendSolved(3)
+    const before = ticketCount(getSave())
+    expect(before).toBeLessThan(10)
+    loseAll(4)
+    expect(screen.getByRole('dialog').textContent).toContain(`You have ${before}, and new hearts cost 10.`)
+    expect(keepGoing().disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(hearts()).toBe('3 of 3 hearts')
+    expect(ticketCount(getSave())).toBe(before)
   })
 })
 

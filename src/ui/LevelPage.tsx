@@ -4,7 +4,7 @@ import { TUTORIAL } from '../data/tutorial'
 import { boardFromLevel } from '../engine/setup'
 import { GameScreen, type GameScreenProps } from './GameScreen'
 import { cameFrom, navigate } from './navigation'
-import { finishTutorial, getSave, isOpen, openLevel, recordResult, saveGame, spendTicket, ticketCount, useSave } from './save'
+import { finishTutorial, getSave, isOpen, openLevel, recordResult, saveGame, spendTickets, ticketCount, useSave } from './save'
 
 /** One level of the game: goes on where it was left, and keeps every move and result. */
 function Play({ number, arriving }: { number: number; arriving: boolean }) {
@@ -15,7 +15,7 @@ function Play({ number, arriving }: { number: number; arriving: boolean }) {
     onSave: (game) => saveGame(id, game),
     onSolved: (result) => recordResult(id, result),
     // Free in the first levels, so nobody starts level 4 without tickets.
-    onSpend: () => id in TUTORIAL || spendTicket(),
+    onSpend: (price) => id in TUTORIAL || spendTickets(price),
     onTutorialEnd: () => finishTutorial([id]),
     onTutorialSkip: () => finishTutorial(),
   }) satisfies Partial<GameScreenProps>)

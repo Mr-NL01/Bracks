@@ -1,6 +1,6 @@
 # Bracks
 
-Bram's Tracks game: a relaxing logic puzzle about laying a railway.
+Bram's Tracks game: a relaxing logic puzzle about laying a railway. Play it at <https://brackss.netlify.app>.
 
 - [SPEC.md](SPEC.md): what the game is (single source of truth)
 - [PLAN.md](PLAN.md): the step-by-step build plan and its status
@@ -21,6 +21,7 @@ Generate levels from the command line (prints timings; `--out` writes JSON):
 npm run gen -- --size 12x16 --count 10 --seed 1
 npm run gen -- --size 8x8 --tier 1 --count 10   # only techniques up to tier 1 (up to 4)
 npm run pool                                    # remake the candidate pool for the Level lab
+npm run levels                                  # pick and order the 100 levels from that pool
 ```
 
 Hosting: Netlify, configured in `netlify.toml`. Every pull request gets a preview link. The main address is only

@@ -5,7 +5,7 @@ import type { SavedGame } from '../engine/saved'
 import { DEFAULT_ENDLESS, settingsKey } from '../generator/endless'
 import {
   changeSettings, continueNumber, dropEndless, keepEndless, nextEndless, recordEndless, saveEndless, getSave, isOpen, nextNumber, openLevel, pretendSolved, recordResult, reloadSave, resetProgress, saveGame,
-  protectSave, spendTicket, ticketCount,
+  protectSave, spendTickets, ticketCount,
 } from './save'
 import released from './saves/v1.0.json'
 
@@ -87,8 +87,8 @@ describe('tickets', () => {
   })
 
   it('can spend no more than there are, also after closing the app', () => {
-    for (let i = 0; i < 5; i++) expect(spendTicket()).toBe(true)
-    expect(spendTicket()).toBe(false)
+    for (let i = 0; i < 5; i++) expect(spendTickets(1)).toBe(true)
+    expect(spendTickets(1)).toBe(false)
     reloadSave()
     expect(tickets()).toBe(0)
     recordResult(id(1), result(1000, 3))

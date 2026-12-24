@@ -82,7 +82,7 @@ export interface Save {
   games: Record<string, SavedGame>
   /** The level that was opened last. */
   last: string | null
-  /** Tickets spent on hints. What was earned follows from the levels. */
+  /** Tickets spent. What was earned follows from the levels. */
   spent: number
   /** Levels whose tutorial is done or skipped. */
   taught: string[]
@@ -294,11 +294,11 @@ function earnedTickets(save: Save): number {
 
 export const ticketCount = (save: Save): number => Math.max(0, earnedTickets(save) - save.spent)
 
-/** Pays for a hint. False if there are not enough tickets. */
-export function spendTicket(): boolean {
+/** Pays for a hint or for new hearts. False if there are not enough tickets. */
+export function spendTickets(price: number): boolean {
   const save = getSave()
-  if (ticketCount(save) < TICKETS.hint) return false
-  update({ spent: save.spent + TICKETS.hint })
+  if (ticketCount(save) < price) return false
+  update({ spent: save.spent + price })
   return true
 }
 
