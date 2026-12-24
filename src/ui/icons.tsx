@@ -31,6 +31,23 @@ export function LockIcon() {
   )
 }
 
+export function CloseIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 7L17 17M17 7L7 17" strokeWidth="2.6" />
+    </svg>
+  )
+}
+
+/** As on an iPhone: a box with an arrow up. */
+export function ShareIcon() {
+  return (
+    <svg className="icon share" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M8.5 9.5H6V20.5H18V9.5H15.5M12 14.5V3.5M8.5 6.5L12 3L15.5 6.5" strokeWidth="2.2" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 export function StarIcon() {
   return (
     <svg className="icon star-icon" viewBox="0 0 24 24" aria-hidden="true">

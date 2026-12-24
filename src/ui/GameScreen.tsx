@@ -18,6 +18,7 @@ import { PauseIcon, Tickets } from './icons'
 import { PauseMenu } from './PauseMenu'
 import { reducedMotion } from './reducedMotion'
 import type { Outcome, Solved } from './save'
+import { useSideways } from './sideways'
 import { StatsCard } from './StatsCard'
 import { TutorialPanel } from './TutorialPanel'
 import { TuningPanel } from './TuningPanel'
@@ -167,9 +168,10 @@ export function GameScreen(props: GameScreenProps) {
   )
   const [leaving, setLeaving] = useState(false)
   const [paused, setPaused] = useState(false)
+  const sideways = useSideways()
 
   useEffect(() => {
-    const update = () => game.setActive(!paused && document.visibilityState === 'visible')
+    const update = () => game.setActive(!paused && !sideways && document.visibilityState === 'visible')
     update()
     document.addEventListener('visibilitychange', update)
     return () => {
@@ -177,7 +179,7 @@ export function GameScreen(props: GameScreenProps) {
       // Leaving the screen: stops the clock, and saves the time.
       game.setActive(false)
     }
-  }, [game, paused])
+  }, [game, paused, sideways])
 
   useEffect(() => {
     if (!leaving || !onNext) return

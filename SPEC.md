@@ -18,14 +18,15 @@
 |---|---|
 | **Genre** | Logic puzzle ("train tracks" family), single player |
 | **Platform** | Web app / PWA: plays in the browser and installs to the iPhone home screen, works offline |
-| **Orientation** | Portrait, phone first; also works on tablet and desktop |
+| **Orientation** | Portrait only on phones; also works on tablet and desktop. An iPhone app can't lock its direction, so a phone on its side shows "Turn your phone upright" and the clock stops |
 | **Language** | English only |
 | **Session length** | 2–12 minutes per level (8×8 → 12×16) |
 | **Business model** | None: no ads, no shop, no accounts |
 | **Audio** | None in v1 |
 | **Not included** | Multiplayer, leaderboards, fake social stats ("68% of players…"), ads, mascots |
 | **Endless mode** | New levels generated on the phone, with generator settings in Settings (§6.4) |
-| **Later** | Daily puzzle + streak, sound, extra mechanics (§13) |
+| **Coming** | Level menu with packs per size, better Endless, daily puzzle (PLAN steps 19–21) |
+| **Later** | Bridges, portals, sound (§13) |
 
 **Design pillars**
 
@@ -212,7 +213,7 @@ Levels come in **4 packs of 25**. Each pack is one page of the level grid (§6.3
 | Pack | Levels | Grid sizes | Techniques (§7.4) |
 |---|---|---|---|
 | 1 · Meadow | 1–25 | 8×8 → 9×9 → 10×10 | Tier 1 (levels 1–3 are the tutorial) |
-| 2 · Valley | 26–50 | 10×10 → 10×12 → 11×11 | Tier 1–2 |
+| 2 · Valley | 26–50 | 10×10 → 10×12 | Tier 1–2 |
 | 3 · Harbour | 51–75 | 12×12 → 12×14 | Tier 2–3 |
 | 4 · Night | 76–100 | 12×14 → 12×16 | Tier 3 (a few tier 4) |
 
@@ -270,7 +271,7 @@ Besides the 100 fixed levels, the game can make new levels on the phone with the
 
 As built (step 16):
 
-- The settings have a page of their own, opened from Settings, and are saved right away. The sizes are the 8 sizes of §6.1 and the default is 10×10. Coverage is one slider for the least share of track (30 to 50 %); the most is 15 % higher. **Play a new level** starts one with the settings on the page.
+- The settings have a page of their own, opened from Settings, and are saved right away. The sizes are 8×8, 9×9, 10×10, 11×11, 10×12, 12×12, 12×14 and 12×16, and the default is 10×10. Coverage is one slider for the least share of track (30 to 50 %); the most is 15 % higher. **Play a new level** starts one with the settings on the page.
 - Endless levels use only the steps that Smart Hints can explain (§7.4): with look-ahead up to T12, without it up to T11. Levels that turn out dull (§7.2 step 6) are made again, unless the settings ask for it, such as many straights.
 - While you play, the next level is already being made, so **Next level** starts at once. The first level on 12×16 takes about 1 to 2 seconds in a test browser.
 - An unfinished endless level stays. If the settings changed since, Endless asks: go on, or a new level.
@@ -402,13 +403,13 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
 | Screen | Contents |
 |---|---|
 | **Splash** | Logo animates in (rails draw left → right, sleepers drop in) and fades into Home. Under 1.5 s. |
-| **Home** | Bracks logo (animated rails underline), big **Continue · Level N** button, **Levels**, **Endless** and **Your stats** buttons, ticket + star counters, settings cog. Clean and typographic, with no characters. |
+| **Home** | Bracks logo (animated rails underline), in a phone browser a tip to install the game first (until it is closed), big **Continue · Level N** button, **Levels**, **Endless** and **Your stats** buttons, ticket + star counters, settings cog. Clean and typographic, with no characters. |
 | **Levels** | §6.3: 4 pages × 25 tiles (5 × 5), with stars and best time. |
 | **Game** | Top bar: back · Level N with the board size below it · **timer** · pause. Second row: hearts · progress bar. Board with clues. Under the board: Undo. Bottom: Smart Hint 💡 and Reveal 🔍 with ticket costs. |
 | **Pause menu** | Opens with the pause button in a level; the clock stops. Resume, Home, Restart (right away, without asking; not during the tutorial), dark mode and reduced motion. In endless also Level generator. Nothing about the whole game, such as reset progress. |
 | **Level stats** | §9.4: short stats card + **Next level**. |
 | **Your stats** | Overall: levels solved, total stars, 3-star rate, total play time, hints used, best combo, track laid, and the average best time per board size. Endless has its own part (§6.4). Opens from Home. |
-| **Settings** | Level generator (§6.4), reduced motion, dark mode (**auto** = follow system, default / light / dark), haptics (Android only), replay tutorial, reset progress (with confirm). Opens only from Home. |
+| **Settings** | Level generator (§6.4), reduced motion, dark mode (**auto** = follow system, default / light / dark), haptics (Android only), replay tutorial, backup (§11), reset progress (with confirm). In a phone browser also how to install the game. Opens only from Home. |
 
 ---
 
@@ -523,7 +524,7 @@ A short card, readable in about 3 seconds:
 - On the home screen everything starts 20 px lower than in Safari: iOS blurs a strip below its status bar there.
 - The iPhone fetches the icon without being logged in. Previews are behind a Netlify login, so an app installed from a preview gets a letter as its icon.
 - Icon and launch screens are drawn by `tools/icons.cjs`; a new iPhone screen size goes in `tools/launch.json`.
-- On an iPhone the installed app has its own storage: progress made in Safari does not move along.
+- On an iPhone the installed app has its own storage: progress made in Safari only moves along with a backup code (§11). A tip on Home says to install first (step 18).
 
 **Code layout**
 
@@ -553,14 +554,15 @@ The **engine and solver have no UI dependencies**, so the game, the generator an
 
 ```ts
 {
-  version: 2,   // 1: before the final order of the levels (step 17)
+  version: 1,
   levels: { [id]: { stars: 1-3, bestTimeMs: number, bestScore: number } },  // solved levels only
   games: { [id]: { board, past /* for undo */, hearts, mistakes, hints, keptGoing, points, bestCombo, scored, elapsed } },  // unfinished levels
   last: levelId | null,   // opened last
   taught: levelId[],      // tutorial done or skipped (step 14)
   spent: number,          // tickets spent on hints; what was earned follows from `levels` (step 13)
   settings: { theme: 'auto' | 'light' | 'dark', motion: 'auto' | 'full' | 'less',  // both 'auto' at first
-              generator: { w, h, coverage, straightness, maxStraight, extraGivens, lookAhead } },   // step 16
+              generator: { w, h, coverage, straightness, maxStraight, extraGivens, lookAhead },   // step 16
+              tipClosed: boolean },   // the tip to install the game (step 18)
   stats: { totalTimeMs, hintsUsed, trackLaid, bestCombo },   // added up over all games, also unfinished ones and replays (step 15)
   endless: { played: number, bestTimeMs: { [size]: number },
              now: { level, key, game, solved } | null, next: { level, key } | null },   // the level itself is saved too; `key` = its settings (step 16)
@@ -570,11 +572,12 @@ The **engine and solver have no UI dependencies**, so the game, the generator an
 As built (step 12): one entry `bracks` in `localStorage`, written after every move and when the app goes to the background. Damaged parts are left out, the rest stays. Results belong to the level itself, not to its number. Every web address has its own storage: progress in a preview does not move to the main site.
 
 **Updates never cost progress** (step 18). The rules for every version after 1.0:
-- Released levels never change or move; new levels come after them. `src/data/released.json` has a mark of each one, a test compares them, and `npm run levels` refuses to change them.
+- Released levels never change or move; new levels come after them. `npm run levels -- --lock` puts a mark of each one in `src/data/released.json`, just before a release. From then on a test compares them, and `npm run levels` refuses to change them. Nothing is locked before the go-live (step 21).
 - `src/ui/saves/` has a save as every released version wrote it, and a test reads them all. When the saved data changes: add a file, never edit one.
 - Before a new version touches the save, it keeps a copy (`bracks-before`) of how the last version left it. The copy is used when the save can't be read.
 - The address of the game must stay the same: another address starts with an empty storage.
-- Results from before step 17 move along by level number.
+
+**Backup code** (step 18): Settings → Backup shows everything above as one line of text, `BRACKS1.….`, to copy or share. Pasting it on another phone, or at another address, first shows what is in it and what it replaces. A code that is damaged, cut off or from a newer version changes nothing. All 100 levels solved is less than 4,000 characters.
 
 ---
 
@@ -589,19 +592,20 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2 | Playable board with the agreed controls | 6–8 |
 | 3 | Look and feel, finish animation, stats page | 9–11 |
 | 4 | Game loop: home, level grid, saving, hints, tutorial, PWA, endless mode | 12–16 |
-| 5 | 100 levels, tuning, release | 17–18 |
+| 5 | 100 levels, polish | 17–18 |
+| 6 | Level menu and 1,000 more levels, better Endless, daily puzzle, go-live | 19–21 |
 
 ---
 
 ## 13. Future ideas (not in v1)
 
-- **Daily puzzle + streak**: one seeded level per day (no server needed), streak counter, week calendar.
 - **Sound**: soft SFX (track click, clue chime) as an option.
-- **More packs** beyond level 100, including wider zoom-first boards (14×14, 15×15).
+- Wider zoom-first boards (14×14, 15×15).
 - **New mechanics** for later packs (each needs solver support):
   - *Stations*: cells the route must pass through.
-  - *Crossings*: a + piece where the route crosses itself.
-  - *Rocks / tunnels*: blocked cells; tunnel pairs.
+  - *Bridges* (first): a + piece where the route crosses itself.
+  - *Portals* (second): the route goes in at one cell and comes out at another.
+  - *Rocks*: blocked cells.
   - *Two routes*: two separate railways with their own entrances.
 - Purist mode (no instant checking).
 - Track style themes unlocked with stars.
@@ -642,6 +646,8 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-24 | In levels 1 to 3 mistakes do cost hearts, and three new ones come when they are gone, so the hearts match the stars. An X placed again where a mistake was made is no longer red (step 15 playtest) |
 | 2026-12-24 | Endless levels only need steps that Smart Hints can explain, and the next one is made while you play (step 16) |
 | 2026-12-24 | A level has its own short pause menu instead of the full settings, which now open only from Home (step 16 playtest) |
+| 2026-12-24 | The go-live for family moves to step 21, after the level menu, better Endless and the daily puzzle. The address becomes brackss.netlify.app. New B logo, backup code, install tip and portrait only (step 18) |
+| 2026-12-24 | The size packs come in two rows, Square and Tall. 11×11 leaves the 100 levels, where it sat oddly between 10×12 and 12×12, and gets its own pack (PLAN step 19) |
 | 2026-12-24 | Released levels never change or move, so updates never cost progress (§11). Restart no longer asks. The released game has no Debug link, because those pages can wipe progress (step 18) |
 | 2026-12-24 | The 100 levels: a steady climb in every pack with a breather every fifth level, approved levels first, few and spread out given pieces (step 17) |
 
@@ -653,5 +659,5 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 
 - All work happens in **Claude Code on the web** (cloud sessions on the GitHub repo); nothing needs to run on this Mac.
 - Each step of [PLAN.md](PLAN.md) runs in its own session on its own branch and is delivered as a **pull request**. You review on GitHub (also works on your phone) and merge.
-- Every pull request gets a **Netlify preview link** to test on the iPhone before merging; a merge to `main` updates the main Netlify address only if the pull request title has `[release]` (planned after steps 8, 12, 15 and 18).
+- Every pull request gets a **Netlify preview link** to test on the iPhone before merging; a merge to `main` updates the main Netlify address only if the pull request title has `[release]` (next: the go-live in step 21).
 - The two reference videos stay local and out of the repo; this spec contains everything needed from them.

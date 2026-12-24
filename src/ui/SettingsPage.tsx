@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { buildDate, buildLabel, isReleased } from './buildInfo'
 import { Dialog } from './GameCards'
+import { InstallTip } from './InstallTip'
 import { MotionSwitch, ThemeChoice } from './LookSettings'
 import { cameFrom, navigate } from './navigation'
 import { reducedMotion } from './reducedMotion'
@@ -23,6 +24,7 @@ export function SettingsPage() {
       </header>
       <UpdateNotice />
       <div className="settings-list">
+        <InstallTip />
         <section>
           <h2>Dark mode</h2>
           <ThemeChoice />
@@ -55,6 +57,10 @@ export function SettingsPage() {
         </section>
         <section>
           <h2>Progress</h2>
+          <a href="/settings/backup" className="game-button">
+            Backup
+          </a>
+          <p>Keep your progress safe, or move it to another phone.</p>
           <button type="button" className="game-button danger" onClick={() => setReset('ask')}>
             Reset progress
           </button>

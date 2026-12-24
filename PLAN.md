@@ -35,7 +35,10 @@ Steps can be reordered or split if a checkpoint shows we need to.
 | 15 | Installable app + offline | 4 · Game loop | ✅ |
 | 16 | Endless mode + generator settings | 4 · Game loop | ✅ |
 | 17 | The 100 levels | 5 · Content | ✅ |
-| 18 | Playtest, polish, release v1 | 5 · Content | ⬜ |
+| 18 | Polish: logo, backup, install tip | 5 · Content | ⬜ |
+| 19 | Level menu + 1,000 new levels | 6 · More to play | ⬜ |
+| 20 | Better Endless | 6 · More to play | ⬜ |
+| 21 | Daily puzzle + go-live of v1.0 | 6 · More to play | ⬜ |
 
 ---
 
@@ -278,16 +281,53 @@ Steps can be reordered or split if a checkpoint shows we need to.
 - [ ] Play the first, middle and last few levels of each pack: does difficulty rise smoothly?
 - [ ] Swap out any level you don't like (the lab has the pool).
 
-### Step 18 — Playtest, polish, release v1
+### Step 18: Polish
 
-**Built**: fixes from your playtest notes, performance check on 12×16, final polish, version **v1.0** on the main Netlify address.
+**Built**
+- Pause menu with Home on the left and Restart on the right, without a question.
+- Updates never cost progress (SPEC §11), and a **backup code** in Settings for another phone or a new address.
+- New logo: one track in the shape of a B, on the dark blue of dark mode.
+- A phone on its side shows "Turn your phone upright", and the clock stops.
+- A tip on Home to install the game before playing.
+- 11×11 is out of the 100 levels; it gets its own pack in step 19.
 
 **Test checkpoint**
-- [ ] Play over a few days on your installed app; report anything odd in a session.
+- [ ] The tip on Home is clear, and stays away after you close it.
+- [ ] Turn the phone on its side during a level and back: the time went on where it stopped.
+- [ ] Settings → Backup: copy the code, reset your progress, restore it: everything is back.
+- [ ] The logo looks good on your home screen (install from the main address; a preview shows a letter).
+
+---
+
+## Phase 6 · More to play, and the go-live
+
+### Step 19: Level menu and 1,000 new levels
+
+**Goal**: enough levels for weeks, sorted by size and difficulty.
+
+- **Continue** on Home stays: it goes on with the last level, in any pack.
+- **Levels** opens a menu with a row per pack and how much of it is solved:
+  - *Journey*: Meadow, Valley, Harbour, Night (the 100 levels of step 17).
+  - *Square*: 8×8, 9×9, 10×10, 11×11, 12×12.
+  - *Tall*: 8×12, 10×12, 10×14, 12×14, 12×16.
+- Every size has 100 levels: 25 each of Easy, Medium, Hard and Expert. All packs and difficulties are open; the levels inside open one by one.
+
+### Step 20: Better Endless
+
+- Choose a preferred size and difficulty instead of sliders; the sliders move to "Advanced".
+- Endless levels earn tickets.
+
+### Step 21: Daily puzzle and go-live
+
+- One puzzle a day, the same for everyone, made on the phone from the date; a streak.
+- **Go-live of v1.0** with `[release]`: set the version to 1.0.0, lock the levels (`npm run levels -- --lock`), check that `src/ui/saves/v1.0.json` matches the final save, and send the address to family.
+
+**Test checkpoint**
+- [ ] Play over a few days; report anything odd in a session.
 - [ ] Sign off on v1.0. 🎉
 
 ---
 
-## After v1
+## Later
 
-Ideas from SPEC §13 (daily puzzle + streak, sound, more packs, new mechanics) become new steps here once v1 is done.
+Other game modes, one step each: first bridges (the track crosses itself), then portals. More ideas are in SPEC §13.

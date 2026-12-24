@@ -2,6 +2,7 @@
  * Picks and orders the 100 levels of the game from the pool, along the curve of SPEC §6.1.
  *
  *   npm run levels
+ *   npm run levels -- --lock   # at a release: from then on these levels can't change or move
  *
  * Every place in the game asks for a size, a tier and a score. The best fitting level of the pool gets
  * it: approved ones first, and preferably none with many, clumped or lopsided given pieces. To swap a level, reject it in
@@ -34,9 +35,8 @@ const CURVE: Block[] = [
   { size: '9x9', count: 8, score: [41, 54], tiers: [1] },
   { size: '10x10', count: 7, score: [48, 80], tiers: [1] },
   // Valley
-  { size: '10x10', count: 8, score: [68, 100], tiers: [2], rest: { tier: 1, score: 55 } },
-  { size: '10x12', count: 9, score: [100, 132], tiers: [2], rest: { tier: 1, score: 65 } },
-  { size: '11x11', count: 8, score: [126, 162], tiers: [2], rest: { tier: 1, score: 75 } },
+  { size: '10x10', count: 10, score: [68, 105], tiers: [2], rest: { tier: 1, score: 55 } },
+  { size: '10x12', count: 15, score: [100, 162], tiers: [2], rest: { tier: 1, score: 65 } },
   // Harbour
   { size: '12x12', count: 13, score: [130, 225], tiers: [2, 3], rest: { tier: 2, score: 100 } },
   { size: '12x14', count: 12, score: [215, 320], tiers: [3], rest: { tier: 2, score: 140 } },
@@ -84,12 +84,16 @@ for (const { size, count, score: [from, to], tiers, rest } of CURVE) {
 }
 
 // Players keep stars and games by level: what is released stays as it is, and new levels come after it.
-if (released.some((m, i) => mark(levels[i]!) !== m)) {
+const locked: string[] = released
+if (locked.some((m, i) => mark(levels[i]!) !== m)) {
   throw new Error('This would change levels that are released already. Add new ones after them instead.')
 }
 
 const out = fileURLToPath(new URL('../src/data/levels.json', import.meta.url))
 writeFileSync(out, `[\n${levels.map((l) => JSON.stringify(l)).join(',\n')}\n]\n`)
+if (process.argv.includes('--lock')) {
+  writeFileSync(fileURLToPath(new URL('../src/data/released.json', import.meta.url)), `${JSON.stringify(levels.map(mark), null, 2)}\n`)
+}
 levels.forEach((l, i) => {
   if (i % PACK === 0) console.log('')
   console.log(

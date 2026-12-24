@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from 'react'
 import { TICKETS } from '../data/config'
-import FIRST_LEVELS from '../data/firstLevels.json'
 import { LEVELS, PACKS, PACK_SIZE } from '../data/levels'
 import { TUTORIAL_LEVELS } from '../data/tutorial'
 import { routeCells } from '../engine/route'
 import { parseLevel, type Level } from '../engine/level'
 import type { SavedGame } from '../engine/saved'
 import { DEFAULT_ENDLESS, readSettings, settingsKey, type EndlessSettings } from '../generator/endless'
+import { isInstalled } from './install'
 
 /** Everything the game remembers on this phone (SPEC §11). `index.html` reads the theme from it too. */
 const KEY = 'bracks'
@@ -48,6 +48,8 @@ export interface Settings {
   motion: (typeof MOTIONS)[number]
   /** How endless levels are made. */
   generator: EndlessSettings
+  /** The player has seen how to install the game. */
+  tipClosed: boolean
 }
 
 /** An endless level; `key` tells with which settings it was made. */
@@ -73,8 +75,7 @@ export interface Endless {
 }
 
 export interface Save {
-  /** 1: before the levels got their final order (step 17). */
-  version: 2
+  version: 1
   /** Solved levels, by level id. */
   levels: Record<string, LevelResult>
   /** Unfinished games, by level id. */
@@ -92,7 +93,7 @@ export interface Save {
 
 const NO_TOTALS: Totals = { totalTimeMs: 0, hintsUsed: 0, trackLaid: 0, bestCombo: 0 }
 const NO_ENDLESS: Endless = { played: 0, bestTimeMs: {}, now: null, next: null }
-const EMPTY: Save = { version: 2, levels: {}, games: {}, last: null, spent: 0, taught: [], stats: NO_TOTALS, endless: NO_ENDLESS, settings: { theme: 'auto', motion: 'auto', generator: DEFAULT_ENDLESS } }
+const EMPTY: Save = { version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], stats: NO_TOTALS, endless: NO_ENDLESS, settings: { theme: 'auto', motion: 'auto', generator: DEFAULT_ENDLESS, tipClosed: false } }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const areNumbers = (...list: unknown[]) => list.every((v) => typeof v === 'number' && Number.isFinite(v))
@@ -150,20 +151,6 @@ function readEndless(raw: unknown): Endless {
   }
 }
 
-/**
- * The first players had other levels in most places. Whoever solved level 7 then has solved level 7 now:
- * the sizes are the same. Only for saves with nothing but levels from that time.
- */
-function toFinalOrder(levels: Save['levels']): Save['levels'] {
-  if (Object.keys(levels).some((id) => !FIRST_LEVELS.includes(id))) return levels
-  const moved: Save['levels'] = {}
-  LEVELS.slice(0, FIRST_LEVELS.length).forEach(({ id }, i) => {
-    const result = levels[id] ?? levels[FIRST_LEVELS[i]!]
-    if (result) moved[id] = result
-  })
-  return moved
-}
-
 const parse = (text: string | null): unknown => {
   try {
     return JSON.parse(text ?? 'null')
@@ -183,40 +170,47 @@ export function protectSave(build: string): void {
       if (isObject(parse(text))) localStorage.setItem(COPY_KEY, text!)
       localStorage.setItem(BUILD_KEY, build)
     }
-    if (matchMedia('(display-mode: standalone)').matches) navigator.storage?.persist?.().catch(() => {})
+    if (isInstalled()) navigator.storage?.persist?.().catch(() => {})
   } catch {
     // Storage blocked or full: play goes on without the copy.
   }
 }
+
+/** Everything that makes sense in a save, also one from an older version. Null if it is no save at all. */
+export function readSave(raw: unknown): Save | null {
+  if (!isObject(raw)) return null
+  const settings = isObject(raw.settings) ? raw.settings : {}
+  const levels = keep(raw.levels, isResult)
+  const games = keep(raw.games, isGame)
+  const spent = areNumbers(raw.spent) ? (raw.spent as number) : 0
+  return {
+    version: EMPTY.version,
+    levels,
+    games,
+    last: typeof raw.last === 'string' ? raw.last : null,
+    spent,
+    // Saved before there was a tutorial: not for levels that were already played.
+    taught: Array.isArray(raw.taught) ? raw.taught.filter((id) => typeof id === 'string') : TUTORIAL_LEVELS.filter((id) => levels[id] || games[id]),
+    stats: isTotals(raw.stats) ? raw.stats : guessTotals(levels, games, spent),
+    endless: readEndless(raw.endless),
+    settings: {
+      theme: THEMES.find((t) => t === settings.theme) ?? 'auto',
+      motion: MOTIONS.find((m) => m === settings.motion) ?? 'auto',
+      generator: readSettings(settings.generator),
+      tipClosed: settings.tipClosed === true,
+    },
+  }
+}
+
+/** Made by a version of the game that is newer than this one. */
+export const isNewer = (raw: unknown): boolean => isObject(raw) && typeof raw.version === 'number' && raw.version > EMPTY.version
 
 function load(): Save {
   try {
     const text = localStorage.getItem(KEY)
     const read = parse(text)
     // Unreadable is not the same as nothing yet: then the copy counts.
-    const raw = isObject(read) || text === null ? read : parse(localStorage.getItem(COPY_KEY))
-    if (!isObject(raw)) return EMPTY
-    const settings = isObject(raw.settings) ? raw.settings : {}
-    const results = keep(raw.levels, isResult)
-    const levels = raw.version === 1 ? toFinalOrder(results) : results
-    const games = keep(raw.games, isGame)
-    const spent = areNumbers(raw.spent) ? (raw.spent as number) : 0
-    return {
-      version: 2,
-      levels,
-      games,
-      last: typeof raw.last === 'string' ? raw.last : null,
-      spent,
-      // Saved before there was a tutorial: not for levels that were already played.
-      taught: Array.isArray(raw.taught) ? raw.taught.filter((id) => typeof id === 'string') : TUTORIAL_LEVELS.filter((id) => levels[id] || games[id]),
-      stats: isTotals(raw.stats) ? raw.stats : guessTotals(levels, games, spent),
-      endless: readEndless(raw.endless),
-      settings: {
-        theme: THEMES.find((t) => t === settings.theme) ?? 'auto',
-        motion: MOTIONS.find((m) => m === settings.motion) ?? 'auto',
-        generator: readSettings(settings.generator),
-      },
-    }
+    return readSave(isObject(read) || text === null ? read : parse(localStorage.getItem(COPY_KEY))) ?? EMPTY
   } catch {
     return EMPTY
   }
@@ -385,6 +379,11 @@ export function recordEndless(result: Solved): Outcome {
 
 export function changeSettings(change: Partial<Settings>): void {
   update({ settings: { ...getSave().settings, ...change } })
+}
+
+/** Puts a backup in the place of everything on this phone. */
+export function replaceSave(save: Save): void {
+  update(save)
 }
 
 /** Forgets all levels, results and games; the settings stay. */

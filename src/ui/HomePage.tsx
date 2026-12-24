@@ -3,6 +3,7 @@ import { INTRO } from '../data/config'
 import { LEVELS, packOf } from '../data/levels'
 import { formatTime } from '../engine/clock'
 import { CogIcon, StarIcon, Tickets } from './icons'
+import { InstallTip } from './InstallTip'
 import { hasNavigated } from './navigation'
 import { UpdateNotice } from './UpdateNotice'
 import { continueNumber, ticketCount, totalStars, useSave } from './save'
@@ -54,6 +55,7 @@ export function HomePage() {
       </header>
       <UpdateNotice />
       <Logo />
+      <InstallTip closable />
       <nav className={level ? 'home-buttons' : 'home-buttons all'}>
         {level ? (
           <a href={`/level/${number}`} className="big-button" data-zoom>

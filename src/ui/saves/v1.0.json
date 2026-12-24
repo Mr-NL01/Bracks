@@ -1,5 +1,5 @@
 {
- "version": 2,
+ "version": 1,
  "levels": {
   "8x8-10006": {
    "stars": 3,
@@ -172,6 +172,7 @@
    "maxStraight": 5,
    "extraGivens": 2,
    "lookAhead": false
-  }
+  },
+  "tipClosed": true
  }
 }

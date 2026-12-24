@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import FIRST_LEVELS from '../data/firstLevels.json'
 import { LEVELS } from '../data/levels'
 import { routeCells } from '../engine/route'
 import type { SavedGame } from '../engine/saved'
@@ -176,7 +175,7 @@ describe('storage', () => {
     saveGame('b', GAME)
     resetProgress()
     reloadSave()
-    expect(getSave()).toEqual({ version: 2, levels: {}, games: {}, last: null, spent: 0, taught: [], stats: NOTHING, endless: { played: 0, bestTimeMs: {}, now: null, next: null }, settings: { theme: 'dark', motion: 'auto', generator: DEFAULT_ENDLESS } })
+    expect(getSave()).toEqual({ version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], stats: NOTHING, endless: { played: 0, bestTimeMs: {}, now: null, next: null }, settings: { theme: 'dark', motion: 'auto', generator: DEFAULT_ENDLESS, tipClosed: false } })
   })
 
   it('survives damaged data, and keeps what still makes sense', () => {
@@ -203,25 +202,6 @@ describe('progress survives updates (SPEC §11)', () => {
     expect(getSave()).toMatchObject(released)
     expect(nextNumber(getSave())).toBe(4)
     expect(continueNumber(getSave())).toBe(4)
-  })
-
-  it('keeps the solved numbers of the first players, whose levels were in another order', () => {
-    const solved = FIRST_LEVELS.slice(0, 7).map((old, i) => [old, { stars: 2, bestTimeMs: 1000 * (i + 1), bestScore: 10 }])
-    store({ version: 1, levels: Object.fromEntries(solved), games: {}, spent: 1 })
-    expect(nextNumber(getSave())).toBeGreaterThanOrEqual(8)
-    for (let n = 1; n <= 7; n++) expect(getSave().levels[id(n)]?.stars, `level ${n}`).toBe(2)
-    // Saved in the new order now: nothing moves a second time.
-    changeSettings({ theme: 'dark' })
-    const after = getSave().levels
-    reloadSave()
-    expect(getSave().levels).toEqual(after)
-  })
-
-  it('leaves saves with levels from the final order alone', () => {
-    const added = LEVELS.find((l) => !FIRST_LEVELS.includes(l.id))!.id
-    const levels = { [added]: { stars: 3, bestTimeMs: 1000, bestScore: 10 }, [id(6)]: { stars: 3, bestTimeMs: 1000, bestScore: 10 } }
-    store({ version: 1, levels, games: {}, spent: 0 })
-    expect(getSave().levels).toEqual(levels)
   })
 
   it('keeps a copy from before every new version, and uses it when the save can no longer be read', () => {

@@ -13,6 +13,7 @@ import { boardFromLevel } from '../engine/setup'
 import html from '../../index.html?raw'
 import { DEFAULT_ENDLESS } from '../generator/endless'
 import { App } from './App'
+import { makeBackup } from './backup'
 import { changeSettings, finishTutorial, getSave, pretendSolved, reloadSave } from './save'
 
 /** Opens the app at an address, as if the phone starts it: only the storage is left. */
@@ -24,7 +25,7 @@ function open(path = '/') {
 }
 
 function phone(reduce: boolean) {
-  vi.stubGlobal('matchMedia', () => ({ matches: reduce, addEventListener: () => {}, removeEventListener: () => {} }))
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: reduce && query.includes('reduced-motion'), addEventListener: () => {}, removeEventListener: () => {} }))
 }
 
 beforeEach(() => {
@@ -505,6 +506,30 @@ describe('settings', () => {
     expect(screen.getByText('Your progress is reset.')).toBeTruthy()
   })
 
+  it('moves progress to another phone with a backup code', async () => {
+    pretendSolved(12)
+    const code = await makeBackup(getSave(), new Date('2026-12-24T12:00:00Z'))
+    pretendSolved(2)
+    open('/settings')
+    fireEvent.click(link('Backup'))
+    const box = await screen.findByLabelText('Backup code to restore')
+    const restore = () => screen.getAllByRole('button', { name: 'Restore' }).at(-1)!
+
+    fireEvent.change(box, { target: { value: code.slice(0, -9) } })
+    fireEvent.click(restore())
+    await screen.findByText(/end of the code is missing/)
+
+    fireEvent.change(box, { target: { value: code } })
+    fireEvent.click(restore())
+    const question = await screen.findByRole('dialog')
+    expect(question.textContent).toContain('From 24 Dec 2026: 12 levels solved')
+    expect(question.textContent).toContain('now: 2 levels solved')
+    expect(Object.keys(getSave().levels)).toHaveLength(2)
+    fireEvent.click(restore())
+    expect(Object.keys(getSave().levels)).toHaveLength(12)
+    expect(screen.getByText('Your progress is restored.')).toBeTruthy()
+  })
+
   it('shows the version', () => {
     open('/settings')
     expect(screen.getByText('Version 1.2.3 · PR #1 · a1b2c3d')).toBeTruthy()
@@ -516,5 +541,45 @@ describe('settings', () => {
     open('/settings')
     expect(screen.getByText('Version 1.2.3 · main · a1b2c3d')).toBeTruthy()
     expect(screen.queryByText('Debug')).toBeNull()
+  })
+})
+
+describe('a phone on its side', () => {
+  it('covers the game and stops the clock until the phone is upright', async () => {
+    const level = LEVELS[0]!
+    let sideways = false
+    const listeners = new Set<() => void>()
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      get matches() {
+        return sideways && query.includes('landscape')
+      },
+      addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+      removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+    }))
+    const turn = (to: boolean) => act(() => {
+      sideways = to
+      listeners.forEach((fn) => fn())
+    })
+    vi.useFakeTimers()
+    try {
+      open('/level/1')
+      const time = () => document.querySelector('.game-timer')!.textContent
+      const route = routeCells(level)
+      const cells = Array.from({ length: level.w * level.h }, (_, i) => ({ r: Math.floor(i / level.w), c: i % level.w }))
+      touch(level, [cells.find(({ r, c }) => !route.some((p) => p.r === r && p.c === c))!])
+      act(() => void vi.advanceTimersByTime(3000))
+      const before = time()
+      expect(before).not.toBe('0:00')
+      turn(true)
+      expect(screen.getByRole('alert').textContent).toContain('Turn your phone upright')
+      act(() => void vi.advanceTimersByTime(60_000))
+      turn(false)
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(time()).toBe(before)
+      act(() => void vi.advanceTimersByTime(2000))
+      expect(time()).not.toBe(before)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

@@ -9,7 +9,8 @@ Bracks is a train-tracks logic puzzle, built as a web app / PWA for the iPhone f
 ## How we work
 - One step = one session = one branch = one pull request. Never push to `main` directly.
 - Netlify credits are limited: a merge only updates the main site if the pull request title has `[release]`.
-  Use it only for steps 8, 12, 15 and 18, or when the user asks. Previews are free.
+  Next one: step 21 (the go-live), or when the user asks. Previews are free.
+  Lock the levels first: `npm run levels -- --lock` (SPEC §11).
 - At the end of a step, tell the user what to test, following the step's **Test checkpoint** in PLAN.md.
 - In the same pull request, tick the step off in PLAN.md's status table (⬜ → ✅) once the user is happy.
 - If a decision changes, update SPEC.md and add a line to its decisions log (§14).
