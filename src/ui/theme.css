@@ -44,8 +44,11 @@
   --combo-5: light-dark(#b8460f, #ffa566);
   --combo-6: light-dark(#8a5a00, #ffd25e);
 
-  /* Light that sweeps over a full row or column, and over the progress bar */
+  /* Light that sweeps over the progress bar */
   --shine: light-dark(#ffcf4d, #ffe2a0);
+
+  /* Over the screen behind a question */
+  --dim: light-dark(#1f2a444d, #04081480);
 
   /* The end of a level: the light, the sleepers it passed, and stars */
   --light: light-dark(#ffb861, #ffd3a0);

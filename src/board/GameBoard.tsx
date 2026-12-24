@@ -7,7 +7,6 @@ import { BoardLayer } from './BoardLayer'
 import { LightRun } from './LightRun'
 import { MistakeMark } from './MistakeMark'
 import { useNews, useRecent } from './news'
-import { Shimmer } from './Shimmer'
 import { baseline, DIGIT_HEIGHT } from './geometry'
 import { useElementSize } from './useElementSize'
 import type { Touch } from './touch'
@@ -126,7 +125,6 @@ export function GameBoard({ level, board, touch, missed, at = null, gain = null,
         <g clipPath={zoomed ? `url(#${clip})` : undefined}>
           <g transform={`translate(${x} ${y}) scale(${cell})`}>
             <BoardLayer level={level} board={board} fresh={news.cells} />
-            <Shimmer level={level} lines={news.lines} />
             {light !== null && <LightRun level={level} ms={light} />}
             {flash.missed && (
               <MistakeMark key={flash.id} mistake={flash.missed} crossed={cellView(board, flash.missed.cell.r, flash.missed.cell.c).kind === 'x'} />

@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "gen": "tsx tools/generate.ts",
-    "pool": "tsx tools/pool.ts"
+    "pool": "tsx tools/pool.ts",
+    "levels": "tsx tools/levels.ts"
   },
   "dependencies": {
     "@fontsource-variable/baloo-2": "^5.3.1",

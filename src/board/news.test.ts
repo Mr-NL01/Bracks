@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { connect, crossOut, markTrack, type Cell } from '../engine/game'
+import { connect, markTrack, type Cell } from '../engine/game'
 import { levelFromPath } from '../engine/level'
 import { boardFromLevel } from '../engine/setup'
 import { nextNews, noNews } from './news'
@@ -12,7 +12,7 @@ const at: Cell = { r: 0, c: 1 }
 describe('news on the board', () => {
   it('has nothing to animate when a level opens', () => {
     const news = noNews(start)
-    expect([news.cells.size, news.clues.size, news.lines.size]).toEqual([0, 0, 0])
+    expect([news.cells.size, news.clues.size]).toEqual([0, 0])
   })
 
   it('knows the new cell and the clue that became right, but not lines without any track', () => {
@@ -20,20 +20,6 @@ describe('news on the board', () => {
     const news = nextNews(noNews(start), level, board, at)
     expect([...news.cells]).toEqual([[1, { id: 1, growth: undefined }]])
     expect([...news.clues]).toEqual(['row0'])
-    expect(news.lines.size).toBe(0)
-  })
-
-  it('lights up a line once it is full, and only once', () => {
-    let board = markTrack(start, at)!
-    let news = nextNews(noNews(start), level, board, at)
-    board = crossOut(board, [{ r: 0, c: 2 }, { r: 0, c: 3 }])
-    news = nextNews(news, level, board, { r: 0, c: 3 })
-    expect(news.lines.size).toBe(0)
-    board = crossOut(board, [{ r: 0, c: 4 }])
-    news = nextNews(news, level, board, { r: 0, c: 4 })
-    expect([...news.lines]).toEqual([['row0', 3]])
-    news = nextNews(news, level, crossOut(board, [{ r: 4, c: 4 }]), { r: 4, c: 4 })
-    expect(news.lines.get('row0')).toBe(3)
   })
 
   it('gives new track a way to grow', () => {

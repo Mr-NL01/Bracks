@@ -5,12 +5,14 @@ import { COMBO_MS, MOTION } from '../data/config'
 import type { Board } from '../engine/board'
 import { createGame } from '../engine/game'
 import type { Level } from '../engine/level'
+import type { SavedGame } from '../engine/saved'
 import { routeCells } from '../engine/route'
 import { starsFor } from '../engine/stars'
 import { OutOfHeartsCard } from './GameCards'
 import { StatusBar, Timer } from './GameStatus'
-import { recordTime, type TimeRecord } from './records'
+import { CogIcon } from './icons'
 import { reducedMotion } from './reducedMotion'
+import type { TimeRecord } from './save'
 import { StatsCard } from './StatsCard'
 import { TuningPanel } from './TuningPanel'
 import { getTuning } from './tuning'
@@ -29,26 +31,44 @@ export interface GameScreenProps {
   /** Pack 1 to 4: gives the screen its colour. */
   pack?: number
   backHref: string
+  /** Where "Levels" on the stats card goes; without it, back. */
+  levelsHref?: string
+  settingsHref?: string
   nextHref?: string
   /** Shows the next level in place. Without it, the button is a normal link to `nextHref`. */
   onNext?: () => void
   /** This level came right after another one: it slides in. */
   arriving?: boolean
-  /** Name to remember the best time under. */
-  saveAs?: string
+  /** A game to go on with. */
+  saved?: SavedGame
+  /** Gets the game after every move, and when the player leaves; null when there is nothing to keep. */
+  onSave?: (game: SavedGame | null) => void
+  /** Keeps the result and says how the time compares with the best one. */
+  onSolved?: (result: { stars: number; time: number; score: number }) => TimeRecord
   /** Shows the button for the tuning panel (debug only). */
   tunable?: boolean
 }
 
-/** One game with its touch controls. Keeps the best time every time it is solved. */
-function createSession(level: Level, start: Board, saveAs: string) {
-  const game = createGame(start, level)
-  let record: TimeRecord | null = null
+/** One game with its touch controls. Reports every change to `onSave` and every win to `onSolved`. */
+function createSession({ level, board, saved, onSave, onSolved }: GameScreenProps) {
+  const game = createGame(board, level, undefined, saved)
+  let result: { stars: number; record: TimeRecord } | null = null
+  const keep = () => {
+    // Halfway a slide there is nothing new to keep; it comes when the finger lifts.
+    if (!game.moving) onSave?.(game.save())
+  }
   game.subscribe(() => {
-    if (game.view().status !== 'solved') record = null
-    else record ??= recordTime(saveAs, game.elapsed())
+    const { status, mistakes, keptGoing, score } = game.view()
+    if (status !== 'solved') {
+      result = null
+    } else if (!result) {
+      const stars = starsFor({ mistakes, hints: 0, keptGoing })
+      const record = onSolved?.({ stars, time: game.elapsed(), score: score.points })
+      result = { stars, record: record ?? { previous: null, isBest: false } }
+    }
+    keep()
   })
-  return { game, touch: createTouch(game, getTuning), record: () => record, pieces: routeCells(level).length }
+  return { game, touch: createTouch(game, getTuning), result: () => result, pieces: routeCells(level).length }
 }
 
 /** The height between the top of the board and the card at the bottom, live. */
@@ -76,8 +96,8 @@ function useRoom() {
 
 /** The game screen (SPEC §8): one level from the first move to the stats card. */
 export function GameScreen(props: GameScreenProps) {
-  const { level, board: start, number, pack = 1, backHref, nextHref, onNext, arriving = false, saveAs = level.id, tunable = false } = props
-  const [{ game, touch, record, pieces }] = useState(() => createSession(level, start, saveAs))
+  const { level, number, pack = 1, backHref, levelsHref = backHref, settingsHref, nextHref, onNext, arriving = false, tunable = false } = props
+  const [{ game, touch, result, pieces }] = useState(() => createSession(props))
   const view = useSyncExternalStore(game.subscribe, game.view)
   const [tuning, setTuning] = useState(false)
   const run = runTime(pieces)
@@ -92,8 +112,13 @@ export function GameScreen(props: GameScreenProps) {
 
   useEffect(() => {
     const update = () => game.setActive(document.visibilityState === 'visible')
+    update()
     document.addEventListener('visibilitychange', update)
-    return () => document.removeEventListener('visibilitychange', update)
+    return () => {
+      document.removeEventListener('visibilitychange', update)
+      // Leaving the screen: stops the clock, and saves the time.
+      game.setActive(false)
+    }
   }, [game])
 
   useEffect(() => {
@@ -112,12 +137,12 @@ export function GameScreen(props: GameScreenProps) {
     setLeaving(true)
   }
 
-  const best = record()
-  const classes = ['game', arriving && 'arriving', leaving && 'leaving'].filter(Boolean).join(' ')
+  const solved = result()
+  const classes = ['game', arriving ? 'arriving' : 'opening', leaving && 'leaving'].filter(Boolean).join(' ')
   return (
     <main className={classes} data-pack={pack} data-finish={phase ?? undefined} style={MOTION_STYLE}>
       <header className="game-top">
-        <a href={backHref} className="game-back" aria-label="Back">
+        <a href={backHref} className="game-back" aria-label="Back" data-up>
           ‹
         </a>
         <div className="game-title">
@@ -126,7 +151,14 @@ export function GameScreen(props: GameScreenProps) {
             {level.w}×{level.h}
           </span>
         </div>
-        <Timer game={game} done={phase !== null} />
+        <div className="game-top-right">
+          <Timer game={game} done={phase !== null} />
+          {settingsHref && phase === null && (
+            <a href={settingsHref} className="icon-button" aria-label="Settings">
+              <CogIcon />
+            </a>
+          )}
+        </div>
       </header>
       <StatusBar view={view} light={lit === null ? null : { pieces, ms: lit }} />
       <GameBoard
@@ -157,21 +189,21 @@ export function GameScreen(props: GameScreenProps) {
           Tap to skip
         </button>
       )}
-      {phase === 'card' && best && (
+      {phase === 'card' && solved && (
         <StatsCard
           ref={card}
           stats={{
             time: game.elapsed(),
-            stars: starsFor({ mistakes: view.mistakes, hints: 0, keptGoing: view.keptGoing }),
+            stars: solved.stars,
             mistakes: view.mistakes,
             hints: 0, // step 13
             pieces,
             bestCombo: Math.max(1, view.score.best),
             score: view.score.points,
           }}
-          record={best}
+          record={solved.record}
           onReplay={game.retry}
-          levelsHref={backHref}
+          levelsHref={levelsHref}
           nextHref={nextHref}
           onNext={next}
         />

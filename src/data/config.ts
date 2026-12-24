@@ -63,8 +63,10 @@ export const MOTION = {
   bounce: 180,
   cross: 110,
   clue: 350,
-  /** The light that sweeps along a full row or column. */
-  shimmer: 600,
+  /** "All track cells found!" coming in above the board. */
+  hint: 600,
+  /** The light that sweeps along the progress bar. */
+  barLight: 600,
   /** `+40` floating up, and the score counting up. */
   points: 800,
   count: 500,
@@ -77,6 +79,9 @@ export const MOTION = {
   /** What replaces all movement with "Reduce Motion" on. */
   fade: 200,
 }
+
+/** The app opens: the logo is drawn, then the rest of the home screen appears, in milliseconds. */
+export const INTRO = { logo: 800, rest: 400 }
 
 /** The end of a level, one part after the other, in milliseconds (SPEC §9.3). */
 export const FINISH = {

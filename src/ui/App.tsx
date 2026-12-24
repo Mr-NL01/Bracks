@@ -1,38 +1,21 @@
+import { useEffect, useLayoutEffect } from 'react'
+import { followAppearance } from './appearance'
 import { BoardListPage, BoardPage } from './BoardPages'
 import { PROGRESS } from './boardSamples'
 import { DebugPage } from './DebugPage'
 import { GeneratorPage } from './GeneratorPage'
+import { HomePage } from './HomePage'
 import { LabPage } from './LabPage'
-import { buildDate, buildLabel } from './buildInfo'
-import { useSystemTheme } from './useSystemTheme'
+import { LevelPage } from './LevelPage'
+import { LevelsPage } from './LevelsPage'
+import { followLinks, usePath } from './navigation'
+import { SettingsPage } from './SettingsPage'
 
-function Placeholder() {
-  const theme = useSystemTheme()
-  return (
-    <main className="placeholder">
-      <h1>Bracks</h1>
-      <svg className="rails" viewBox="0 0 200 40" aria-hidden="true">
-        {Array.from({ length: 9 }, (_, i) => (
-          <rect key={i} x={8 + i * 22} y={6} width={10} height={28} rx={2} fill="var(--sleeper)" />
-        ))}
-        <rect x={0} y={11} width={200} height={5} rx={2.5} fill="var(--rail)" />
-        <rect x={0} y={24} width={200} height={5} rx={2.5} fill="var(--rail)" />
-      </svg>
-      <div className="build">
-        <div>Build {buildLabel(__BUILD_INFO__)}</div>
-        <div>{buildDate(__BUILD_INFO__)}</div>
-      </div>
-      <div className="theme-badge">System appearance: {theme}</div>
-      <a className="debug-link" href="/debug">
-        Debug
-      </a>
-    </main>
-  )
-}
-
-/** Tiny path-based routing until the real screens arrive (step 12). */
-export function App({ path = window.location.pathname }: { path?: string }) {
-  const route = path.replace(/\/+$/, '')
+function Screen({ route }: { route: string }) {
+  if (route === '/levels') return <LevelsPage />
+  if (route === '/settings') return <SettingsPage />
+  const level = /^\/level\/(\d+)$/.exec(route)
+  if (level) return <LevelPage number={Number(level[1])} />
   if (route === '/debug') return <DebugPage />
   if (route === '/debug/generator') return <GeneratorPage />
   if (route === '/debug/lab') return <LabPage />
@@ -42,5 +25,14 @@ export function App({ path = window.location.pathname }: { path?: string }) {
     if (first && /^\d+$/.test(first)) return <BoardPage number={Number(first)} progress={progress ?? 'start'} />
     return <BoardListPage initial={progress} />
   }
-  return <Placeholder />
+  return <HomePage />
+}
+
+/** Shows the screen that belongs to the address; `path` is for tests. */
+export function App({ path }: { path?: string }) {
+  const here = usePath()
+  // Before the first paint, so nothing flashes or moves that shouldn't.
+  useLayoutEffect(followAppearance, [])
+  useEffect(followLinks, [])
+  return <Screen route={(path ?? here).replace(/\/+$/, '')} />
 }

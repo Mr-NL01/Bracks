@@ -148,14 +148,14 @@ Details that matter:
 - The timer **starts at your first move** (not when the board appears) and **stops when the last piece is placed**.
 - It **pauses** when the pause sheet is open or the app goes to the background.
 - The timer is **always shown at the top of the game screen** (`mm:ss`, tabular figures so it doesn't jitter).
-- It also stands still while the Out of hearts dialog is open.
+- It also stands still while the Out of hearts dialog is open. That dialog is in the middle of the screen, with the rest a bit darker.
 - Time doesn't affect stars. It's a personal record to beat on replay.
 
 ### 4.5 Feedback while solving
 
 - **Clue states**: neutral → **green** with a small pop when exactly satisfied → **red** if the line has too many track cells (can't happen in normal play, because a wrong `?` is refused too; kept for a possible Purist mode). A line under the number also marks a clue with too many.
 - **Progress bar**: percentage of the track laid (a loose end or `?` counts for half), from 0 at the start of the level. The level is solved when the whole route is laid, with or without X, and the bar then jumps to 100 %. With all cells laid but wrong connections, it stops at 99 %.
-- **All track cells found**: as soon as every track cell is on the board but the route isn't connected yet, a text above the board says *All track cells found! Now connect them.* It stays until the level is solved.
+- **All track cells found**: as soon as every track cell is on the board but the route isn't connected yet, a text above the board says *All track cells found! Now connect them.* It fades and rises in gently, and stays until the level is solved.
 - **Score**: each new track cell gives points. Quick consecutive correct moves (within ~2.5 s) build a **combo**: ×1 → ×2 → … The combo word appears briefly above the board:
   *Nice → Smooth → On Track! → Full Steam! → Express! → Bullet Train!*
   As built: 10 points per track cell, times the combo (×7 at most). A slide counts as one move, a mistake ends the combo, and every cell scores once per game, so undo and redo earn nothing.
@@ -236,6 +236,8 @@ Design decisions:
 - The grid has **4 pages, one per pack, each a 5 × 5 grid of 25 tiles**. Swipe left/right between pages; dots show which page you're on, and the page title shows the pack name with its total stars (e.g. *Meadow · 61/75 ★*).
 - Each tile shows the level number, its stars and its best time. Solved tiles can be replayed. The next unsolved level pulses. Later levels are locked (dimmed with a small lock) and unlock in order.
 - Opening the grid jumps straight to the page with your current level.
+- **Continue** goes on with the level you opened last if it is unfinished, and otherwise with the next unsolved level. Every unfinished level is kept, so opening another one loses nothing.
+- As built (step 12): the 100 levels are a first selection from the pool that follows the curve of §6.1 (`npm run levels`); step 17 makes the final choice.
 
 ### 6.4 Endless mode and generator settings
 
@@ -407,7 +409,6 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
 | Piece completes (2 edges) | Gentle scale bounce 1.0 → 1.08 → 1.0 | 180 ms |
 | Mark X | X strokes draw in quickly, one after the other | 110 ms |
 | Clue satisfied | Number pops, turns green, a green ring fades out | 350 ms |
-| Line full (right number of track cells, an X everywhere else) | Faint shimmer sweeps along the row/column | 600 ms |
 | Mistake | The wrong piece shakes in red and turns into an X, the board shakes, the heart swells, cracks and falls apart, red glow along the screen edges. Built in step 8 | 400 to 1100 ms |
 | Score | One `+40` for the whole move floats up from the cell where it ended; the score counter rolls up | 800 ms |
 | Combo | Combo word scales in with an overshoot above the board, colour and size go up with the tier | 450 ms |
@@ -460,8 +461,9 @@ A short card, readable in about 3 seconds:
 - **Home → Game**: the Continue button expands into the board (shared-element style). Cells cascade in diagonally, clues fade in afterwards.
 - **Stats → Next level**: the stats card slides away left; the new board builds in from the right with the cell cascade.
 - **Levels → Game**: the tapped tile zooms into the board.
-- Sheets and dialogs: slide up with a spring; backdrop blur.
-- **Reduced motion** (OS setting or in-app): replace movement with short fades and skip the light run (show the final state).
+- Sheets slide up from the bottom. Questions (Out of hearts, reset progress) spring up in the middle of the screen, which gets a bit darker behind them.
+- As built (step 12): the zoom from button or tile to board and the fades between screens use the browser's view transitions (iOS 18 and later); older phones switch without them.
+- **Reduced motion** (the **Reduced motion** switch in the settings: it starts out as the phone has it, and once used it counts for Bracks alone, also when the phone asks for less): replace movement with short fades and skip the light run (show the final state).
 
 ### 9.6 Sound and haptics
 
@@ -514,15 +516,19 @@ The **engine and solver have no UI dependencies**, so the game, the generator an
 ```ts
 {
   version: 1,
-  levels: { [id]: { solved: boolean, stars: 0-3, bestTimeMs: number, bestScore: number } },
-  tickets: number,
-  current: { levelId, edges, xs, hearts, score, elapsedMs, history } | null,  // resume mid-level
-  settings: { reducedMotion, theme: 'auto' | 'light' | 'dark' /* default 'auto' */, haptics,
-              generator: { size, coverage, straightness, maxStraight, extraGivens, lookAhead } },
-  endless: { played: number, bestTimeMs: { [size]: number } },
-  stats: { solved, threeStars, totalTimeMs, trackLaid, hintsUsed, bestCombo }
+  levels: { [id]: { stars: 1-3, bestTimeMs: number, bestScore: number } },  // solved levels only
+  games: { [id]: { board, past /* for undo */, hearts, mistakes, keptGoing, points, bestCombo, scored, elapsed } },  // unfinished levels
+  last: levelId | null,   // opened last
+  settings: { theme: 'auto' | 'light' | 'dark', motion: 'auto' | 'full' | 'less' },  // both 'auto' at first
+  // Later steps:
+  tickets: number,        // step 13
+  stats: { totalTimeMs, trackLaid, hintsUsed, bestCombo },   // step 15
+  settings.generator: { size, coverage, straightness, maxStraight, extraGivens, lookAhead },  // step 16
+  endless: { played: number, bestTimeMs: { [size]: number } },                                // step 16
 }
 ```
+
+As built (step 12): one entry `bracks` in `localStorage`, written after every move and when the app goes to the background. Damaged parts are left out, the rest stays. Results belong to the level itself, not to its number, so they survive when levels are swapped in step 17. Every web address has its own storage: progress in a preview does not move to the main site.
 
 ---
 
@@ -579,6 +585,9 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-23 | **Step 8 rules**: only track in a cell without track costs a heart, and that cell becomes an X; connections are never checked and can be changed by sliding again; X marks are never checked and give no points. One slide can fill a whole row or column. No small `?` next to loose ends. Undo gives no hearts or points back. A level is solved when the whole route is laid, without needing the X marks |
 | 2026-12-23 | **Style**: Warm wood; Clean modern and the style switch are removed. A text tells the player when only the connections are left (step 9 playtest) |
 | 2026-12-23 | A finished clue only turns green, without a ✓. Animation times approved (step 10 playtest) |
+| 2026-12-23 | The light at the end is a twinkle that rides the track, gold is a warm amber, and the stats card flies in while the board shrinks (step 11 playtest) |
+| 2026-12-23 | The game has its own Reduced motion switch, so the phone can keep Reduce Motion on while Bracks shows every animation. Every unfinished level is kept, not only one (step 12) |
+| 2026-12-23 | No light along a full row or column any more. Questions such as Out of hearts are in the middle of a darker screen (step 12 playtest) |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).
 

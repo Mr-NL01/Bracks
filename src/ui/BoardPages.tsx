@@ -51,7 +51,6 @@ export function BoardPage({ number, progress }: { number: number; progress: Prog
       board={board}
       number={current}
       arriving={current !== number}
-      saveAs={`${level.id}/${progress}`}
       // The samples have no packs yet, so their tier picks the colour.
       pack={level.difficulty?.tier}
       backHref={`${LIST}/${progress}`}
@@ -84,7 +83,7 @@ export function BoardListPage({ initial = 'start' }: { initial?: Progress }) {
       </div>
       {reducedMotion() && (
         <p className="busy">
-          Reduce Motion is on for this phone, so most animations are left out. Turn it off in Settings → Accessibility → Motion.
+          Most animations are left out. Turn off Reduced motion in the settings of the game to see them.
         </p>
       )}
       <div className="board-list">

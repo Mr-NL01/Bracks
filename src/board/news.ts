@@ -24,32 +24,18 @@ export interface News {
   cells: ReadonlyMap<number, NewCell>
   /** Clues that became right, such as `row3`. */
   clues: ReadonlySet<string>
-  /** Rows and columns that became full: the right number of track cells and an X everywhere else. */
-  lines: ReadonlyMap<string, number>
 }
 
-/** `row3` or `column0` for every line that is done, and those that are completely filled in too. */
-function lineStates(level: Level, b: Board) {
+/** `row3` or `column0` for every line with the right number of track cells. */
+function doneLines(level: Level, b: Board): Set<string> {
   const { rows, cols } = clueStates(level, b)
-  const filled = (r: number, c: number) => cellView(b, r, c).kind !== 'empty'
-  const done = new Set<string>()
-  const full = new Set<string>()
-  rows.forEach((state, r) => {
-    if (state !== 'done') return
-    done.add(`row${r}`)
-    if (cols.every((_, c) => filled(r, c))) full.add(`row${r}`)
-  })
-  cols.forEach((state, c) => {
-    if (state !== 'done') return
-    done.add(`column${c}`)
-    if (rows.every((_, r) => filled(r, c))) full.add(`column${c}`)
-  })
-  return { done, full }
+  const names = (kind: string, states: string[]) => states.flatMap((state, i) => (state === 'done' ? [`${kind}${i}`] : []))
+  return new Set([...names('row', rows), ...names('column', cols)])
 }
 
 /** Nothing is new when a level opens. */
 export function noNews(board: Board): News {
-  return { board, id: 0, cells: new Map(), clues: new Set(), lines: new Map() }
+  return { board, id: 0, cells: new Map(), clues: new Set() }
 }
 
 /** `at` is where the player's move is; without it (undo, start over) the board just changes. */
@@ -68,15 +54,12 @@ export function nextNews(news: News, level: Level, board: Board, at: Cell | null
       else cells.delete(i)
     }
   }
-  const before = lineStates(level, news.board)
-  const after = lineStates(level, board)
-  const isNew = (line: string, was: Set<string>) => at !== null && !was.has(line)
+  const before = doneLines(level, news.board)
   return {
     board,
     id,
     cells,
-    clues: new Set([...after.done].filter((l) => news.clues.has(l) || isNew(l, before.done))),
-    lines: new Map([...after.full].flatMap((l) => (isNew(l, before.full) ? [[l, id]] : news.lines.has(l) ? [[l, news.lines.get(l)!]] : []))),
+    clues: new Set([...doneLines(level, board)].filter((l) => news.clues.has(l) || (at !== null && !before.has(l)))),
   }
 }
 
