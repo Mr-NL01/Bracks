@@ -1,7 +1,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { pathCells } from '../board/guide'
 import { fitView } from '../board/view'
+import { GUIDE } from '../data/config'
 import { LEVELS } from '../data/levels'
+import { TUTORIAL } from '../data/tutorial'
 import { cellView } from '../engine/board'
 import { createCheck } from '../engine/check'
 import type { Level } from '../engine/level'
@@ -9,7 +12,7 @@ import { routeCells } from '../engine/route'
 import { boardFromLevel } from '../engine/setup'
 import html from '../../index.html?raw'
 import { App } from './App'
-import { getSave, pretendSolved, reloadSave } from './save'
+import { finishTutorial, getSave, pretendSolved, reloadSave } from './save'
 
 /** Opens the app at an address, as if the phone starts it: only the storage is left. */
 function open(path = '/') {
@@ -29,6 +32,8 @@ beforeEach(() => {
   vi.stubGlobal('__BUILD_INFO__', { commit: 'a1b2c3d', pr: '1', context: 'deploy-preview', builtAt: '2026-12-21T14:03:00Z' })
   localStorage.clear()
   reloadSave()
+  // The tutorial has its own tests.
+  finishTutorial()
 })
 
 const link = (name: string | RegExp) => screen.getByRole('link', { name })
@@ -87,17 +92,20 @@ describe('level grid', () => {
 })
 
 describe('playing', () => {
+  // Level 4: mistakes cost no hearts in the first three.
+  const fourth = LEVELS[3]!
   const level = LEVELS[0]!
-  const start = boardFromLevel(level)
-  const cells = Array.from({ length: level.w * level.h }, (_, i) => ({ r: Math.floor(i / level.w), c: i % level.w }))
-  const wrong = cells.filter((cell) => !createCheck(level).track(cell) && cellView(start, cell.r, cell.c).kind === 'empty')
+  const start = boardFromLevel(fourth)
+  const cells = Array.from({ length: fourth.w * fourth.h }, (_, i) => ({ r: Math.floor(i / fourth.w), c: i % fourth.w }))
+  const wrong = cells.filter((cell) => !createCheck(fourth).track(cell) && cellView(start, cell.r, cell.c).kind === 'empty')
 
   it('goes on where it was after the app was closed', async () => {
-    const { container } = open('/level/1')
-    touch(level, [wrong[0]!])
+    pretendSolved(3)
+    const { container } = open('/level/4')
+    touch(fourth, [wrong[0]!])
     // Track where it doesn't belong: a heart lost.
-    touch(level, [wrong[1]!])
-    touch(level, [wrong[1]!])
+    touch(fourth, [wrong[1]!])
+    touch(fourth, [wrong[1]!])
     await settle()
     const marks = () => document.querySelectorAll('[data-mark="x"]').length
     const hearts = () => screen.getByRole('img', { name: /hearts/ }).getAttribute('aria-label')
@@ -108,7 +116,7 @@ describe('playing', () => {
 
     open()
     fireEvent.click(link(/^Continue/))
-    expect(heading('Level 1')).toBeTruthy()
+    expect(heading('Level 4')).toBeTruthy()
     expect(hearts()).toBe('2 of 3 hearts')
     expect(marks()).toBe(before)
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Undo' }).disabled).toBe(false)
@@ -129,6 +137,62 @@ describe('playing', () => {
     expect(document.querySelector('.stats-best')!.textContent).toMatch(/^Best 0:0\d$/)
     fireEvent.click(link('Levels'))
     expect(link('Level 2, not solved yet')).toBeTruthy()
+  })
+})
+
+describe('tutorial', () => {
+  const level = LEVELS[0]!
+  const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
+  const pause = () => act(() => new Promise((done) => setTimeout(done, GUIDE.pause + 50)))
+  const guide = () => screen.queryByRole('region', { name: 'Tutorial' })
+  const text = () => guide()!.querySelector('p')!.textContent
+
+  it('goes step by step, and on where it was after closing the app', async () => {
+    localStorage.clear()
+    open('/level/1')
+    const steps = TUTORIAL[level.id]!
+    expect(text()).toBe(steps[0]!.text)
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+    fireEvent.click(button('Next'))
+    fireEvent.click(button('Next'))
+    // Another cell than the one it is about does nothing.
+    touch(level, [{ r: 4, c: 4 }])
+    expect(text()).toBe(steps[2]!.text)
+    touch(level, [{ r: 0, c: 0 }])
+    await pause()
+    expect(text()).toBe(steps[3]!.text)
+
+    open('/level/1')
+    expect(text()).toBe(steps[3]!.text)
+    touch(level, pathCells(steps[3]!))
+    await pause()
+    touch(level, pathCells(steps[4]!))
+    await pause()
+    fireEvent.click(button('Play'))
+    expect(guide()).toBeNull()
+    expect(button('Undo')).toBeTruthy()
+    open('/level/1')
+    expect(guide()).toBeNull()
+  })
+
+  it('can be skipped, and played again from the settings', async () => {
+    localStorage.clear()
+    open('/level/1')
+    fireEvent.click(button('Skip tutorial'))
+    expect(guide()).toBeNull()
+    expect(getSave().taught).toHaveLength(3)
+    open('/settings')
+    fireEvent.click(button('Play the tutorial again'))
+    await waitFor(() => heading('Level 1'))
+    expect(guide()).toBeTruthy()
+  })
+
+  it('does not bother players who already solved these levels', () => {
+    localStorage.setItem('bracks', JSON.stringify({ levels: { [level.id]: { stars: 3, bestTimeMs: 1000, bestScore: 1 } } }))
+    open('/level/1')
+    expect(guide()).toBeNull()
+    open('/level/2')
+    expect(guide()).toBeTruthy()
   })
 })
 
@@ -190,7 +254,7 @@ describe('hints', () => {
   })
 
   it('explains how to get tickets when there are none', () => {
-    localStorage.setItem('bracks', JSON.stringify({ spent: 5 }))
+    localStorage.setItem('bracks', JSON.stringify({ spent: 5, taught: [level.id] }))
     open('/level/1')
     click(/^Hint/)
     expect(button(/^Smart Hint/).disabled).toBe(true)

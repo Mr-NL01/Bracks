@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { TICKETS } from '../data/config'
 import { LEVELS, PACKS, PACK_SIZE } from '../data/levels'
+import { TUTORIAL_LEVELS } from '../data/tutorial'
 import type { SavedGame } from '../engine/saved'
 
 /** Everything the game remembers on this phone (SPEC §11). `index.html` reads the theme from it too. */
@@ -32,10 +33,12 @@ export interface Save {
   last: string | null
   /** Tickets spent on hints. What was earned follows from the levels. */
   spent: number
+  /** Levels whose tutorial is done or skipped. */
+  taught: string[]
   settings: Settings
 }
 
-const EMPTY: Save = { version: 1, levels: {}, games: {}, last: null, spent: 0, settings: { theme: 'auto', motion: 'auto' } }
+const EMPTY: Save = { version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], settings: { theme: 'auto', motion: 'auto' } }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const areNumbers = (...list: unknown[]) => list.every((v) => typeof v === 'number' && Number.isFinite(v))
@@ -60,12 +63,16 @@ function load(): Save {
     const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null')
     if (!isObject(raw)) return EMPTY
     const settings = isObject(raw.settings) ? raw.settings : {}
+    const levels = keep(raw.levels, isResult)
+    const games = keep(raw.games, isGame)
     return {
       version: 1,
-      levels: keep(raw.levels, isResult),
-      games: keep(raw.games, isGame),
+      levels,
+      games,
       last: typeof raw.last === 'string' ? raw.last : null,
       spent: areNumbers(raw.spent) ? (raw.spent as number) : 0,
+      // Saved before there was a tutorial: not for levels that were already played.
+      taught: Array.isArray(raw.taught) ? raw.taught.filter((id) => typeof id === 'string') : TUTORIAL_LEVELS.filter((id) => levels[id] || games[id]),
       settings: {
         theme: THEMES.find((t) => t === settings.theme) ?? 'auto',
         motion: MOTIONS.find((m) => m === settings.motion) ?? 'auto',
@@ -118,6 +125,17 @@ export function saveGame(id: string, game: SavedGame | null): void {
   const { [id]: old, ...others } = getSave().games
   if (game) update({ games: { ...others, [id]: game } })
   else if (old) update({ games: others })
+}
+
+/** The tutorial of these levels is done or skipped. */
+export function finishTutorial(ids: string[] = TUTORIAL_LEVELS): void {
+  update({ taught: [...new Set([...getSave().taught, ...ids])] })
+}
+
+/** The first levels show the tutorial again, from their start. Their results stay. */
+export function replayTutorial(): void {
+  const { games } = getSave()
+  update({ taught: [], games: Object.fromEntries(Object.entries(games).filter(([id]) => !TUTORIAL_LEVELS.includes(id))) })
 }
 
 export const totalStars = (save: Save): number => LEVELS.reduce((sum, l) => sum + (save.levels[l.id]?.stars ?? 0), 0)
@@ -179,7 +197,7 @@ export function pretendSolved(count: number): void {
     l.id,
     { stars: 3 - (i % 5 === 2 ? 1 : 0) - (i % 7 === 5 ? 1 : 0), bestTimeMs: (45 + ((i * 37) % 90) + i * 4) * 1000, bestScore: 1000 },
   ])
-  update({ levels: Object.fromEntries(levels), games: {}, last: null, spent: 0 })
+  update({ levels: Object.fromEntries(levels), games: {}, last: null, spent: 0, taught: TUTORIAL_LEVELS })
 }
 
 /** The first level that is not solved; levels up to this number are open. One past the end if all are solved. */

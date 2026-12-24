@@ -58,6 +58,9 @@ export const TICKETS = {
   hint: 1,
 }
 
+/** The tutorial, in milliseconds: how long the finger shows a move (longer for each cell), and the pause after one is done. */
+export const GUIDE = { show: 1500, perCell: 130, pause: 600 }
+
 /** Points for each new track cell, times the combo (SPEC §4.5). Every cell counts once per game. */
 export const POINTS = 10
 
