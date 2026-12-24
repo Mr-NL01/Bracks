@@ -3,7 +3,9 @@ import { followAppearance } from './appearance'
 import { BoardListPage, BoardPage } from './BoardPages'
 import { PROGRESS } from './boardSamples'
 import { DebugPage } from './DebugPage'
+import { EndlessPage } from './EndlessPage'
 import { GeneratorPage } from './GeneratorPage'
+import { GeneratorSettingsPage } from './GeneratorSettingsPage'
 import { HomePage } from './HomePage'
 import { LabPage } from './LabPage'
 import { LevelPage } from './LevelPage'
@@ -15,6 +17,8 @@ import { YourStatsPage } from './YourStatsPage'
 function Screen({ route }: { route: string }) {
   if (route === '/levels') return <LevelsPage />
   if (route === '/settings') return <SettingsPage />
+  if (route === '/settings/generator') return <GeneratorSettingsPage />
+  if (route === '/endless') return <EndlessPage />
   if (route === '/stats') return <YourStatsPage />
   const level = /^\/level\/(\d+)$/.exec(route)
   if (level) return <LevelPage number={Number(level[1])} />

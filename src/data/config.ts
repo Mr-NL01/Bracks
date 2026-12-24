@@ -61,6 +61,24 @@ export const TICKETS = {
 /** The tutorial, in milliseconds: how long the finger shows a move (longer for each cell), and the pause after one is done. */
 export const GUIDE = { show: 1500, perCell: 130, pause: 600 }
 
+/** Endless mode (SPEC §6.4). */
+export const ENDLESS = {
+  /** What the player can choose. Shares are in percent. */
+  ranges: {
+    coverage: { min: 30, max: 50, step: 5 },
+    straightness: { min: 5, max: 90, step: 5 },
+    maxStraight: { min: 3, max: 12, step: 1 },
+    extraGivens: { min: 0, max: 8, step: 1 },
+  },
+  /** The part of the board with track varies this much, in percent. */
+  coverageWidth: 15,
+  /** Levels to try for one that is not dull, and routes to try for each. */
+  tries: 4,
+  routes: 6,
+  /** Wait this long into a level before making the next one, in milliseconds. */
+  rest: 1500,
+}
+
 /** New versions, in milliseconds: how often to look for one when the app is opened again, and how long switching may take. */
 export const UPDATES = { checkEvery: 30 * 60_000, patience: 4000 }
 

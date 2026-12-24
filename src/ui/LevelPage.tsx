@@ -37,7 +37,6 @@ function Play({ number, arriving }: { number: number; arriving: boolean }) {
       arriving={arriving}
       backHref={cameFrom() ?? '/'}
       levelsHref="/levels"
-      settingsHref="/settings"
       nextHref={number < LEVELS.length ? `/level/${number + 1}` : undefined}
       onNext={next}
     />

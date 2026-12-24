@@ -3,10 +3,12 @@ import { formatTime } from '../engine/clock'
 import { StarIcon } from './icons'
 import { overall, playTime } from './overall'
 import { useSave } from './save'
+import { SIZES } from './sizes'
 
 /** Everything the player did so far, added up (SPEC §8). */
 export function YourStatsPage() {
   const save = useSave()
+  const { endless } = save
   const { solved, stars, perfect, sizes } = overall(save)
   const { totalTimeMs, hintsUsed, trackLaid, bestCombo } = save.stats
   const facts: [string, string][] = [
@@ -68,6 +70,21 @@ export function YourStatsPage() {
         ) : (
           <p>Solve a level to see your time for each board size.</p>
         )}
+        <h2>Endless</h2>
+        <dl className="overall-rows">
+          <div>
+            <dt>Solved</dt>
+            <dd>{endless.played}</dd>
+          </div>
+          {SIZES.map(([w, h]) => `${w}×${h}`)
+            .filter((size) => endless.bestTimeMs[size] !== undefined)
+            .map((size) => (
+              <div key={size}>
+                <dt>Best time {size}</dt>
+                <dd>{formatTime(endless.bestTimeMs[size]!)}</dd>
+              </div>
+            ))}
+        </dl>
       </div>
     </main>
   )

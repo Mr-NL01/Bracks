@@ -33,7 +33,7 @@ Steps can be reordered or split if a checkpoint shows we need to.
 | 13 | Stars, tickets and hints | 4 · Game loop | ✅ |
 | 14 | Tutorial | 4 · Game loop | ✅ |
 | 15 | Installable app + offline | 4 · Game loop | ✅ |
-| 16 | Endless mode + generator settings | 4 · Game loop | ⬜ |
+| 16 | Endless mode + generator settings | 4 · Game loop | ✅ |
 | 17 | The 100 levels | 5 · Content | ⬜ |
 | 18 | Playtest, polish, release v1 | 5 · Content | ⬜ |
 

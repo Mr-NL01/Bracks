@@ -14,6 +14,14 @@ export function CogIcon() {
   )
 }
 
+export function PauseIcon() {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M8 5V19M16 5V19" strokeWidth="4.4" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 export function LockIcon() {
   return (
     <svg className="icon lock" viewBox="0 0 24 24" aria-hidden="true">

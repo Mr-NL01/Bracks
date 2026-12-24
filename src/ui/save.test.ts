@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { LEVELS } from '../data/levels'
 import { routeCells } from '../engine/route'
 import type { SavedGame } from '../engine/saved'
+import { DEFAULT_ENDLESS, settingsKey } from '../generator/endless'
 import {
-  changeSettings, continueNumber, getSave, isOpen, nextNumber, openLevel, pretendSolved, recordResult, reloadSave, resetProgress, saveGame,
+  changeSettings, continueNumber, dropEndless, keepEndless, nextEndless, recordEndless, saveEndless, getSave, isOpen, nextNumber, openLevel, pretendSolved, recordResult, reloadSave, resetProgress, saveGame,
   spendTicket, ticketCount,
 } from './save'
 
@@ -122,6 +123,50 @@ describe('totals', () => {
   })
 })
 
+describe('endless', () => {
+  const key = settingsKey(DEFAULT_ENDLESS)
+  const [a, b] = LEVELS as [(typeof LEVELS)[0], (typeof LEVELS)[0]]
+  const endless = () => getSave().endless
+
+  it('only goes to a level that fits the settings', () => {
+    keepEndless(a, key)
+    changeSettings({ generator: { ...DEFAULT_ENDLESS, w: 8 } })
+    nextEndless()
+    expect(endless()).toMatchObject({ now: null, next: null })
+    changeSettings({ generator: DEFAULT_ENDLESS })
+    keepEndless(a, key)
+    nextEndless()
+    expect(endless().now).toEqual({ level: a, key, game: null, solved: false })
+  })
+
+  it('keeps the game and the best time per size, and earns no stars or tickets', () => {
+    keepEndless(a, key)
+    nextEndless()
+    saveEndless(a.id, { ...GAME, elapsed: 5000 })
+    // A screen that is closing can't touch another level.
+    saveEndless(b.id, { ...GAME, elapsed: 90_000 })
+    reloadSave()
+    expect(endless().now).toMatchObject({ level: { id: a.id }, game: { elapsed: 5000 }, solved: false })
+    expect(recordEndless(result(60_000))).toEqual({ previous: null, isBest: false, tickets: 0 })
+    saveEndless(a.id, null)
+    expect(recordEndless(result(50_000))).toEqual({ previous: 60_000, isBest: true, tickets: 0 })
+    reloadSave()
+    expect(endless()).toMatchObject({ played: 1, bestTimeMs: { [`${a.w}×${a.h}`]: 50_000 }, now: { solved: true, game: null } })
+    expect(getSave().stats.totalTimeMs).toBe(110_000)
+    expect(getSave().levels).toEqual({})
+    expect(ticketCount(getSave())).toBe(5)
+    dropEndless()
+    expect(endless()).toMatchObject({ played: 1, now: null })
+  })
+
+  it('survives damaged data', () => {
+    localStorage.setItem('bracks', JSON.stringify({ endless: { played: 'x', bestTimeMs: { a: 1, b: 'c' }, now: { key, level: { id: 5 } }, next: 3 }, settings: { generator: { w: 99, h: 8, coverage: 45, maxStraight: 1 } } }))
+    reloadSave()
+    expect(endless()).toEqual({ played: 0, bestTimeMs: { a: 1 }, now: null, next: null })
+    expect(getSave().settings.generator).toEqual({ ...DEFAULT_ENDLESS, coverage: 45 })
+  })
+})
+
 describe('storage', () => {
   it('keeps the settings when the progress is reset', () => {
     changeSettings({ theme: 'dark' })
@@ -129,7 +174,7 @@ describe('storage', () => {
     saveGame('b', GAME)
     resetProgress()
     reloadSave()
-    expect(getSave()).toEqual({ version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], stats: NOTHING, settings: { theme: 'dark', motion: 'auto' } })
+    expect(getSave()).toEqual({ version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], stats: NOTHING, endless: { played: 0, bestTimeMs: {}, now: null, next: null }, settings: { theme: 'dark', motion: 'auto', generator: DEFAULT_ENDLESS } })
   })
 
   it('survives damaged data, and keeps what still makes sense', () => {
