@@ -30,7 +30,7 @@ function phone(reduce: boolean) {
 beforeEach(() => {
   cleanup()
   vi.unstubAllGlobals()
-  vi.stubGlobal('__BUILD_INFO__', { commit: 'a1b2c3d', pr: '1', context: 'deploy-preview', builtAt: '2026-12-21T14:03:00Z' })
+  vi.stubGlobal('__BUILD_INFO__', { version: '1.2.3', commit: 'a1b2c3d', pr: '1', context: 'deploy-preview', builtAt: '2026-12-21T14:03:00Z' })
   localStorage.clear()
   reloadSave()
   // The tutorial has its own tests.
@@ -362,7 +362,7 @@ describe('pause menu', () => {
     expect(saved() - at).toBeLessThan(30)
   })
 
-  it('restarts the level, but asks first', async () => {
+  it('restarts the level right away', async () => {
     pretendSolved(3)
     finishTutorial()
     open('/level/4')
@@ -371,10 +371,6 @@ describe('pause menu', () => {
     const marks = () => document.querySelectorAll('[data-mark="x"]').length
     expect(marks()).toBe(1)
     fireEvent.click(button('Pause'))
-    fireEvent.click(button('Restart'))
-    fireEvent.click(button('Cancel'))
-    expect(marks()).toBe(1)
-    fireEvent.click(button('Restart'))
     fireEvent.click(button('Restart'))
     expect(marks()).toBe(0)
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -511,6 +507,14 @@ describe('settings', () => {
 
   it('shows the version', () => {
     open('/settings')
-    expect(screen.getByText('Build PR #1 · a1b2c3d')).toBeTruthy()
+    expect(screen.getByText('Version 1.2.3 · PR #1 · a1b2c3d')).toBeTruthy()
+    expect(link('Debug')).toBeTruthy()
+  })
+
+  it('has no debug pages in the released game, because they can wipe your progress', () => {
+    vi.stubGlobal('__BUILD_INFO__', { version: '1.2.3', commit: 'a1b2c3d', pr: null, context: 'production', builtAt: '2026-12-21T14:03:00Z' })
+    open('/settings')
+    expect(screen.getByText('Version 1.2.3 · main · a1b2c3d')).toBeTruthy()
+    expect(screen.queryByText('Debug')).toBeNull()
   })
 })

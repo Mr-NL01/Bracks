@@ -1,0 +1,177 @@
+{
+ "version": 2,
+ "levels": {
+  "8x8-10006": {
+   "stars": 3,
+   "bestTimeMs": 61000,
+   "bestScore": 900
+  },
+  "8x8-10004": {
+   "stars": 2,
+   "bestTimeMs": 75500,
+   "bestScore": 900
+  },
+  "8x8-10001": {
+   "stars": 1,
+   "bestTimeMs": 99000,
+   "bestScore": 900
+  }
+ },
+ "games": {
+  "8x8-10015": {
+   "board": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "past": [],
+   "hearts": 2,
+   "mistakes": 1,
+   "hints": 1,
+   "keptGoing": false,
+   "points": 120,
+   "bestCombo": 3,
+   "scored": [],
+   "elapsed": 45000
+  }
+ },
+ "last": "8x8-10015",
+ "spent": 1,
+ "taught": [
+  "8x8-10006",
+  "8x8-10004",
+  "8x8-10001"
+ ],
+ "stats": {
+  "totalTimeMs": 300000,
+  "hintsUsed": 2,
+  "trackLaid": 90,
+  "bestCombo": 4
+ },
+ "endless": {
+  "played": 2,
+  "bestTimeMs": {
+   "10×10": 123000
+  },
+  "now": {
+   "level": {
+    "id": "10x10-20006",
+    "w": 10,
+    "h": 10,
+    "entry": {
+     "r": 9,
+     "c": 2,
+     "side": "S"
+    },
+    "exit": {
+     "r": 0,
+     "c": 5,
+     "side": "N"
+    },
+    "rows": [
+     5,
+     5,
+     5,
+     6,
+     6,
+     7,
+     7,
+     6,
+     5,
+     3
+    ],
+    "cols": [
+     6,
+     5,
+     9,
+     7,
+     5,
+     8,
+     5,
+     4,
+     3,
+     3
+    ],
+    "givens": [
+     {
+      "r": 0,
+      "c": 2,
+      "p": "SE"
+     },
+     {
+      "r": 1,
+      "c": 5,
+      "p": "V"
+     },
+     {
+      "r": 2,
+      "c": 2,
+      "p": "SE"
+     },
+     {
+      "r": 2,
+      "c": 4,
+      "p": "SE"
+     },
+     {
+      "r": 3,
+      "c": 7,
+      "p": "SW"
+     },
+     {
+      "r": 5,
+      "c": 5,
+      "p": "V"
+     },
+     {
+      "r": 5,
+      "c": 7,
+      "p": "SE"
+     },
+     {
+      "r": 5,
+      "c": 9,
+      "p": "V"
+     },
+     {
+      "r": 7,
+      "c": 4,
+      "p": "H"
+     },
+     {
+      "r": 9,
+      "c": 3,
+      "p": "NE"
+     }
+    ],
+    "solution": "SE SW SE SW . V . . . . / V NE NW V . V . . . . / V . SE NW SE NW . . . . / V . NE H NW . SE SW . . / V . . . . SE NW NE H SW / NE H SW . . V . SE SW V / . SE NW . . V SE NW NE NW / . NE H H H NW V . . . / . . SE SW SE H NW . . . / . . V NE NW . . . . .",
+    "seed": 20006,
+    "difficulty": {
+     "tier": 2,
+     "score": 103,
+     "techniques": [
+      "lineFull",
+      "lineNeedsAll",
+      "forced",
+      "deadEnd",
+      "cornerCell",
+      "noLoops"
+     ]
+    }
+   },
+   "key": "10 10 40 35 7 0 true",
+   "game": null,
+   "solved": false
+  },
+  "next": null
+ },
+ "settings": {
+  "theme": "dark",
+  "motion": "less",
+  "generator": {
+   "w": 12,
+   "h": 16,
+   "coverage": 45,
+   "straightness": 50,
+   "maxStraight": 5,
+   "extraGivens": 2,
+   "lookAhead": false
+  }
+ }
+}

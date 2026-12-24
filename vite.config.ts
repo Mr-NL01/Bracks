@@ -3,6 +3,7 @@ import { execSync } from 'node:child_process'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import pkg from './package.json' with { type: 'json' }
 import launch from './tools/launch.json' with { type: 'json' }
 
 // Build info shown on screen, so you can see which version you're looking at.
@@ -18,6 +19,7 @@ function gitShortSha(): string {
 }
 
 const buildInfo = {
+  version: pkg.version,
   commit: gitShortSha(),
   pr: process.env.REVIEW_ID ?? null,
   context: process.env.CONTEXT ?? 'local',
@@ -48,8 +50,8 @@ const offline = VitePWA({
   manifest: false, // it is in /public
   workbox: {
     // The pool is only for the Level lab, not for playing.
-      globIgnores: ['**/pool-*.js'],
-      globPatterns: ['**/*.{html,js,css,woff2,svg,webmanifest}', '*icon*.png'],
+    globIgnores: ['**/pool-*.js'],
+    globPatterns: ['**/*.{html,js,css,woff2,svg,webmanifest}', '*icon*.png'],
     navigateFallback: '/index.html',
     cleanupOutdatedCaches: true,
   },

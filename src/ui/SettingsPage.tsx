@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { buildDate, buildLabel } from './buildInfo'
+import { buildDate, buildLabel, isReleased } from './buildInfo'
 import { Dialog } from './GameCards'
 import { MotionSwitch, ThemeChoice } from './LookSettings'
 import { cameFrom, navigate } from './navigation'
@@ -62,9 +62,12 @@ export function SettingsPage() {
         </section>
       </div>
       <footer className="build">
-        <div>Build {buildLabel(__BUILD_INFO__)}</div>
+        <div>
+          Version {__BUILD_INFO__.version} · {buildLabel(__BUILD_INFO__)}
+        </div>
         <div>{buildDate(__BUILD_INFO__)}</div>
-        <a href="/debug">Debug</a>
+        {/* Its buttons can wipe your progress, so it's only for previews. */}
+        {!isReleased(__BUILD_INFO__) && <a href="/debug">Debug</a>}
       </footer>
       {reset === 'ask' && (
         <Dialog name="Reset progress">

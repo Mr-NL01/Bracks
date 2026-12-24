@@ -24,6 +24,7 @@ Bracks is a train-tracks logic puzzle, built as a web app / PWA for the iPhone f
 - **Theming**: every colour comes from the CSS variables in `src/ui/theme.css`. No hard-coded colours
   in components. Dark mode follows the system setting by default (SPEC §9.1); check both themes.
 - Respect reduced motion (`prefers-reduced-motion`) for every animation.
+- **Never lose a player's progress**: released levels never change or move, and every older save must still load (SPEC §11).
 - Tunable numbers (timings, ticket rewards, ...) go in one config file, not scattered in code.
 
 ## Commands

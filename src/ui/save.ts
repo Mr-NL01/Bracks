@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { TICKETS } from '../data/config'
+import FIRST_LEVELS from '../data/firstLevels.json'
 import { LEVELS, PACKS, PACK_SIZE } from '../data/levels'
 import { TUTORIAL_LEVELS } from '../data/tutorial'
 import { routeCells } from '../engine/route'
@@ -9,6 +10,9 @@ import { DEFAULT_ENDLESS, readSettings, settingsKey, type EndlessSettings } from
 
 /** Everything the game remembers on this phone (SPEC §11). `index.html` reads the theme from it too. */
 const KEY = 'bracks'
+/** The save as the version before this one left it. */
+const COPY_KEY = 'bracks-before'
+const BUILD_KEY = 'bracks-build'
 
 /** The best results of a solved level; each can come from another game. */
 export interface LevelResult {
@@ -69,7 +73,8 @@ export interface Endless {
 }
 
 export interface Save {
-  version: 1
+  /** 1: before the levels got their final order (step 17). */
+  version: 2
   /** Solved levels, by level id. */
   levels: Record<string, LevelResult>
   /** Unfinished games, by level id. */
@@ -87,7 +92,7 @@ export interface Save {
 
 const NO_TOTALS: Totals = { totalTimeMs: 0, hintsUsed: 0, trackLaid: 0, bestCombo: 0 }
 const NO_ENDLESS: Endless = { played: 0, bestTimeMs: {}, now: null, next: null }
-const EMPTY: Save = { version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], stats: NO_TOTALS, endless: NO_ENDLESS, settings: { theme: 'auto', motion: 'auto', generator: DEFAULT_ENDLESS } }
+const EMPTY: Save = { version: 2, levels: {}, games: {}, last: null, spent: 0, taught: [], stats: NO_TOTALS, endless: NO_ENDLESS, settings: { theme: 'auto', motion: 'auto', generator: DEFAULT_ENDLESS } }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const areNumbers = (...list: unknown[]) => list.every((v) => typeof v === 'number' && Number.isFinite(v))
@@ -145,16 +150,59 @@ function readEndless(raw: unknown): Endless {
   }
 }
 
+/**
+ * The first players had other levels in most places. Whoever solved level 7 then has solved level 7 now:
+ * the sizes are the same. Only for saves with nothing but levels from that time.
+ */
+function toFinalOrder(levels: Save['levels']): Save['levels'] {
+  if (Object.keys(levels).some((id) => !FIRST_LEVELS.includes(id))) return levels
+  const moved: Save['levels'] = {}
+  LEVELS.slice(0, FIRST_LEVELS.length).forEach(({ id }, i) => {
+    const result = levels[id] ?? levels[FIRST_LEVELS[i]!]
+    if (result) moved[id] = result
+  })
+  return moved
+}
+
+const parse = (text: string | null): unknown => {
+  try {
+    return JSON.parse(text ?? 'null')
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Before a new version touches the save, keeps a copy as the last version left it: if an update ever does
+ * something wrong, the next one can repair it. Also asks the phone not to clear the storage of the app.
+ */
+export function protectSave(build: string): void {
+  try {
+    const text = localStorage.getItem(KEY)
+    if (localStorage.getItem(BUILD_KEY) !== build) {
+      if (isObject(parse(text))) localStorage.setItem(COPY_KEY, text!)
+      localStorage.setItem(BUILD_KEY, build)
+    }
+    if (matchMedia('(display-mode: standalone)').matches) navigator.storage?.persist?.().catch(() => {})
+  } catch {
+    // Storage blocked or full: play goes on without the copy.
+  }
+}
+
 function load(): Save {
   try {
-    const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null')
+    const text = localStorage.getItem(KEY)
+    const read = parse(text)
+    // Unreadable is not the same as nothing yet: then the copy counts.
+    const raw = isObject(read) || text === null ? read : parse(localStorage.getItem(COPY_KEY))
     if (!isObject(raw)) return EMPTY
     const settings = isObject(raw.settings) ? raw.settings : {}
-    const levels = keep(raw.levels, isResult)
+    const results = keep(raw.levels, isResult)
+    const levels = raw.version === 1 ? toFinalOrder(results) : results
     const games = keep(raw.games, isGame)
     const spent = areNumbers(raw.spent) ? (raw.spent as number) : 0
     return {
-      version: 1,
+      version: 2,
       levels,
       games,
       last: typeof raw.last === 'string' ? raw.last : null,

@@ -405,7 +405,7 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
 | **Home** | Bracks logo (animated rails underline), big **Continue · Level N** button, **Levels**, **Endless** and **Your stats** buttons, ticket + star counters, settings cog. Clean and typographic, with no characters. |
 | **Levels** | §6.3: 4 pages × 25 tiles (5 × 5), with stars and best time. |
 | **Game** | Top bar: back · Level N with the board size below it · **timer** · pause. Second row: hearts · progress bar. Board with clues. Under the board: Undo. Bottom: Smart Hint 💡 and Reveal 🔍 with ticket costs. |
-| **Pause menu** | Opens with the pause button in a level; the clock stops. Resume, Restart (asks first; not during the tutorial), Home, dark mode and reduced motion. In endless also Level generator. Nothing about the whole game, such as reset progress. |
+| **Pause menu** | Opens with the pause button in a level; the clock stops. Resume, Home, Restart (right away, without asking; not during the tutorial), dark mode and reduced motion. In endless also Level generator. Nothing about the whole game, such as reset progress. |
 | **Level stats** | §9.4: short stats card + **Next level**. |
 | **Your stats** | Overall: levels solved, total stars, 3-star rate, total play time, hints used, best combo, track laid, and the average best time per board size. Endless has its own part (§6.4). Opens from Home. |
 | **Settings** | Level generator (§6.4), reduced motion, dark mode (**auto** = follow system, default / light / dark), haptics (Android only), replay tutorial, reset progress (with confirm). Opens only from Home. |
@@ -553,7 +553,7 @@ The **engine and solver have no UI dependencies**, so the game, the generator an
 
 ```ts
 {
-  version: 1,
+  version: 2,   // 1: before the final order of the levels (step 17)
   levels: { [id]: { stars: 1-3, bestTimeMs: number, bestScore: number } },  // solved levels only
   games: { [id]: { board, past /* for undo */, hearts, mistakes, hints, keptGoing, points, bestCombo, scored, elapsed } },  // unfinished levels
   last: levelId | null,   // opened last
@@ -567,7 +567,14 @@ The **engine and solver have no UI dependencies**, so the game, the generator an
 }
 ```
 
-As built (step 12): one entry `bracks` in `localStorage`, written after every move and when the app goes to the background. Damaged parts are left out, the rest stays. Results belong to the level itself, not to its number, so they survive when levels are swapped in step 17. Every web address has its own storage: progress in a preview does not move to the main site.
+As built (step 12): one entry `bracks` in `localStorage`, written after every move and when the app goes to the background. Damaged parts are left out, the rest stays. Results belong to the level itself, not to its number. Every web address has its own storage: progress in a preview does not move to the main site.
+
+**Updates never cost progress** (step 18). The rules for every version after 1.0:
+- Released levels never change or move; new levels come after them. `src/data/released.json` has a mark of each one, a test compares them, and `npm run levels` refuses to change them.
+- `src/ui/saves/` has a save as every released version wrote it, and a test reads them all. When the saved data changes: add a file, never edit one.
+- Before a new version touches the save, it keeps a copy (`bracks-before`) of how the last version left it. The copy is used when the save can't be read.
+- The address of the game must stay the same: another address starts with an empty storage.
+- Results from before step 17 move along by level number.
 
 ---
 
@@ -635,6 +642,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-24 | In levels 1 to 3 mistakes do cost hearts, and three new ones come when they are gone, so the hearts match the stars. An X placed again where a mistake was made is no longer red (step 15 playtest) |
 | 2026-12-24 | Endless levels only need steps that Smart Hints can explain, and the next one is made while you play (step 16) |
 | 2026-12-24 | A level has its own short pause menu instead of the full settings, which now open only from Home (step 16 playtest) |
+| 2026-12-24 | Released levels never change or move, so updates never cost progress (§11). Restart no longer asks. The released game has no Debug link, because those pages can wipe progress (step 18) |
 | 2026-12-24 | The 100 levels: a steady climb in every pack with a breather every fifth level, approved levels first, few and spread out given pieces (step 17) |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).

@@ -10,6 +10,8 @@ import { LEVELS, PACKS, PACK_SIZE, packOf } from './levels'
 import raw from './levels.json'
 import picks from './picks.json'
 import pool from './pool.json'
+import { mark } from './released'
+import released from './released.json'
 
 const votes: Record<string, { vote: string } | undefined> = picks
 const packs = PACKS.map((name, i) => ({ name, levels: LEVELS.slice(i * PACK_SIZE, (i + 1) * PACK_SIZE) }))
@@ -27,6 +29,11 @@ it('has 100 different levels, all from the pool and none that were rejected', ()
     expect(votes[level.id]?.vote, level.id).not.toBe('rejected')
   }
   expect([1, 25, 26, 100].map(packOf)).toEqual([1, 1, 2, 4])
+})
+
+it('never changes or moves a level that is released, because players would lose their progress', () => {
+  expect(released.length).toBeGreaterThanOrEqual(100)
+  expect(LEVELS.slice(0, released.length).map(mark)).toEqual(released)
 })
 
 it('has no level that is another one mirrored or turned', () => {

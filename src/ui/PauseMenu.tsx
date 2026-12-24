@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Dialog } from './GameCards'
 import { MotionSwitch, ThemeChoice } from './LookSettings'
 
@@ -17,25 +16,8 @@ interface PauseMenuProps {
  * such as resetting progress, is in the settings on Home.
  */
 export function PauseMenu({ title, onRestart, onResume, generatorHref }: PauseMenuProps) {
-  const [sure, setSure] = useState(false)
-  if (sure && onRestart) {
-    return (
-      <Dialog key="restart" name="Restart level">
-        <h2>Restart this level?</h2>
-        <p>The board is cleared and the clock goes back to 0:00. Tickets you spent here do not come back.</p>
-        <div className="game-card-buttons">
-          <button type="button" className="game-button" onClick={() => setSure(false)}>
-            Cancel
-          </button>
-          <button type="button" className="game-button main" onClick={onRestart}>
-            Restart
-          </button>
-        </div>
-      </Dialog>
-    )
-  }
   return (
-    <Dialog key="pause" name="Paused">
+    <Dialog name="Paused">
       <div className="pause">
         <h2>Paused</h2>
         <p>{title}</p>
@@ -43,12 +25,12 @@ export function PauseMenu({ title, onRestart, onResume, generatorHref }: PauseMe
           Resume
         </button>
         <div className="game-card-buttons">
-          <button type="button" className="game-button" disabled={!onRestart} onClick={() => setSure(true)}>
-            Restart
-          </button>
           <a href="/" className="game-button" data-up>
             Home
           </a>
+          <button type="button" className="game-button" disabled={!onRestart} onClick={onRestart}>
+            Restart
+          </button>
         </div>
         {generatorHref && (
           <a href={generatorHref} className="game-button">

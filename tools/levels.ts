@@ -11,6 +11,8 @@ import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import picks from '../src/data/picks.json'
 import raw from '../src/data/pool.json'
+import { mark } from '../src/data/released'
+import released from '../src/data/released.json'
 import { TUTORIAL_LEVELS } from '../src/data/tutorial'
 import type { Level } from '../src/engine/level'
 import { clump, lopsided } from '../src/generator/quality'
@@ -79,6 +81,11 @@ for (const { size, count, score: [from, to], tiers, rest } of CURVE) {
   // Everything except the breathers in order of score, so it never gets easier within a size.
   const climb = chosen.filter((_, i) => !places[i]!.easy).sort((a, b) => score(a) - score(b))
   levels.push(...chosen.map((l, i) => (places[i]!.easy ? l : climb.shift()!)))
+}
+
+// Players keep stars and games by level: what is released stays as it is, and new levels come after it.
+if (released.some((m, i) => mark(levels[i]!) !== m)) {
+  throw new Error('This would change levels that are released already. Add new ones after them instead.')
 }
 
 const out = fileURLToPath(new URL('../src/data/levels.json', import.meta.url))
