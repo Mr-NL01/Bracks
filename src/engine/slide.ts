@@ -21,7 +21,7 @@ export interface SlidePoint {
 }
 
 /**
- * What the slide does. From a cell with track it lays track; from an X it adds more X. From an
+ * What the slide does. From a cell with track it lays track; from an X it clears X, that one too. From an
  * empty cell the first other cell without track decides: empty = add X, X = clear X ('undecided' until then).
  */
 export type SlideKind = 'track' | 'x' | 'clear' | 'undecided'
@@ -65,7 +65,7 @@ const STRAIGHT = 0.4
 /** With `check`, a slide can't put track in a cell that has none in the solution (SPEC §4.3). */
 export function startSlide(board: Board, at: Cell, finger: SlidePoint, fixed: Board, check?: Check): Slide {
   return {
-    kind: hasTrack(board, at) ? 'track' : cellView(board, at.r, at.c).kind === 'x' ? 'x' : 'undecided',
+    kind: hasTrack(board, at) ? 'track' : cellView(board, at.r, at.c).kind === 'x' ? 'clear' : 'undecided',
     board,
     at,
     dir: null,
@@ -179,7 +179,7 @@ function decide(b: Board, next: Cell): SlideKind {
 /** The board after an X slide enters `next`. X marks are the player's own notes, so they are never checked. */
 function mark(s: Slide, kind: SlideKind, next: Cell): Board {
   if (kind === 'x') return crossOut(s.board, [s.from, next])
-  return kind === 'clear' ? clearX(s.board, [next]) : s.board
+  return kind === 'clear' ? clearX(s.board, [s.from, next]) : s.board
 }
 
 /**

@@ -3,7 +3,9 @@ import { cellView, type Board } from '../engine/board'
 import { clueStates, type ClueState } from '../engine/check'
 import type { Cell, Gain, Mistake } from '../engine/game'
 import type { Level } from '../engine/level'
+import type { Hint } from '../solver/hint'
 import { BoardLayer } from './BoardLayer'
+import { HintLayer } from './HintLayer'
 import { LightRun } from './LightRun'
 import { MistakeMark } from './MistakeMark'
 import { useNews, useRecent } from './news'
@@ -35,11 +37,13 @@ export interface GameBoardProps {
   finished?: boolean
   /** Time the light takes along the finished track; 0 shows it golden at once, null not yet. */
   light?: number | null
-  /** Height that is left above the stats card: the board shrinks to fit in it. */
+  /** A Smart Hint to point out; the whole board comes in view. */
+  hint?: Hint | null
+  /** Height that is left above a card at the bottom: the board shrinks to fit in it. */
   room?: number | null
 }
 
-/** Moves the board up and makes it smaller, to stay in view above the stats card. */
+/** Moves the board up and makes it smaller, to stay in view above the card. */
 function shrink(level: Level, { cell, y }: View, size: Size, room: number) {
   const top = y - CLUE_GUTTER
   const height = cell * level.h + CLUE_GUTTER + EDGE
@@ -58,14 +62,14 @@ function useFlash(missed: Mistake | null | undefined) {
 }
 
 /** The board you play on: fills its container, zooms with two fingers, clues stay in view (SPEC §6.2). */
-export function GameBoard({ level, board, touch, missed, at = null, gain = null, finished = false, light = null, room = null }: GameBoardProps) {
+export function GameBoard({ level, board, touch, missed, at = null, gain = null, finished = false, light = null, hint = null, room = null }: GameBoardProps) {
   const [ref, el, measured] = useElementSize()
   const size = measured ?? FALLBACK
   const { view, zoomed, fit } = usePinch(el, level, size)
   useTouch(el, view, touch)
   useEffect(() => {
-    if (finished) fit()
-  }, [finished, fit])
+    if (finished || hint) fit()
+  }, [finished, hint, fit])
   const clip = useId()
   const flash = useFlash(missed)
   const news = useNews(level, board, at)
@@ -125,6 +129,7 @@ export function GameBoard({ level, board, touch, missed, at = null, gain = null,
         <g clipPath={zoomed ? `url(#${clip})` : undefined}>
           <g transform={`translate(${x} ${y}) scale(${cell})`}>
             <BoardLayer level={level} board={board} fresh={news.cells} />
+            {hint && <HintLayer level={level} hint={hint} />}
             {light !== null && <LightRun level={level} ms={light} />}
             {flash.missed && (
               <MistakeMark key={flash.id} mistake={flash.missed} crossed={cellView(board, flash.missed.cell.r, flash.missed.cell.c).kind === 'x'} />

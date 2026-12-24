@@ -2,9 +2,9 @@ import { useState, type CSSProperties } from 'react'
 import { INTRO } from '../data/config'
 import { LEVELS, packOf } from '../data/levels'
 import { formatTime } from '../engine/clock'
-import { CogIcon, StarIcon } from './icons'
+import { CogIcon, StarIcon, Tickets } from './icons'
 import { hasNavigated } from './navigation'
-import { continueNumber, useSave } from './save'
+import { continueNumber, ticketCount, totalStars, useSave } from './save'
 
 const SLEEPERS = Array.from({ length: 11 }, (_, i) => i)
 
@@ -32,7 +32,7 @@ export function HomePage() {
   const level = number === null ? undefined : LEVELS[number - 1]
   const game = level && save.games[level.id]
   const results = Object.values(save.levels)
-  const stars = LEVELS.reduce((sum, l) => sum + (save.levels[l.id]?.stars ?? 0), 0)
+  const stars = totalStars(save)
   const fresh = results.length === 0 && !game
   return (
     <main
@@ -41,8 +41,11 @@ export function HomePage() {
       style={{ '--ms-logo': `${INTRO.logo}ms`, '--ms-rest': `${INTRO.rest}ms` } as CSSProperties}
     >
       <header className="screen-top">
-        <span className="star-count" role="img" aria-label={`${stars} of ${LEVELS.length * 3} stars`}>
-          <StarIcon /> {stars}
+        <span className="earnings">
+          <span className="star-count" role="img" aria-label={`${stars} of ${LEVELS.length * 3} stars`}>
+            <StarIcon /> {stars}
+          </span>
+          <Tickets count={ticketCount(save)} />
         </span>
         <a href="/settings" className="icon-button" aria-label="Settings">
           <CogIcon />

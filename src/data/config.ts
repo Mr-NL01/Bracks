@@ -46,6 +46,18 @@ export const PINCH_GRACE_MS = 70
 /** Hearts at the start of a level, and after "Keep going" (SPEC §4.3). */
 export const HEARTS = 3
 
+/** Hints cost tickets (SPEC §4.6). Every number here also counts for levels that are solved already. */
+export const TICKETS = {
+  /** What everybody starts with. */
+  start: 5,
+  /** One ticket for this many stars, counting the best result of every level. */
+  starsPerTicket: 3,
+  /** For solving all 25 levels of a pack. */
+  packBonus: 3,
+  /** What one Smart Hint or one Reveal costs. */
+  hint: 1,
+}
+
 /** Points for each new track cell, times the combo (SPEC §4.5). Every cell counts once per game. */
 export const POINTS = 10
 
@@ -74,6 +86,8 @@ export const MOTION = {
   progress: 350,
   /** The stats card coming up while the board shrinks. */
   card: 650,
+  /** The card of a Smart Hint coming up. */
+  hintCard: 350,
   /** To the next level: the old one slides out, then the new one slides in and its cells appear. */
   slide: 260,
   /** What replaces all movement with "Reduce Motion" on. */
@@ -88,10 +102,12 @@ export const FINISH = {
   /** The last piece is drawn, the clues flash. */
   flash: 450,
   /** The light along the track: this long per piece, within limits. */
-  runPerPiece: 32,
-  shortestRun: 1500,
-  longestRun: 2500,
-  /** The X marks fade and the golden track stands out. */
+  runPerPiece: 45,
+  shortestRun: 2100,
+  longestRun: 3500,
+  /** The board already shrinks and the stats card comes up while the light rides this last bit. */
+  overlap: 600,
+  /** Without the light (reduced motion): the golden track stands out for a moment. */
   rest: 600,
 }
 

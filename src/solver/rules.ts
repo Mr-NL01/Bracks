@@ -163,6 +163,13 @@ function cellRules(p: Puzzle, b: Board, scope: Scope, technique: 'forced' | 'bor
   return null
 }
 
+/** T5 and T6 for one cell: the step if its track can go only one way. */
+export function onlyWay(p: Puzzle, b: Board, { r, c }: CellRef): Deduction | null {
+  const scope: Scope = { lines: [], cells: [r * p.w + c] }
+  const found = cellRules(p, b, scope, 'forced') ?? cellRules(p, b, scope, 'border')
+  return isConflict(found) ? null : found
+}
+
 /** Groups connected track: per cell the id of its piece of track, plus sizes and the port groups. */
 function trackGroups(p: Puzzle, b: Board) {
   const group = new Int32Array(p.w * p.h).fill(-1)
@@ -354,11 +361,11 @@ function budgetRule(p: Puzzle, b: Board): Outcome {
   return null
 }
 
-/** The easy (line and cell) techniques only. */
-function easyRules(p: Puzzle, b: Board, scope: Scope, maxTier: Tier): Outcome {
+/** The easy (line and cell) techniques only. `fullLines`: also cross off the rest of a line that is full. */
+function easyRules(p: Puzzle, b: Board, scope: Scope, maxTier: Tier, fullLines = true): Outcome {
   return (
-    lineRules(p, b, scope, 'zeroLine') ??
-    lineRules(p, b, scope, 'lineFull') ??
+    (fullLines ? lineRules(p, b, scope, 'zeroLine') : null) ??
+    (fullLines ? lineRules(p, b, scope, 'lineFull') : null) ??
     lineRules(p, b, scope, 'lineNeedsAll') ??
     cellRules(p, b, scope, 'forced') ??
     cellRules(p, b, scope, 'border') ??
@@ -427,11 +434,12 @@ function lookAheadRule(p: Puzzle, b: Board): Outcome {
 
 /**
  * The easiest next deduction on this board. Null when no technique up to `maxTier`
- * applies; a Conflict when the board can't be completed.
+ * applies; a Conflict when the board can't be completed. Without `fullLines` it skips
+ * the rows and columns that only need crossing off.
  */
-export function nextDeduction(p: Puzzle, b: Board, maxTier: Tier = 4): Outcome {
+export function nextDeduction(p: Puzzle, b: Board, maxTier: Tier = 4, fullLines = true): Outcome {
   const all: Scope = { lines: range(p.h + p.w), cells: range(p.h * p.w) }
-  const attempts: (() => Outcome)[] = [() => easyRules(p, b, all, maxTier)]
+  const attempts: (() => Outcome)[] = [() => easyRules(p, b, all, maxTier, fullLines)]
   if (maxTier >= 2) attempts.push(() => joinRules(p, b))
   if (maxTier >= 3) attempts.push(() => parityRule(p, b), () => budgetRule(p, b))
   if (maxTier >= 4) attempts.push(() => lookAheadRule(p, b))

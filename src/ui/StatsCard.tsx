@@ -1,8 +1,8 @@
 import type { CSSProperties, MouseEvent, Ref } from 'react'
 import { STATS } from '../data/config'
 import { formatTime } from '../engine/clock'
-import { STAR } from './icons'
-import type { TimeRecord } from './save'
+import { STAR, Tickets } from './icons'
+import type { Outcome } from './save'
 import { useCountUp } from './useCountUp'
 
 export interface Stats {
@@ -24,7 +24,7 @@ function Num({ value, turn, show = String }: { value: number; turn: number; show
 
 export interface StatsCardProps {
   stats: Stats
-  record: TimeRecord
+  record: Outcome
   onReplay: () => void
   levelsHref: string
   nextHref?: string
@@ -77,6 +77,7 @@ export function StatsCard({ stats, record, onReplay, levelsHref, nextHref, onNex
         <strong>
           <Num value={stats.score} turn={facts.length + 1} />
         </strong>
+        {record.tickets > 0 && <Tickets count={record.tickets} plus />}
       </p>
       {nextHref && (
         <a className="game-button main" href={nextHref} onClick={onNext}>

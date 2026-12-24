@@ -105,3 +105,21 @@ export const conflictText = {
   loop: () => 'the track would have nowhere to go without a loop or an early finish',
   crossings: () => 'the track would cross a line the wrong number of times',
 }
+
+/** Smart Hint texts that are not one single technique (SPEC §5). */
+export const hintText = {
+  wrong: (crosses: number, connections: number) => {
+    const parts: string[] = []
+    if (crosses === 1) parts.push('This cross is in the wrong place: the cell has track.')
+    if (crosses > 1) parts.push(`These ${crosses} crosses are in the wrong place: the cells have track.`)
+    if (connections === 1) parts.push('Two of these cells are connected, but the track goes another way.')
+    if (connections > 1) parts.push(`${connections} connections here are wrong: the track goes another way.`)
+    return { title: 'Something is not right', text: parts.join(' ') }
+  },
+  /** Comes after the text of a step when the player left cells open in full lines. */
+  fullLines: 'The grey crosses are empty cells: a green number means that line is full.',
+  ways: (count: number) => `From the outlined cell the track can go only one way, ${count} times in a row: every other side is closed.`,
+  deadEnds: (count: number) =>
+    `Track needs a way in and a way out. These ${count} cells don't have two openings left, so they must be empty.`,
+  answer: { title: 'A tricky one', text: 'There is no simple reason for this one, but this is the track that belongs here.' },
+}

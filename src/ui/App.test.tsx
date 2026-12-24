@@ -132,6 +132,73 @@ describe('playing', () => {
   })
 })
 
+describe('hints', () => {
+  const level = LEVELS[0]!
+  const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name })
+  const click = (name: string | RegExp) => fireEvent.click(button(name))
+  const tickets = () => button(/^Hint/).querySelector('.tickets')!.getAttribute('aria-label')
+  const track = () => document.querySelectorAll('.rails > *').length
+
+  it('only takes a ticket for a hint you get, and shows the same one again for free', () => {
+    open('/level/1')
+    expect(tickets()).toBe('5 tickets')
+    click(/^Hint/)
+    click('Cancel')
+    expect(tickets()).toBe('5 tickets')
+    click(/^Hint/)
+    click(/^Smart Hint/)
+    expect(screen.getByRole('dialog', { name: 'Smart Hint' })).toBeTruthy()
+    expect(screen.getByTestId('hint')).toBeTruthy()
+    click('Got it')
+    expect(screen.queryByTestId('hint')).toBeNull()
+    expect(tickets()).toBe('4 tickets')
+    click(/^Hint/)
+    click(/^Smart Hint.*Free/)
+    const before = track()
+    click('Apply')
+    expect(track()).toBeGreaterThan(before)
+    expect(tickets()).toBe('4 tickets')
+    expect(screen.getByRole('img', { name: 'Score 0' })).toBeTruthy()
+    click('Undo')
+    expect(track()).toBe(before)
+  })
+
+  it('reveals the cell you tap, but no cell that is filled in', () => {
+    open('/level/1')
+    const start = boardFromLevel(level)
+    const cells = Array.from({ length: level.w * level.h }, (_, i) => ({ r: Math.floor(i / level.w), c: i % level.w }))
+    const empty = cells.find((cell) => !createCheck(level).track(cell) && cellView(start, cell.r, cell.c).kind === 'empty')!
+    click(/^Hint/)
+    click(/^Reveal/)
+    touch(level, [level.givens[0]!])
+    expect(screen.getByText('Pick an empty cell or a loose end.')).toBeTruthy()
+    touch(level, [empty])
+    expect(document.querySelectorAll('[data-mark="x"]')).toHaveLength(1)
+    expect(tickets()).toBe('4 tickets')
+  })
+
+  it('counts for the stars, also after closing the app', () => {
+    open('/level/1')
+    click(/^Hint/)
+    click(/^Smart Hint/)
+    click('Apply')
+    open('/level/1')
+    touch(level, routeCells(level))
+    fireEvent.click(button('Tap to skip'))
+    expect(screen.getByRole('img', { name: '2 of 3 stars' })).toBeTruthy()
+    expect(getSave().levels[level.id]).toMatchObject({ stars: 2 })
+  })
+
+  it('explains how to get tickets when there are none', () => {
+    localStorage.setItem('bracks', JSON.stringify({ spent: 5 }))
+    open('/level/1')
+    click(/^Hint/)
+    expect(button(/^Smart Hint/).disabled).toBe(true)
+    expect(button(/^Reveal/).disabled).toBe(true)
+    expect(screen.getByText('No tickets left. You get one for every 3 new stars.')).toBeTruthy()
+  })
+})
+
 describe('settings', () => {
   it('changes the theme right away, and remembers it', () => {
     open('/settings')
