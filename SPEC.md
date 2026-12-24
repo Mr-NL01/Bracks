@@ -216,6 +216,12 @@ Levels come in **4 packs of 25**. Each pack is one page of the level grid (§6.3
 | 3 · Harbour | 51–75 | 12×12 → 12×14 | Tier 2–3 |
 | 4 · Night | 76–100 | 12×14 → 12×16 | Tier 3 (a few tier 4) |
 
+As built (step 17):
+- Every place in the game asks for a size, a tier and a difficulty score (§7.4), and `npm run levels` gives it the best fitting level of the pool. Levels approved in the Level lab go first; many given pieces, or given pieces in one clump or on one side of the board, count against a level.
+- Within a pack the score rises steadily, and the last level of a pack is its hardest. From pack 2 on, every fifth level is a breather with an easier tier (in pack 4 even a big tier 1 board). A new size may start a bit easier than the last level before it.
+- 8 of the 100 levels need tier 4, all in pack 4.
+- To swap a level: reject it in `src/data/picks.json`, or approve another one, then run `npm run pool` and `npm run levels`. A test checks all 100: valid, one solution according to two different solvers, no guessing, and the climb.
+
 **Tutorial (levels 1–3, 8×8)**: interactive overlays show each gesture (tap = X, double tap = track, slide from track = lay track, slide from empty = chain of X) and one rule per level. Hearts never run out. It can be replayed from settings.
 
 As built (step 14):
@@ -253,7 +259,6 @@ Design decisions:
 - Each tile shows the level number, its stars and its best time. Solved tiles can be replayed. The next unsolved level pulses. Later levels are locked (dimmed with a small lock) and unlock in order.
 - Opening the grid jumps straight to the page with your current level.
 - **Continue** goes on with the level you opened last if it is unfinished, and otherwise with the next unsolved level. Every unfinished level is kept, so opening another one loses nothing.
-- As built (step 12): the 100 levels are a first selection from the pool that follows the curve of §6.1 (`npm run levels`); step 17 makes the final choice.
 
 ### 6.4 Endless mode and generator settings
 
@@ -367,7 +372,7 @@ Difficulty score = weighted sum of technique uses + a bonus for how often the so
 ### 7.5 Tooling for level work
 
 - `npm run gen -- --size 12x14 --tier 3 --count 200` produces candidates.
-- `npm run pool` makes the candidate pool in `src/data/pool.json`: 13 levels for each of the 8 sizes and 4 tiers (416 in total), after the quality filter (§7.2 step 6). It takes about half a minute.
+- `npm run pool` makes the candidate pool in `src/data/pool.json`: 30 levels for each of the 8 sizes and 4 tiers (960 in total), after the quality filter (§7.2 step 6). It takes about a minute. The pool is only for the Level lab, so the installed app doesn't keep it for offline use.
 - **Level lab page** (dev only, deployed to a hidden URL so you can use it on your phone): view any generated level, step through the rule solver move by move, see the techniques used, approve or reject with a note, and set the order of the 100 levels. Votes are kept on the phone; picks that were sent back are saved in `src/data/picks.json` and show up on every device; **Copy my picks** turns them into text to paste in a comment.
 - **Automated tests** check every shipped level: unique, rule-solvable at its tier, clues match the solution, entrance and exit on the border.
 
@@ -630,6 +635,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-24 | In levels 1 to 3 mistakes do cost hearts, and three new ones come when they are gone, so the hearts match the stars. An X placed again where a mistake was made is no longer red (step 15 playtest) |
 | 2026-12-24 | Endless levels only need steps that Smart Hints can explain, and the next one is made while you play (step 16) |
 | 2026-12-24 | A level has its own short pause menu instead of the full settings, which now open only from Home (step 16 playtest) |
+| 2026-12-24 | The 100 levels: a steady climb in every pack with a breather every fifth level, approved levels first, few and spread out given pieces (step 17) |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).
 

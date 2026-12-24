@@ -47,7 +47,9 @@ const offline = VitePWA({
   injectRegister: false,
   manifest: false, // it is in /public
   workbox: {
-    globPatterns: ['**/*.{html,js,css,woff2,svg,webmanifest}', '*icon*.png'],
+    // The pool is only for the Level lab, not for playing.
+      globIgnores: ['**/pool-*.js'],
+      globPatterns: ['**/*.{html,js,css,woff2,svg,webmanifest}', '*icon*.png'],
     navigateFallback: '/index.html',
     cleanupOutdatedCaches: true,
   },

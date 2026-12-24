@@ -12,12 +12,12 @@ const votes: Record<string, { vote: string } | undefined> = picks
 const pool = raw.map((l) => parseLevel(l))
 
 describe('level pool', () => {
-  it('has a good spread: about 400 levels, 10 or more for every size and tier', () => {
-    expect(pool.length).toBeGreaterThanOrEqual(400)
+  it('has a good spread: about 950 levels, 25 or more for every size and tier', () => {
+    expect(pool.length).toBeGreaterThanOrEqual(900)
     for (const [w, h] of SIZES) {
       for (const tier of [1, 2, 3, 4]) {
         const group = pool.filter((l) => l.w === w && l.h === h && l.difficulty?.tier === tier)
-        expect(group.length, `${w}×${h} tier ${tier}`).toBeGreaterThanOrEqual(10)
+        expect(group.length, `${w}×${h} tier ${tier}`).toBeGreaterThanOrEqual(25)
       }
     }
   })

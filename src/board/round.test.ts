@@ -312,6 +312,7 @@ describe('winning', () => {
   })
 
   it('also when all track cells were connected in the wrong way first', () => {
+    let wrong = 0
     for (const level of sampleLevels(pool as Level[])) {
       const g = round(level)
       const path = route(level)
@@ -329,12 +330,16 @@ describe('winning', () => {
       }
       // No piece ever gets a third side, and no track is lost.
       for (const [r, c] of path) expect(['unknownTrack', 'stub', 'piece'], level.id).toContain(g.kind(r, c))
-      expect(g.game.view(), level.id).toMatchObject({ status: 'playing', hearts: 3 })
+      expect(g.game.view(), level.id).toMatchObject({ hearts: 3, mistakes: 0 })
+      // On a rare level this way happens to be the right one.
+      if (g.game.view().status === 'solved') continue
+      wrong++
       expect(g.game.view().progress).toBeLessThan(1)
       expect(g.game.view().onlyConnect, level.id).toBe(true)
       g.slide(...path)
       expect(g.game.view(), level.id).toMatchObject({ status: 'solved', mistakes: 0, onlyConnect: false })
     }
+    expect(wrong).toBeGreaterThan(25)
   })
 
   it('tells what a whole move earned and where it ended, but not after undo', () => {

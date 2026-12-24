@@ -1,7 +1,7 @@
 /**
  * Makes the candidate pool the 100 levels are picked from (PLAN step 5).
  *
- *   npm run pool -- [--per 13] [--out src/data/pool.json]
+ *   npm run pool -- [--per 30] [--out src/data/pool.json]
  *
  * Makes `per` levels for every size and tier, one process per CPU core, and prints statistics.
  * Approved levels (src/data/picks.json) are kept exactly as they are, also when the rules get
@@ -26,7 +26,7 @@ function arg(name: string, fallback: string): string {
   return i >= 0 ? (process.argv[i + 1] ?? fallback) : fallback
 }
 
-const per = Number(arg('per', '13'))
+const per = Number(arg('per', '30'))
 const out = arg('out', 'src/data/pool.json')
 const POOL = fileURLToPath(new URL('../src/data/pool.json', import.meta.url))
 const votes = new Map(Object.entries(picks).map(([id, p]) => [id, p.vote]))
