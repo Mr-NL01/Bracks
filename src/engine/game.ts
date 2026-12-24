@@ -219,12 +219,14 @@ export interface Game {
 /**
  * Without a level nothing is checked: every move is accepted and the game never ends.
  * With `saved`, the game goes on where it was; if that doesn't fit the level, it starts over.
+ * In `practice`, mistakes cost no hearts.
  */
 export function createGame(
   start: Board,
   level?: Level,
   now: () => number = () => performance.now(),
   saved?: SavedGame,
+  { practice = false }: { practice?: boolean } = {},
 ): Game {
   const check = level && createCheck(level)
   const fresh = () => ({
@@ -339,7 +341,7 @@ export function createGame(
       g.shown = null
       g.started = true
       g.mistakes++
-      g.hearts--
+      if (!practice) g.hearts--
       g.missed = { ...mistake }
       g.scorer.miss()
       if (g.hearts <= 0) g.status = 'outOfHearts'

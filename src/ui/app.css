@@ -2055,3 +2055,80 @@ a.game-button:active,
   stroke: var(--pack);
   stroke-width: 0.1;
 }
+
+/* The tutorial (SPEC §6.1): text and buttons take the place of the action bar, which grows for it */
+.game-actions {
+  transition: height var(--ms-hintCard) ease;
+}
+
+.game-actions.teaching {
+  height: 152px;
+}
+
+.tutorial {
+  align-self: stretch;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0 18px 8px;
+}
+
+.tutorial p {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  animation: hint-in var(--ms-hintCard) ease-out backwards;
+}
+
+.tutorial > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+}
+
+.tutorial-skip {
+  height: 48px;
+  padding: 0 4px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--text-muted);
+  background: none;
+  border: 0;
+}
+
+.guide-path {
+  fill: none;
+  stroke: var(--pack);
+  stroke-width: 0.09;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.guide-finger {
+  fill: var(--pack);
+  fill-opacity: 0.55;
+  stroke: var(--on-pack);
+  stroke-width: 0.06;
+}
+
+.clue.lit text {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+:root[data-motion='less'] {
+  .game-actions {
+    transition: none;
+  }
+
+  .tutorial p {
+    animation-name: fade-in;
+  }
+}

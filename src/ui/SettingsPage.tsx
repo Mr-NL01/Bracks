@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { buildDate, buildLabel } from './buildInfo'
 import { Dialog } from './GameCards'
-import { cameFrom } from './navigation'
+import { cameFrom, navigate } from './navigation'
 import { reducedMotion } from './reducedMotion'
-import { THEMES, changeSettings, resetProgress, useSave } from './save'
+import { THEMES, changeSettings, replayTutorial, resetProgress, useSave } from './save'
 
 function Choice<T extends string>({ name, options, value, onChange }: { name: string; options: readonly T[]; value: T; onChange: (v: T) => void }) {
   return (
@@ -50,6 +50,20 @@ export function SettingsPage() {
             <i />
           </button>
           <p>{reduced ? 'Calm fades only. Turn this off to see all animations.' : 'You see all animations.'} This only changes Bracks, not your phone.</p>
+        </section>
+        <section>
+          <h2>Tutorial</h2>
+          <button
+            type="button"
+            className="game-button"
+            onClick={() => {
+              replayTutorial()
+              navigate('/level/1')
+            }}
+          >
+            Play the tutorial again
+          </button>
+          <p>Levels 1 to 3, step by step. You keep your stars.</p>
         </section>
         <section>
           <h2>Progress</h2>

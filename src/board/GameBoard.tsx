@@ -5,6 +5,8 @@ import type { Cell, Gain, Mistake } from '../engine/game'
 import type { Level } from '../engine/level'
 import type { Hint } from '../solver/hint'
 import { BoardLayer } from './BoardLayer'
+import type { TutorialStep } from '../data/tutorial'
+import { GuideLayer } from './GuideLayer'
 import { HintLayer } from './HintLayer'
 import { LightRun } from './LightRun'
 import { MistakeMark } from './MistakeMark'
@@ -39,6 +41,8 @@ export interface GameBoardProps {
   light?: number | null
   /** A Smart Hint to point out; the whole board comes in view. */
   hint?: Hint | null
+  /** A step of the tutorial to show. */
+  guide?: TutorialStep | null
   /** Height that is left above a card at the bottom: the board shrinks to fit in it. */
   room?: number | null
 }
@@ -62,7 +66,7 @@ function useFlash(missed: Mistake | null | undefined) {
 }
 
 /** The board you play on: fills its container, zooms with two fingers, clues stay in view (SPEC §6.2). */
-export function GameBoard({ level, board, touch, missed, at = null, gain = null, finished = false, light = null, hint = null, room = null }: GameBoardProps) {
+export function GameBoard({ level, board, touch, missed, at = null, gain = null, finished = false, light = null, hint = null, guide = null, room = null }: GameBoardProps) {
   const [ref, el, measured] = useElementSize()
   const size = measured ?? FALLBACK
   const { view, zoomed, fit } = usePinch(el, level, size)
@@ -80,6 +84,7 @@ export function GameBoard({ level, board, touch, missed, at = null, gain = null,
   const top = pinned(y)
   const right = Math.min(size.width, x + cell * level.w + cell)
   const bottom = Math.min(size.height, y + cell * level.h + cell)
+  const line = hint?.line ?? guide?.line
   const digit = 0.7 * Math.min(17, Math.max(13, cell * 0.5))
   const font = digit / DIGIT_HEIGHT
 
@@ -95,7 +100,7 @@ export function GameBoard({ level, board, touch, missed, at = null, gain = null,
     return (
       <g
         key={`${kind}${i}`}
-        className={`clue ${state}${news.clues.has(`${kind}${i}`) ? ' pop' : ''}`}
+        className={`clue ${state}${news.clues.has(`${kind}${i}`) ? ' pop' : ''}${line?.kind === kind && line.index === i ? ' lit' : ''}`}
         style={{ transformOrigin: `${cx}px ${cy}px` }}
       >
         {state === 'done' && <circle className="clue-ring" cx={cx} cy={cy} r={digit} style={{ transformOrigin: `${cx}px ${cy}px` }} />}
@@ -130,6 +135,7 @@ export function GameBoard({ level, board, touch, missed, at = null, gain = null,
           <g transform={`translate(${x} ${y}) scale(${cell})`}>
             <BoardLayer level={level} board={board} fresh={news.cells} />
             {hint && <HintLayer level={level} hint={hint} />}
+            {guide && <GuideLayer level={level} step={guide} />}
             {light !== null && <LightRun level={level} ms={light} />}
             {flash.missed && (
               <MistakeMark key={flash.id} mistake={flash.missed} crossed={cellView(board, flash.missed.cell.r, flash.missed.cell.c).kind === 'x'} />

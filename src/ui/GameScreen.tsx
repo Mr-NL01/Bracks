@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type C
 import { GameBoard } from '../board/GameBoard'
 import { createPicker, createTouch } from '../board/touch'
 import { COMBO_MS, MOTION } from '../data/config'
+import type { TutorialStep } from '../data/tutorial'
 import type { Board } from '../engine/board'
 import { createGame } from '../engine/game'
 import type { Level } from '../engine/level'
@@ -17,9 +18,11 @@ import { CogIcon, Tickets } from './icons'
 import { reducedMotion } from './reducedMotion'
 import type { Outcome } from './save'
 import { StatsCard } from './StatsCard'
+import { TutorialPanel } from './TutorialPanel'
 import { TuningPanel } from './TuningPanel'
 import { getTuning } from './tuning'
 import { runTime, useFinish } from './useFinish'
+import { useTutorial } from './useTutorial'
 
 /** The animation times for app.css: `--ms-draw` and so on. */
 const MOTION_STYLE = Object.fromEntries(
@@ -52,13 +55,19 @@ export interface GameScreenProps {
   tickets?: number
   /** Pays for a hint; false if that is not possible. */
   onSpend?: () => boolean
+  /** Mistakes cost no hearts, and hints no tickets. */
+  practice?: boolean
+  /** What to show before the player goes on alone. */
+  tutorial?: TutorialStep[]
+  onTutorialEnd?: () => void
+  onTutorialSkip?: () => void
   /** Shows the button for the tuning panel (debug only). */
   tunable?: boolean
 }
 
 /** One game with its touch controls. Reports every change to `onSave` and every win to `onSolved`. */
-function createSession({ level, board, saved, onSave, onSolved, onSpend }: GameScreenProps) {
-  const game = createGame(board, level, undefined, saved)
+function createSession({ level, board, saved, onSave, onSolved, onSpend, practice }: GameScreenProps) {
+  const game = createGame(board, level, undefined, saved, { practice })
   let result: { stars: number; record: Outcome } | null = null
   const keep = () => {
     // Halfway a slide there is nothing new to keep; it comes when the finger lifts.
@@ -112,7 +121,7 @@ function useRoom() {
 
 /** The game screen (SPEC §8): one level from the first move to the stats card. */
 export function GameScreen(props: GameScreenProps) {
-  const { level, number, pack = 1, backHref, levelsHref = backHref, settingsHref, nextHref, onNext, arriving = false, tickets, tunable = false } = props
+  const { level, number, pack = 1, backHref, levelsHref = backHref, settingsHref, nextHref, onNext, arriving = false, tickets, tutorial: steps, onTutorialEnd, onTutorialSkip, practice = false, tunable = false } = props
   const [{ game, touch, hints, result, pieces }] = useState(() => createSession(props))
   const view = useSyncExternalStore(game.subscribe, game.view)
   const [tuning, setTuning] = useState(false)
@@ -124,6 +133,7 @@ export function GameScreen(props: GameScreenProps) {
   if ((phase === 'rest' || phase === 'card') && lit === null) setLit(0)
   if (phase === null && lit !== null) setLit(null)
   const [card, room] = useRoom()
+  const tutorial = useTutorial(steps, game, touch, onTutorialEnd)
   const [help, setHelp] = useState<Help | null>(null)
   const [hintCard, hintRoom] = useRoom()
   const picker = useMemo(
@@ -195,17 +205,20 @@ export function GameScreen(props: GameScreenProps) {
       <GameBoard
         level={level}
         board={view.board}
-        touch={help === null ? touch : help.kind === 'reveal' ? picker : undefined}
+        touch={tutorial ? tutorial.touch : help === null ? touch : help.kind === 'reveal' ? picker : undefined}
         missed={view.missed}
         at={view.at}
         gain={view.gain}
         finished={phase !== null}
         light={lit}
         hint={help?.kind === 'smart' ? help.hint : null}
+        guide={tutorial && !tutorial.done ? tutorial.step : null}
         room={room ?? hintRoom}
       />
-      <div className="game-actions">
-        {help?.kind === 'reveal' ? (
+      <div className={tutorial ? 'game-actions teaching' : 'game-actions'}>
+        {tutorial ? (
+          <TutorialPanel tutorial={tutorial} onSkip={onTutorialSkip} />
+        ) : help?.kind === 'reveal' ? (
           <>
             <p role="status">{help.refused ? 'Pick an empty cell or a loose end.' : 'Tap the cell to reveal.'}</p>
             <button type="button" className="game-button" onClick={() => setHelp(null)}>
@@ -234,6 +247,7 @@ export function GameScreen(props: GameScreenProps) {
         <HintMenu
           tickets={tickets ?? 0}
           paid={hints.paid()}
+          practice={practice}
           onSmart={smartHint}
           onReveal={() => setHelp({ kind: 'reveal', refused: false })}
           onClose={() => setHelp(null)}

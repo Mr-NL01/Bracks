@@ -2,8 +2,8 @@ import { crossStrokes } from './geometry'
 import type { Level } from '../engine/level'
 import type { Hint } from '../solver/hint'
 
-/** Points out a hint on the board (SPEC §5), in cell units: what it is about stays bright, the rest gets darker. */
-export function HintLayer({ level, hint }: { level: Level; hint: Hint }) {
+/** Points out a hint or a step of the tutorial (SPEC §5), in cell units: what it is about stays bright, the rest gets darker. */
+export function HintLayer({ level, hint }: { level: Level; hint: Pick<Hint, 'line' | 'cut' | 'focus' | 'cells' | 'empty'> }) {
   const { w, h } = level
   const { line, cut, focus, cells, empty } = hint
   const bright = (r: number, c: number) =>
