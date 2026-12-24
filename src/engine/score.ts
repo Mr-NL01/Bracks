@@ -16,6 +16,8 @@ export interface Scorer {
   readonly score: Score
   /** Gives points for every new track cell. `move` says which cells belong to one move. */
   award(board: Board, move: number, now: number): void
+  /** Track cells that a hint found never give points. */
+  skip(board: Board): void
   /** A mistake ends the combo. */
   miss(): void
   /** The cells that gave points, or had track from the start. */
@@ -41,6 +43,9 @@ export function createScorer(start: Board, saved?: { points: number; bestCombo: 
       if (last?.move !== move) combo = last && now - last.time <= COMBO_MS ? Math.min(MAX_COMBO, combo + 1) : 1
       last = { move, time: now }
       score = { points: score.points + found.length * POINTS * combo, combo, best: Math.max(score.best, combo) }
+    },
+    skip(board) {
+      trackCells(board).forEach((cell) => seen.add(cell))
     },
     miss() {
       last = null

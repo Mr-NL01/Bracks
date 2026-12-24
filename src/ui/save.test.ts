@@ -3,6 +3,7 @@ import { LEVELS } from '../data/levels'
 import type { SavedGame } from '../engine/saved'
 import {
   changeSettings, continueNumber, getSave, isOpen, nextNumber, openLevel, pretendSolved, recordResult, reloadSave, resetProgress, saveGame,
+  spendTicket, ticketCount,
 } from './save'
 
 const GAME: SavedGame = {
@@ -18,9 +19,9 @@ beforeEach(() => {
 
 describe('results', () => {
   it('keeps the best time, stars and score, also from different games', () => {
-    expect(recordResult('a', result(60_000, 1, 500))).toEqual({ previous: null, isBest: false })
-    expect(recordResult('a', result(70_000, 3, 200))).toEqual({ previous: 60_000, isBest: false })
-    expect(recordResult('a', result(50_000, 2, 300))).toEqual({ previous: 60_000, isBest: true })
+    expect(recordResult('a', result(60_000, 1, 500))).toMatchObject({ previous: null, isBest: false })
+    expect(recordResult('a', result(70_000, 3, 200))).toMatchObject({ previous: 60_000, isBest: false })
+    expect(recordResult('a', result(50_000, 2, 300))).toMatchObject({ previous: 60_000, isBest: true })
     reloadSave()
     expect(getSave().levels.a).toEqual({ stars: 3, bestTimeMs: 50_000, bestScore: 500 })
   })
@@ -28,7 +29,7 @@ describe('results', () => {
   it('does not call a time the best when you cannot see the difference', () => {
     recordResult('a', result(60_900))
     expect(recordResult('a', result(60_100)).isBest).toBe(false)
-    expect(recordResult('a', result(59_900))).toEqual({ previous: 60_100, isBest: true })
+    expect(recordResult('a', result(59_900))).toMatchObject({ previous: 60_100, isBest: true })
   })
 })
 
@@ -59,6 +60,37 @@ describe('which level is next', () => {
   })
 })
 
+describe('tickets', () => {
+  const tickets = () => ticketCount(getSave())
+
+  it('gives 5 to start with, and one for every 3 new stars', () => {
+    expect(tickets()).toBe(5)
+    expect(recordResult(id(1), result(1000, 2)).tickets).toBe(0)
+    expect(recordResult(id(2), result(1000, 2)).tickets).toBe(1)
+    expect(tickets()).toBe(6)
+    // Solving it again only counts for the stars that are new.
+    expect(recordResult(id(2), result(1000, 2)).tickets).toBe(0)
+    expect(recordResult(id(1), result(1000, 3)).tickets).toBe(0)
+    expect(recordResult(id(2), result(1000, 3)).tickets).toBe(1)
+  })
+
+  it('gives extra for finishing a pack', () => {
+    pretendSolved(24)
+    const before = tickets()
+    expect(recordResult(id(25), result(1000, 1)).tickets).toBeGreaterThanOrEqual(3)
+    expect(tickets()).toBeGreaterThanOrEqual(before + 3)
+  })
+
+  it('can spend no more than there are, also after closing the app', () => {
+    for (let i = 0; i < 5; i++) expect(spendTicket()).toBe(true)
+    expect(spendTicket()).toBe(false)
+    reloadSave()
+    expect(tickets()).toBe(0)
+    recordResult(id(1), result(1000, 3))
+    expect(tickets()).toBe(1)
+  })
+})
+
 describe('storage', () => {
   it('keeps the settings when the progress is reset', () => {
     changeSettings({ theme: 'dark' })
@@ -66,7 +98,7 @@ describe('storage', () => {
     saveGame('b', GAME)
     resetProgress()
     reloadSave()
-    expect(getSave()).toEqual({ version: 1, levels: {}, games: {}, last: null, settings: { theme: 'dark', motion: 'auto' } })
+    expect(getSave()).toEqual({ version: 1, levels: {}, games: {}, last: null, spent: 0, settings: { theme: 'dark', motion: 'auto' } })
   })
 
   it('survives damaged data, and keeps what still makes sense', () => {

@@ -189,9 +189,17 @@ Because X marks and connections can be wrong (§4.3), a hint first looks for a w
 
 Smart Hint card example:
 
-> **Line is full** — Row 4 needs 3 track cells and already has 3. The other cells in this row must be empty.
+> **Line needs all**: Row 4 still needs 2 track cells and has exactly 2 open cells left. They must all be track.
 
 Using a hint counts against stars (§4.6).
+
+As built in step 13:
+- The **Hint** button shows how many tickets you have and opens a choice between the two. The ticket is only taken once you pick one, so opening it by accident costs nothing. Closing a Smart Hint and opening it again on the same board is free.
+- A hint about something wrong shows all wrong X marks and connections at once; Apply takes them away.
+- A row or column with a **green number** is full, which the player can already see. A hint never costs a ticket just to say that. When a step needs those empty cells, they are shown as grey crosses, with a short note. Apply doesn't place them.
+- Small steps of the same kind are one hint: all cells with only one opening, or track that can go only one way for a few cells in a row.
+- **Reveal** works on empty cells, `?` tiles and loose ends. An X or a whole piece can't be picked, because "nothing to do here" would tell for free that it is right.
+- Undo takes back what a hint placed, but not the ticket or its effect on the stars. Cells a hint fills in give no points.
 
 ---
 
@@ -517,11 +525,11 @@ The **engine and solver have no UI dependencies**, so the game, the generator an
 {
   version: 1,
   levels: { [id]: { stars: 1-3, bestTimeMs: number, bestScore: number } },  // solved levels only
-  games: { [id]: { board, past /* for undo */, hearts, mistakes, keptGoing, points, bestCombo, scored, elapsed } },  // unfinished levels
+  games: { [id]: { board, past /* for undo */, hearts, mistakes, hints, keptGoing, points, bestCombo, scored, elapsed } },  // unfinished levels
   last: levelId | null,   // opened last
+  spent: number,          // tickets spent on hints; what was earned follows from `levels` (step 13)
   settings: { theme: 'auto' | 'light' | 'dark', motion: 'auto' | 'full' | 'less' },  // both 'auto' at first
   // Later steps:
-  tickets: number,        // step 13
   stats: { totalTimeMs, trackLaid, hintsUsed, bestCombo },   // step 15
   settings.generator: { size, coverage, straightness, maxStraight, extraGivens, lookAhead },  // step 16
   endless: { played: number, bestTimeMs: { [size]: number } },                                // step 16
@@ -588,6 +596,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-23 | The light at the end is a twinkle that rides the track, gold is a warm amber, and the stats card flies in while the board shrinks (step 11 playtest) |
 | 2026-12-23 | The game has its own Reduced motion switch, so the phone can keep Reduce Motion on while Bracks shows every animation. Every unfinished level is kept, not only one (step 12) |
 | 2026-12-23 | No light along a full row or column any more. Questions such as Out of hearts are in the middle of a darker screen (step 12 playtest) |
+| 2026-12-24 | A hint never says only that a row or column is full, because the green number shows that. Small steps of the same kind are one hint. Tickets follow from the stars, so changing the numbers also works for levels that are solved already (step 13) |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).
 

@@ -67,7 +67,7 @@ export function SettingsPage() {
       {reset === 'ask' && (
         <Dialog name="Reset progress">
           <h2>Reset all progress?</h2>
-          <p>This deletes your stars, best times and unfinished levels. You can’t undo it.</p>
+          <p>This deletes your stars, best times, tickets and unfinished levels. You can’t undo it.</p>
           <div className="game-card-buttons">
             <button type="button" className="game-button" onClick={() => setReset(null)}>
               Cancel

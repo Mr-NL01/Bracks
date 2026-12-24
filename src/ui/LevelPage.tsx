@@ -3,7 +3,7 @@ import { LEVELS, packOf } from '../data/levels'
 import { boardFromLevel } from '../engine/setup'
 import { GameScreen, type GameScreenProps } from './GameScreen'
 import { cameFrom, navigate } from './navigation'
-import { getSave, isOpen, openLevel, recordResult, saveGame } from './save'
+import { getSave, isOpen, openLevel, recordResult, saveGame, spendTicket, ticketCount, useSave } from './save'
 
 /** One level of the game: goes on where it was left, and keeps every move and result. */
 function Play({ number, arriving }: { number: number; arriving: boolean }) {
@@ -13,7 +13,9 @@ function Play({ number, arriving }: { number: number; arriving: boolean }) {
   const [keeper] = useState(() => ({
     onSave: (game) => saveGame(id, game),
     onSolved: (result) => recordResult(id, result),
+    onSpend: spendTicket,
   }) satisfies Partial<GameScreenProps>)
+  const tickets = ticketCount(useSave())
   useEffect(() => openLevel(id), [id])
   // "Next level" goes on in place, so the levels can slide past.
   const next = useCallback(() => navigate(`/level/${number + 1}`, { replace: true, quiet: true }), [number])
@@ -22,6 +24,7 @@ function Play({ number, arriving }: { number: number; arriving: boolean }) {
       level={level}
       {...start}
       {...keeper}
+      tickets={tickets}
       number={number}
       pack={packOf(number)}
       arriving={arriving}

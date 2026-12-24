@@ -90,7 +90,7 @@ function stretch(b: Board, cell: Cell, first: Side): number {
 }
 
 /** Takes a connection away. Both cells still have track, so without any other connection they become a `?`. */
-function disconnect(b: Board, { r, c }: Cell, side: Side): void {
+export function disconnect(b: Board, { r, c }: Cell, side: Side): void {
   setEdge(b, r, c, side, EdgeState.Unknown)
   for (const cell of [{ r, c }, { r: r + DELTA[side].dr, c: c + DELTA[side].dc }]) {
     if (inBounds(b, cell.r, cell.c) && trackSides(b, cell.r, cell.c).length === 0) setMark(b, cell.r, cell.c, CellMark.Track)
@@ -163,6 +163,7 @@ export interface GameView {
   status: GameStatus
   hearts: number
   mistakes: number
+  hints: number
   /** "Keep going" was used after running out of hearts: at most one star (SPEC §4.3). */
   keptGoing: boolean
   score: Score
@@ -197,6 +198,10 @@ export interface Game {
   amend(board: Board, at?: Cell): void
   /** Wrong track was refused: costs a heart. */
   mistake(mistake: Mistake): void
+  /** The player paid for a hint: that counts for the stars, also when it is undone. */
+  countHint(): void
+  /** Carries out a hint: one step for undo, without points. */
+  assist(board: Board, at: Cell): void
   undo(): void
   /** Starts the level over. */
   retry(): void
@@ -230,6 +235,7 @@ export function createGame(
     status: (check?.solved(start) ? 'solved' : 'playing') as GameStatus,
     hearts: HEARTS,
     mistakes: 0,
+    hints: 0,
     keptGoing: false,
     missed: null as GameView['missed'],
     at: null as Cell | null,
@@ -244,11 +250,11 @@ export function createGame(
   let g = fresh()
   const boards = saved && unpackBoards(start.w, start.h, saved)
   if (saved && boards && !check?.solved(boards.board)) {
-    const { hearts, mistakes, keptGoing, points } = saved
+    const { hearts, mistakes, hints = 0, keptGoing, points } = saved
     g = {
       ...g,
       ...boards,
-      ...{ hearts, mistakes, keptGoing },
+      ...{ hearts, mistakes, hints, keptGoing },
       status: hearts > 0 ? 'playing' : 'outOfHearts',
       banked: points,
       started: true,
@@ -266,6 +272,7 @@ export function createGame(
       status: g.status,
       hearts: g.hearts,
       mistakes: g.mistakes,
+      hints: g.hints,
       keptGoing: g.keptGoing,
       score: g.scorer.score,
       progress: check?.progress(board) ?? 0,
@@ -290,6 +297,21 @@ export function createGame(
     listeners.forEach((fn) => fn())
   }
 
+  const commit = (next: Board, at?: Cell) => {
+    g.shown = null
+    g.at = at ?? null
+    if (next !== g.board) {
+      g.past.push(g.board)
+      g.board = next
+      g.started = true
+      g.scorer.award(next, g.move, now())
+      if (check?.solved(next)) g.status = 'solved'
+    }
+    bank()
+    g.move++
+    changed()
+  }
+
   return {
     get board() {
       return g.board
@@ -305,20 +327,7 @@ export function createGame(
       g.scorer.award(next, g.move, now())
       changed()
     },
-    commit(next, at) {
-      g.shown = null
-      g.at = at ?? null
-      if (next !== g.board) {
-        g.past.push(g.board)
-        g.board = next
-        g.started = true
-        g.scorer.award(next, g.move, now())
-        if (check?.solved(next)) g.status = 'solved'
-      }
-      bank()
-      g.move++
-      changed()
-    },
+    commit,
     amend(next, at) {
       g.board = next
       g.at = at ?? null
@@ -335,6 +344,15 @@ export function createGame(
       g.scorer.miss()
       if (g.hearts <= 0) g.status = 'outOfHearts'
       changed()
+    },
+    countHint() {
+      g.hints++
+      g.started = true
+      changed()
+    },
+    assist(next, at) {
+      g.scorer.skip(next)
+      commit(next, at)
     },
     undo() {
       if (g.shown || g.status !== 'playing') return
@@ -367,6 +385,7 @@ export function createGame(
         past: g.past.map((before, i) => changes(g.past[i + 1] ?? g.board, before)),
         hearts: g.hearts,
         mistakes: g.mistakes,
+        hints: g.hints,
         keptGoing: g.keptGoing,
         points,
         bestCombo: best,

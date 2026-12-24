@@ -27,6 +27,36 @@ export interface Touch {
   cancel(): void
 }
 
+/** The cell under a finger, also from just outside the grid. */
+function cellAt({ x, y }: SlidePoint, { w, h }: { w: number; h: number }): Cell | null {
+  if (x < -REACH || y < -REACH || x > w + REACH || y > h + REACH) return null
+  const clamp = (v: number, n: number) => Math.min(n - 1, Math.max(0, Math.floor(v)))
+  return { r: clamp(y, h), c: clamp(x, w) }
+}
+
+/** Only picks one cell, for Reveal (SPEC §5): a tap counts, sliding and zooming don't. */
+export function createPicker(grid: { w: number; h: number }, onPick: (cell: Cell) => void): Touch {
+  let start: SlidePoint | null = null
+  const stop = () => {
+    start = null
+  }
+  return {
+    down(p) {
+      start = p
+    },
+    move(p) {
+      if (start && Math.hypot(p.x - start.x, p.y - start.y) > SAME_SPOT) start = null
+    },
+    up() {
+      const cell = start && cellAt(start, grid)
+      start = null
+      if (cell) onPick(cell)
+    },
+    pinch: stop,
+    cancel: stop,
+  }
+}
+
 export function createTouch(game: Game, tuning: () => Tuning): Touch {
   let slide: Slide | null = null
   let downAt = 0
@@ -35,13 +65,6 @@ export function createTouch(game: Game, tuning: () => Tuning): Touch {
   let lastTap: { cell: Cell; at: SlidePoint; time: number; before: Board; after: Board } | null = null
   /** This touch started as the second tap of a double tap. */
   let second = false
-
-  const cellAt = ({ x, y }: SlidePoint): Cell | null => {
-    const { w, h } = game.board
-    if (x < -REACH || y < -REACH || x > w + REACH || y > h + REACH) return null
-    const clamp = (v: number, n: number) => Math.min(n - 1, Math.max(0, Math.floor(v)))
-    return { r: clamp(y, h), c: clamp(x, w) }
-  }
 
   const tap = (cell: Cell, at: SlidePoint, time: number) => {
     if (second && lastTap) {
@@ -84,7 +107,7 @@ export function createTouch(game: Game, tuning: () => Tuning): Touch {
 
   return {
     down(p, time) {
-      const cell = cellAt(p)
+      const cell = cellAt(p, game.board)
       if (!cell || game.view().status !== 'playing') return
       second =
         lastTap !== null &&

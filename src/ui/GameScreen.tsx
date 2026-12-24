@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from 'react'
 import { GameBoard } from '../board/GameBoard'
-import { createTouch } from '../board/touch'
+import { createPicker, createTouch } from '../board/touch'
 import { COMBO_MS, MOTION } from '../data/config'
 import type { Board } from '../engine/board'
 import { createGame } from '../engine/game'
@@ -8,11 +8,14 @@ import type { Level } from '../engine/level'
 import type { SavedGame } from '../engine/saved'
 import { routeCells } from '../engine/route'
 import { starsFor } from '../engine/stars'
+import type { Hint } from '../solver/hint'
 import { OutOfHeartsCard } from './GameCards'
 import { StatusBar, Timer } from './GameStatus'
-import { CogIcon } from './icons'
+import { HintMenu, SmartHintCard } from './HintCards'
+import { createHints } from './hints'
+import { CogIcon, Tickets } from './icons'
 import { reducedMotion } from './reducedMotion'
-import type { TimeRecord } from './save'
+import type { Outcome } from './save'
 import { StatsCard } from './StatsCard'
 import { TuningPanel } from './TuningPanel'
 import { getTuning } from './tuning'
@@ -44,32 +47,45 @@ export interface GameScreenProps {
   /** Gets the game after every move, and when the player leaves; null when there is nothing to keep. */
   onSave?: (game: SavedGame | null) => void
   /** Keeps the result and says how the time compares with the best one. */
-  onSolved?: (result: { stars: number; time: number; score: number }) => TimeRecord
+  onSolved?: (result: { stars: number; time: number; score: number }) => Outcome
+  /** Tickets for hints; without it, there are no hints. */
+  tickets?: number
+  /** Pays for a hint; false if that is not possible. */
+  onSpend?: () => boolean
   /** Shows the button for the tuning panel (debug only). */
   tunable?: boolean
 }
 
 /** One game with its touch controls. Reports every change to `onSave` and every win to `onSolved`. */
-function createSession({ level, board, saved, onSave, onSolved }: GameScreenProps) {
+function createSession({ level, board, saved, onSave, onSolved, onSpend }: GameScreenProps) {
   const game = createGame(board, level, undefined, saved)
-  let result: { stars: number; record: TimeRecord } | null = null
+  let result: { stars: number; record: Outcome } | null = null
   const keep = () => {
     // Halfway a slide there is nothing new to keep; it comes when the finger lifts.
     if (!game.moving) onSave?.(game.save())
   }
   game.subscribe(() => {
-    const { status, mistakes, keptGoing, score } = game.view()
+    const { status, mistakes, hints, keptGoing, score } = game.view()
     if (status !== 'solved') {
       result = null
     } else if (!result) {
-      const stars = starsFor({ mistakes, hints: 0, keptGoing })
+      const stars = starsFor({ mistakes, hints, keptGoing })
       const record = onSolved?.({ stars, time: game.elapsed(), score: score.points })
-      result = { stars, record: record ?? { previous: null, isBest: false } }
+      result = { stars, record: record ?? { previous: null, isBest: false, tickets: 0 } }
     }
     keep()
   })
-  return { game, touch: createTouch(game, getTuning), result: () => result, pieces: routeCells(level).length }
+  return {
+    game,
+    touch: createTouch(game, getTuning),
+    hints: createHints(game, level, () => onSpend?.() ?? false),
+    result: () => result,
+    pieces: routeCells(level).length,
+  }
 }
+
+/** Getting help: choosing a hint, reading one, or picking a cell to reveal. */
+type Help = { kind: 'menu' } | { kind: 'smart'; hint: Hint } | { kind: 'reveal'; refused: boolean }
 
 /** The height between the top of the board and the card at the bottom, live. */
 function useRoom() {
@@ -96,8 +112,8 @@ function useRoom() {
 
 /** The game screen (SPEC §8): one level from the first move to the stats card. */
 export function GameScreen(props: GameScreenProps) {
-  const { level, number, pack = 1, backHref, levelsHref = backHref, settingsHref, nextHref, onNext, arriving = false, tunable = false } = props
-  const [{ game, touch, result, pieces }] = useState(() => createSession(props))
+  const { level, number, pack = 1, backHref, levelsHref = backHref, settingsHref, nextHref, onNext, arriving = false, tickets, tunable = false } = props
+  const [{ game, touch, hints, result, pieces }] = useState(() => createSession(props))
   const view = useSyncExternalStore(game.subscribe, game.view)
   const [tuning, setTuning] = useState(false)
   const run = runTime(pieces)
@@ -108,6 +124,12 @@ export function GameScreen(props: GameScreenProps) {
   if ((phase === 'rest' || phase === 'card') && lit === null) setLit(0)
   if (phase === null && lit !== null) setLit(null)
   const [card, room] = useRoom()
+  const [help, setHelp] = useState<Help | null>(null)
+  const [hintCard, hintRoom] = useRoom()
+  const picker = useMemo(
+    () => createPicker(level, (cell) => setHelp(hints.reveal(cell) ? null : { kind: 'reveal', refused: true })),
+    [level, hints],
+  )
   const [leaving, setLeaving] = useState(false)
 
   useEffect(() => {
@@ -137,6 +159,15 @@ export function GameScreen(props: GameScreenProps) {
     setLeaving(true)
   }
 
+  const smartHint = () => {
+    const hint = hints.smart()
+    setHelp(hint && { kind: 'smart', hint })
+  }
+  const apply = (hint: Hint) => {
+    setHelp(null)
+    hints.apply(hint)
+  }
+
   const solved = result()
   const classes = ['game', arriving ? 'arriving' : 'opening', leaving && 'leaving'].filter(Boolean).join(' ')
   return (
@@ -164,24 +195,53 @@ export function GameScreen(props: GameScreenProps) {
       <GameBoard
         level={level}
         board={view.board}
-        touch={touch}
+        touch={help === null ? touch : help.kind === 'reveal' ? picker : undefined}
         missed={view.missed}
         at={view.at}
         gain={view.gain}
         finished={phase !== null}
         light={lit}
-        room={room}
+        hint={help?.kind === 'smart' ? help.hint : null}
+        room={room ?? hintRoom}
       />
       <div className="game-actions">
-        <button type="button" className="game-button" disabled={!view.canUndo} onClick={game.undo}>
-          Undo
-        </button>
-        {tunable && (
-          <button type="button" className="game-button" onClick={() => setTuning(true)}>
-            Tune
-          </button>
+        {help?.kind === 'reveal' ? (
+          <>
+            <p role="status">{help.refused ? 'Pick an empty cell or a loose end.' : 'Tap the cell to reveal.'}</p>
+            <button type="button" className="game-button" onClick={() => setHelp(null)}>
+              Cancel
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="game-button" disabled={!view.canUndo} onClick={game.undo}>
+              Undo
+            </button>
+            {tickets !== undefined && (
+              <button type="button" className="game-button" disabled={view.status !== 'playing'} onClick={() => setHelp({ kind: 'menu' })}>
+                Hint <Tickets count={tickets} />
+              </button>
+            )}
+            {tunable && (
+              <button type="button" className="game-button" onClick={() => setTuning(true)}>
+                Tune
+              </button>
+            )}
+          </>
         )}
       </div>
+      {help?.kind === 'menu' && (
+        <HintMenu
+          tickets={tickets ?? 0}
+          paid={hints.paid()}
+          onSmart={smartHint}
+          onReveal={() => setHelp({ kind: 'reveal', refused: false })}
+          onClose={() => setHelp(null)}
+        />
+      )}
+      {help?.kind === 'smart' && (
+        <SmartHintCard ref={hintCard} hint={help.hint} onApply={() => apply(help.hint)} onClose={() => setHelp(null)} />
+      )}
       {tuning && <TuningPanel onClose={() => setTuning(false)} />}
       {view.status === 'outOfHearts' && <OutOfHeartsCard game={game} />}
       {phase !== null && phase !== 'card' && (
@@ -196,7 +256,7 @@ export function GameScreen(props: GameScreenProps) {
             time: game.elapsed(),
             stars: solved.stars,
             mistakes: view.mistakes,
-            hints: 0, // step 13
+            hints: view.hints,
             pieces,
             bestCombo: Math.max(1, view.score.best),
             score: view.score.points,

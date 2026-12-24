@@ -8,6 +8,8 @@ export interface SavedGame {
   past: number[][]
   hearts: number
   mistakes: number
+  /** Missing in games saved before there were hints. */
+  hints?: number
   keptGoing: boolean
   points: number
   bestCombo: number

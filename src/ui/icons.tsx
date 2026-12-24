@@ -43,3 +43,17 @@ export function SmallStars({ stars }: { stars: number }) {
     </span>
   )
 }
+
+/** A number of tickets, with the ticket drawn next to it. */
+export function Tickets({ count, plus = false }: { count: number; plus?: boolean }) {
+  return (
+    <span className="tickets" role="img" aria-label={`${count} ticket${count === 1 ? '' : 's'}`}>
+      {plus && '+'}
+      {count}
+      <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 5.5H21A1.5 1.5 0 0 1 22.5 7V10A2 2 0 0 0 22.5 14V17A1.5 1.5 0 0 1 21 18.5H3A1.5 1.5 0 0 1 1.5 17V14A2 2 0 0 0 1.5 10V7A1.5 1.5 0 0 1 3 5.5Z" />
+        <path className="ticket-line" d="M15.5 8V16" />
+      </svg>
+    </span>
+  )
+}

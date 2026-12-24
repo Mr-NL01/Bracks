@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { LEVELS } from '../data/levels'
+import { TICKETS } from '../data/config'
+import { LEVELS, PACKS, PACK_SIZE } from '../data/levels'
 import type { SavedGame } from '../engine/saved'
 
 /** Everything the game remembers on this phone (SPEC §11). `index.html` reads the theme from it too. */
@@ -29,10 +30,12 @@ export interface Save {
   games: Record<string, SavedGame>
   /** The level that was opened last. */
   last: string | null
+  /** Tickets spent on hints. What was earned follows from the levels. */
+  spent: number
   settings: Settings
 }
 
-const EMPTY: Save = { version: 1, levels: {}, games: {}, last: null, settings: { theme: 'auto', motion: 'auto' } }
+const EMPTY: Save = { version: 1, levels: {}, games: {}, last: null, spent: 0, settings: { theme: 'auto', motion: 'auto' } }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const areNumbers = (...list: unknown[]) => list.every((v) => typeof v === 'number' && Number.isFinite(v))
@@ -62,6 +65,7 @@ function load(): Save {
       levels: keep(raw.levels, isResult),
       games: keep(raw.games, isGame),
       last: typeof raw.last === 'string' ? raw.last : null,
+      spent: areNumbers(raw.spent) ? (raw.spent as number) : 0,
       settings: {
         theme: THEMES.find((t) => t === settings.theme) ?? 'auto',
         motion: MOTIONS.find((m) => m === settings.motion) ?? 'auto',
@@ -116,17 +120,39 @@ export function saveGame(id: string, game: SavedGame | null): void {
   else if (old) update({ games: others })
 }
 
-export interface TimeRecord {
+export const totalStars = (save: Save): number => LEVELS.reduce((sum, l) => sum + (save.levels[l.id]?.stars ?? 0), 0)
+
+/** Tickets earned so far, with the ones everybody starts with (SPEC §4.6). */
+function earnedTickets(save: Save): number {
+  const packs = PACKS.filter((_, p) => LEVELS.slice(p * PACK_SIZE, (p + 1) * PACK_SIZE).every((l) => save.levels[l.id]))
+  return TICKETS.start + Math.floor(totalStars(save) / TICKETS.starsPerTicket) + packs.length * TICKETS.packBonus
+}
+
+export const ticketCount = (save: Save): number => Math.max(0, earnedTickets(save) - save.spent)
+
+/** Pays for a hint. False if there are not enough tickets. */
+export function spendTicket(): boolean {
+  const save = getSave()
+  if (ticketCount(save) < TICKETS.hint) return false
+  update({ spent: save.spent + TICKETS.hint })
+  return true
+}
+
+/** How a result compares with what was there before. */
+export interface Outcome {
   /** The best time before this one, in milliseconds; null the first time. */
   previous: number | null
   isBest: boolean
+  /** Tickets earned with it. */
+  tickets: number
 }
 
 const seconds = (ms: number) => Math.floor(ms / 1000)
 
 /** Keeps the best of every result, and compares the time with the best one so far. */
-export function recordResult(id: string, result: { stars: number; time: number; score: number }): TimeRecord {
-  const { levels } = getSave()
+export function recordResult(id: string, result: { stars: number; time: number; score: number }): Outcome {
+  const before = getSave()
+  const { levels } = before
   const old = levels[id]
   const best: LevelResult = {
     stars: Math.max(old?.stars ?? 0, result.stars),
@@ -135,7 +161,7 @@ export function recordResult(id: string, result: { stars: number; time: number; 
   }
   update({ levels: { ...levels, [id]: best } })
   // Only better if you can see it: the screen shows whole seconds.
-  return { previous: old?.bestTimeMs ?? null, isBest: !!old && seconds(result.time) < seconds(old.bestTimeMs) }
+  return { previous: old?.bestTimeMs ?? null, isBest: !!old && seconds(result.time) < seconds(old.bestTimeMs), tickets: earnedTickets(getSave()) - earnedTickets(before) }
 }
 
 export function changeSettings(change: Partial<Settings>): void {
@@ -153,7 +179,7 @@ export function pretendSolved(count: number): void {
     l.id,
     { stars: 3 - (i % 5 === 2 ? 1 : 0) - (i % 7 === 5 ? 1 : 0), bestTimeMs: (45 + ((i * 37) % 90) + i * 4) * 1000, bestScore: 1000 },
   ])
-  update({ levels: Object.fromEntries(levels), games: {}, last: null })
+  update({ levels: Object.fromEntries(levels), games: {}, last: null, spent: 0 })
 }
 
 /** The first level that is not solved; levels up to this number are open. One past the end if all are solved. */
