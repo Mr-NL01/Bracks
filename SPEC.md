@@ -222,7 +222,7 @@ As built (step 14):
 - Each level starts with a few steps: the board gets darker except where to look, a finger shows the move over and over, and a short text below the board says why. Only that move works; a slide sticks to its path and is taken back if it stops halfway. After the steps the player finishes the level alone.
 - Level 1: what the numbers mean, tap, slide of X, slide of track. Level 2: a 0, a line that needs every cell that is left, double tap, laying a corner. Level 3: every piece needs two openings, changing connections, hearts, hints.
 - The steps lay part of the track, so the levels got no extra given pieces.
-- Mistakes in levels 1–3 never cost a heart, but do count for the stars.
+- Mistakes in levels 1–3 never cost a heart, and hints there never cost a ticket, so everyone starts level 4 with at least 5 tickets. Both do count for the stars.
 - "Skip tutorial" skips it in all three levels. Players who already played a level don't get its steps, unless they choose "Play the tutorial again" in Settings.
 - The texts and steps are in `src/data/tutorial.ts` and belong to exactly these three levels: step 17 has to keep them, or write new steps. A test guards this.
 
@@ -607,6 +607,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-24 | A hint never says only that a row or column is full, because the green number shows that. Small steps of the same kind are one hint. Tickets follow from the stars, so changing the numbers also works for levels that are solved already (step 13) |
 | 2026-12-24 | A slide that starts on an X clears X marks. The twinkle takes 40% longer, and the stats card starts coming up before it is done (step 13 playtest) |
 | 2026-12-24 | The tutorial guides the first moves of levels 1 to 3 on the board itself, instead of extra given pieces (step 14) |
+| 2026-12-24 | Hints are free in levels 1 to 3, so nobody starts level 4 with fewer than 5 tickets (step 14 playtest) |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).
 

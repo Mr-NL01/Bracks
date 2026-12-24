@@ -55,7 +55,7 @@ export interface GameScreenProps {
   tickets?: number
   /** Pays for a hint; false if that is not possible. */
   onSpend?: () => boolean
-  /** Mistakes cost no hearts. */
+  /** Mistakes cost no hearts, and hints no tickets. */
   practice?: boolean
   /** What to show before the player goes on alone. */
   tutorial?: TutorialStep[]
@@ -121,7 +121,7 @@ function useRoom() {
 
 /** The game screen (SPEC §8): one level from the first move to the stats card. */
 export function GameScreen(props: GameScreenProps) {
-  const { level, number, pack = 1, backHref, levelsHref = backHref, settingsHref, nextHref, onNext, arriving = false, tickets, tutorial: steps, onTutorialEnd, onTutorialSkip, tunable = false } = props
+  const { level, number, pack = 1, backHref, levelsHref = backHref, settingsHref, nextHref, onNext, arriving = false, tickets, tutorial: steps, onTutorialEnd, onTutorialSkip, practice = false, tunable = false } = props
   const [{ game, touch, hints, result, pieces }] = useState(() => createSession(props))
   const view = useSyncExternalStore(game.subscribe, game.view)
   const [tuning, setTuning] = useState(false)
@@ -247,6 +247,7 @@ export function GameScreen(props: GameScreenProps) {
         <HintMenu
           tickets={tickets ?? 0}
           paid={hints.paid()}
+          practice={practice}
           onSmart={smartHint}
           onReveal={() => setHelp({ kind: 'reveal', refused: false })}
           onClose={() => setHelp(null)}

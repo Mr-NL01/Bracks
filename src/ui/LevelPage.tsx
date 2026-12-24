@@ -14,7 +14,8 @@ function Play({ number, arriving }: { number: number; arriving: boolean }) {
   const [keeper] = useState(() => ({
     onSave: (game) => saveGame(id, game),
     onSolved: (result) => recordResult(id, result),
-    onSpend: spendTicket,
+    // Free in the first levels, so nobody starts level 4 without tickets.
+    onSpend: () => id in TUTORIAL || spendTicket(),
     onTutorialEnd: () => finishTutorial([id]),
     onTutorialSkip: () => finishTutorial(),
   }) satisfies Partial<GameScreenProps>)

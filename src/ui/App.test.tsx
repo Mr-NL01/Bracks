@@ -197,38 +197,42 @@ describe('tutorial', () => {
 })
 
 describe('hints', () => {
-  const level = LEVELS[0]!
+  // Level 4: hints are free in the first three.
+  const level = LEVELS[3]!
   const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name })
   const click = (name: string | RegExp) => fireEvent.click(button(name))
   const tickets = () => button(/^Hint/).querySelector('.tickets')!.getAttribute('aria-label')
-  const track = () => document.querySelectorAll('.rails > *').length
+  /** Laid track and marked cells. */
+  const filled = () => document.querySelectorAll('.rails > *, [data-mark]').length
+
+  beforeEach(() => pretendSolved(3))
 
   it('only takes a ticket for a hint you get, and shows the same one again for free', () => {
-    open('/level/1')
-    expect(tickets()).toBe('5 tickets')
+    open('/level/4')
+    expect(tickets()).toBe('7 tickets')
     click(/^Hint/)
     click('Cancel')
-    expect(tickets()).toBe('5 tickets')
+    expect(tickets()).toBe('7 tickets')
     click(/^Hint/)
     click(/^Smart Hint/)
     expect(screen.getByRole('dialog', { name: 'Smart Hint' })).toBeTruthy()
     expect(screen.getByTestId('hint')).toBeTruthy()
     click('Got it')
     expect(screen.queryByTestId('hint')).toBeNull()
-    expect(tickets()).toBe('4 tickets')
+    expect(tickets()).toBe('6 tickets')
     click(/^Hint/)
     click(/^Smart Hint.*Free/)
-    const before = track()
+    const before = filled()
     click('Apply')
-    expect(track()).toBeGreaterThan(before)
-    expect(tickets()).toBe('4 tickets')
+    expect(filled()).toBeGreaterThan(before)
+    expect(tickets()).toBe('6 tickets')
     expect(screen.getByRole('img', { name: 'Score 0' })).toBeTruthy()
     click('Undo')
-    expect(track()).toBe(before)
+    expect(filled()).toBe(before)
   })
 
   it('reveals the cell you tap, but no cell that is filled in', () => {
-    open('/level/1')
+    open('/level/4')
     const start = boardFromLevel(level)
     const cells = Array.from({ length: level.w * level.h }, (_, i) => ({ r: Math.floor(i / level.w), c: i % level.w }))
     const empty = cells.find((cell) => !createCheck(level).track(cell) && cellView(start, cell.r, cell.c).kind === 'empty')!
@@ -238,15 +242,15 @@ describe('hints', () => {
     expect(screen.getByText('Pick an empty cell or a loose end.')).toBeTruthy()
     touch(level, [empty])
     expect(document.querySelectorAll('[data-mark="x"]')).toHaveLength(1)
-    expect(tickets()).toBe('4 tickets')
+    expect(tickets()).toBe('6 tickets')
   })
 
   it('counts for the stars, also after closing the app', () => {
-    open('/level/1')
+    open('/level/4')
     click(/^Hint/)
     click(/^Smart Hint/)
     click('Apply')
-    open('/level/1')
+    open('/level/4')
     touch(level, routeCells(level))
     fireEvent.click(button('Tap to skip'))
     expect(screen.getByRole('img', { name: '2 of 3 stars' })).toBeTruthy()
@@ -254,12 +258,26 @@ describe('hints', () => {
   })
 
   it('explains how to get tickets when there are none', () => {
-    localStorage.setItem('bracks', JSON.stringify({ spent: 5, taught: [level.id] }))
-    open('/level/1')
+    localStorage.setItem('bracks', JSON.stringify({ ...getSave(), spent: 7 }))
+    open('/level/4')
     click(/^Hint/)
     expect(button(/^Smart Hint/).disabled).toBe(true)
     expect(button(/^Reveal/).disabled).toBe(true)
     expect(screen.getByText('No tickets left. You get one for every 3 new stars.')).toBeTruthy()
+  })
+
+  it('is free in the first three levels, also without tickets', () => {
+    localStorage.setItem('bracks', JSON.stringify({ ...getSave(), spent: 7 }))
+    open('/level/3')
+    for (let n = 0; n < 6; n++) {
+      click(/^Hint/)
+      click(/^Smart Hint.*Free/)
+      click('Apply')
+    }
+    click(/^Hint/)
+    expect(button(/^Reveal.*Free/).disabled).toBe(false)
+    expect(getSave().spent).toBe(7)
+    expect(getSave().games[LEVELS[2]!.id]!.hints).toBe(6)
   })
 })
 
