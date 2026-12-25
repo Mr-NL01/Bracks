@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { parseSolution, type Level } from '../engine/level'
 import { validateLevel } from '../engine/validate'
 import { boringReason } from '../generator/quality'
+import { shape } from '../generator/shape'
 import { countSolutions } from '../solver/exact'
 import { solveByRules } from '../solver/rules'
 import type { Tier } from '../solver/techniques'
@@ -32,15 +32,6 @@ it('finds every level by its id, and an address for it', () => {
 })
 
 it('has no level twice, also not mirrored or turned', () => {
-  const shape = (l: Level) => {
-    let grid = parseSolution(l.solution, l.w, l.h).map((row) => row.map((p) => (p ? '#' : '.')))
-    const forms: string[] = []
-    for (let turn = 0; turn < 4; turn++) {
-      forms.push(grid.map((row) => row.join('')).join('/'), grid.map((row) => [...row].reverse().join('')).join('/'))
-      grid = grid[0]!.map((_, c) => grid.map((row) => row[c]!).reverse())
-    }
-    return forms.sort()[0]
-  }
   expect(new Set(PACKS.flatMap(levelsOf).map(shape)).size).toBe(LEVEL_COUNT)
 })
 

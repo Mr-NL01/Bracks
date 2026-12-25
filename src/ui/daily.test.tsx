@@ -200,7 +200,7 @@ describe('playing', () => {
     expect(screen.getByText('This puzzle is not open yet.')).toBeTruthy()
     open('/daily/2026-11-30')
     expect(screen.getByText('There is no puzzle for this date.')).toBeTruthy()
-    fireEvent.click(link('Daily puzzle'))
+    fireEvent.click(link('Calendar'))
     expect(heading('December 2026')).toBeTruthy()
   })
 })

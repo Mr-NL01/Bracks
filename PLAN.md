@@ -40,7 +40,7 @@ The texts of finished steps say what was planned and built **at that time**. Pla
 | 18 | Polish: logo, backup, install tip | 5 · Content | ✅ |
 | 19 | Level menu + 1,000 new levels | 6 · More to play | ✅ |
 | 20 | Better Endless | 6 · More to play | ✅ |
-| 21 | Daily puzzle + go-live of v1.0 | 6 · More to play | ⬜ |
+| 21 | Daily puzzle + go-live of v1.0 | 6 · More to play | ✅ |
 
 ---
 
@@ -350,9 +350,7 @@ The texts of finished steps say what was planned and built **at that time**. Pla
 - Every day of the week its own kind of level, from Monday (small and easy) to Sunday (hard), at most 10×12 (SPEC §6.5).
 - A streak for puzzles solved on their own date. Older ones can still be played, for stars.
 - Home starts with the daily puzzle; a calendar shows all of them.
-
-**After the test checkpoint**
-- **Go-live of v1.0** with `[release]`: set the version to 1.0.0, lock the levels (`npm run levels -- --lock`), check that `src/ui/saves/v1.0.json` matches the final save, and send the address to family.
+- **Go-live of v1.0**: all levels locked, a check of the whole game and its documents, and a message with the address shows the name and icon.
 
 **Test checkpoint**
 - [ ] Home: is it clear what to do first, and do the words on the buttons make sense, before and after solving the daily puzzle?
@@ -361,8 +359,12 @@ The texts of finished steps say what was planned and built **at that time**. Pla
 - [ ] Two phones show the same puzzle on the same day; the next day there is a new one, and the streak goes up.
 - [ ] Sign off on v1.0. 🎉
 
+**After merging**: open <https://brackss.netlify.app>, check that Settings says *Version 1.0.0*, and send the address to family.
+
 ---
 
 ## Later
+
+Before the end of 2027: more daily puzzles (`npm run daily -- --to 2028-12-31`) and a release, because they stop after 31 December 2027.
 
 Other game modes, one step each: first bridges (the track crosses itself), then portals. More ideas are in SPEC §13.

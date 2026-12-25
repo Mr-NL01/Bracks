@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { parseLevel, parseSolution, type Level } from '../engine/level'
+import { parseLevel, type Level } from '../engine/level'
 import { boardFromLevel } from '../engine/setup'
 import { validateLevel } from '../engine/validate'
+import { shape } from '../generator/shape'
 import { countSolutions } from '../solver/exact'
 import { findHint } from '../solver/hint'
 import { solveByRules } from '../solver/rules'
@@ -39,16 +40,7 @@ it('never changes or moves a level that is released, because players would lose 
 })
 
 it('has no level that is another one mirrored or turned', () => {
-  const shapes = LEVELS.map((l) => {
-    let grid = parseSolution(l.solution, l.w, l.h).map((row) => row.map((p) => (p ? '#' : '.')))
-    const forms: string[] = []
-    for (let turn = 0; turn < 4; turn++) {
-      forms.push(grid.map((row) => row.join('')).join('/'), grid.map((row) => [...row].reverse().join('')).join('/'))
-      grid = grid[0]!.map((_, c) => grid.map((row) => row[c]!).reverse())
-    }
-    return forms.sort()[0]
-  })
-  expect(new Set(shapes).size).toBe(LEVELS.length)
+  expect(new Set(LEVELS.map(shape)).size).toBe(LEVELS.length)
 })
 
 // Small groups, so a slow computer stays within the time of one test.

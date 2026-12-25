@@ -14,6 +14,8 @@ body,
 /* Where the screen starts, below the notch */
 :root {
   --top: env(safe-area-inset-top);
+  /* Where it ends, above the home bar */
+  --bottom: env(safe-area-inset-bottom);
   /* Tablets and computers: bars and cards stay in a column in the middle, with this much left on both sides */
   --side: max(0px, (100vw - 640px) / 2);
 }
@@ -22,6 +24,18 @@ body,
 @media (display-mode: standalone) {
   :root {
     --top: calc(env(safe-area-inset-top) + 32px);
+  }
+}
+
+/* On its free plan, Netlify puts a badge in the bottom right corner of the main site: nothing may end up under it */
+@media (max-width: 1050px) {
+  :root:has(#nl-badge-frame) {
+    --bottom: 64px;
+  }
+
+  /* There is room for it here already */
+  :root:has(#nl-badge-frame) .home .home-buttons {
+    padding-bottom: 6px;
   }
 }
 
@@ -51,7 +65,7 @@ body {
   max-width: 560px;
   margin: 0 auto;
   padding: max(12px, var(--top)) max(12px, env(safe-area-inset-right))
-    max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    max(24px, var(--bottom)) max(12px, env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -279,7 +293,7 @@ button.small {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+  padding: 8px 0 max(8px, var(--bottom));
   background: var(--bg);
 }
 
@@ -379,7 +393,7 @@ button.small {
   background: radial-gradient(closest-side, color-mix(in srgb, var(--pack) 12%, var(--bg)), var(--bg));
   display: flex;
   flex-direction: column;
-  padding: var(--top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: var(--top) env(safe-area-inset-right) var(--bottom) env(safe-area-inset-left);
   touch-action: none; /* only the lists inside scroll */
   user-select: none;
   -webkit-user-select: none;
@@ -1081,7 +1095,7 @@ button.small {
   display: grid;
   align-items: end;
   justify-items: center;
-  padding: 0 0 calc(20px + env(safe-area-inset-bottom));
+  padding: 0 0 calc(20px + var(--bottom));
   font: inherit;
   font-size: 15px;
   color: var(--text-muted);
@@ -1281,7 +1295,7 @@ button.small {
   left: var(--side);
   right: var(--side);
   bottom: 0;
-  padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+  padding: 18px 18px calc(18px + var(--bottom));
   text-align: center;
   background: var(--surface);
   border-top: 1px solid var(--border);
@@ -1503,7 +1517,7 @@ a.game-button {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+  padding: 14px 16px calc(14px + var(--bottom));
   background: var(--surface);
   border-top: 1px solid var(--border);
   border-radius: 16px 16px 0 0;
@@ -1575,7 +1589,7 @@ a.game-button {
   display: flex;
   flex-direction: column;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--pack) 12%, var(--bg)), var(--bg));
-  padding: var(--top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: var(--top) env(safe-area-inset-right) var(--bottom) env(safe-area-inset-left);
   touch-action: none; /* only the lists inside scroll */
   user-select: none;
   -webkit-user-select: none;
@@ -2304,7 +2318,7 @@ a.game-button:active,
   scroll-snap-stop: always;
   display: flex;
   flex-direction: column;
-  padding: 6px 14px max(16px, env(safe-area-inset-bottom));
+  padding: 6px 14px max(16px, var(--bottom));
 }
 
 .tiles {
@@ -2480,7 +2494,8 @@ a.game-button:active,
     font-size: 16px;
   }
 
-  .home:has(.daily-card):has(.install-tip) .daily-week {
+  .home:has(.daily-card):has(.install-tip) .daily-week,
+  :root:has(#nl-badge-frame) .home .daily-week {
     display: none;
   }
 

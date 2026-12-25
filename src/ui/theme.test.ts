@@ -1,3 +1,4 @@
+import app from './app.css?raw'
 import css from './theme.css?raw'
 import { describe, expect, it } from 'vitest'
 import html from '../../index.html?raw'
@@ -60,4 +61,14 @@ describe.each(['light', 'dark'] as const)('in %s', (theme) => {
     const bar = page.querySelector(`meta[name="theme-color"][media*="${theme}"]`)
     expect(bar?.getAttribute('content')).toBe(tokens(':root', theme).bg)
   })
+})
+
+it('keeps the bottom of every screen free, also from the badge of Netlify', () => {
+  // Only `--bottom` knows what is there; everything else uses it.
+  expect(app.split('env(safe-area-inset-bottom)')).toHaveLength(2)
+  expect(app).toMatch(/:root:has\(#nl-badge-frame\) \{\s*--bottom: \d+px/)
+})
+
+it('has a name, a line and a picture for messages with the address', () => {
+  for (const name of ['title', 'description', 'image', 'url']) expect(html).toMatch(new RegExp(`<meta property="og:${name}" content="[^"]+"`))
 })

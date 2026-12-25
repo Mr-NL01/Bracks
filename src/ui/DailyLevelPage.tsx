@@ -67,7 +67,7 @@ export function DailyLevelPage({ day }: { day: Day }) {
       <main className="screen notice">
         <p>{daily ? 'This puzzle is not open yet.' : 'There is no puzzle for this date.'}</p>
         <a href="/daily" className="game-button" data-up>
-          Daily puzzle
+          Calendar
         </a>
       </main>
     )
