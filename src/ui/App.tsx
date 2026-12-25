@@ -5,9 +5,9 @@ import { BackupPage } from './BackupPage'
 import { BoardListPage, BoardPage } from './BoardPages'
 import { PROGRESS } from './boardSamples'
 import { DebugPage } from './DebugPage'
+import { EndlessAdvancedPage } from './EndlessAdvancedPage'
 import { EndlessPage } from './EndlessPage'
 import { GeneratorPage } from './GeneratorPage'
-import { GeneratorSettingsPage } from './GeneratorSettingsPage'
 import { HomePage } from './HomePage'
 import { LabPage } from './LabPage'
 import { LevelPage } from './LevelPage'
@@ -21,9 +21,9 @@ import { YourStatsPage } from './YourStatsPage'
 function Screen({ route }: { route: string }) {
   if (route === '/levels') return <LevelsPage />
   if (route === '/settings') return <SettingsPage />
-  if (route === '/settings/generator') return <GeneratorSettingsPage />
   if (route === '/settings/backup') return <BackupPage />
-  if (route === '/endless') return <EndlessPage />
+  if (route === '/endless' || route === '/endless/play') return <EndlessPage playing={route === '/endless/play'} />
+  if (route === '/endless/advanced') return <EndlessAdvancedPage />
   if (route === '/stats') return <YourStatsPage />
   // "/levels/10x12" is a pack, "/level/10x12/37" a level in it, and "/level/37" one of the Journey.
   const [, place, key, number] = /^\/(levels?)\/(?:([a-z]+|\d+x\d+)\/?)?(\d+)?$/.exec(route) ?? []

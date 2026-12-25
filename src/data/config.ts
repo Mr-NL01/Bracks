@@ -50,7 +50,7 @@ export const HEARTS = 3
 export const TICKETS = {
   /** What everybody starts with. */
   start: 5,
-  /** One ticket for this many stars, counting the best result of every level. */
+  /** One ticket for this many stars, counting the best result of every level, also in Endless. */
   starsPerTicket: 3,
   /** For solving all 25 levels of a page: a part of the Journey, or one difficulty of a size. */
   pageBonus: 3,
@@ -83,11 +83,13 @@ export const ENDLESS = {
   },
   /** The part of the board with track varies this much, in percent. */
   coverageWidth: 15,
-  /** Levels to try for one that is not dull, and routes to try for each. */
-  tries: 4,
+  /** Levels to try for one that has the right difficulty and is not dull, and routes to try for each. */
+  tries: 24,
   routes: 6,
-  /** Wait this long into a level before making the next one, in milliseconds. */
-  rest: 1500,
+  /** After this long, the best level so far is good enough, in milliseconds. */
+  patience: 8000,
+  /** Wait this long before making a level, in milliseconds: maybe the player is still choosing, or a level just started. */
+  rest: 500,
 }
 
 /** New versions, in milliseconds: how often to look for one when the app is opened again, and how long switching may take. */

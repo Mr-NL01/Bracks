@@ -20,8 +20,8 @@ This file says what the game **is now**. Parts that are planned but not built ye
 | **Business model** | None: no ads, no shop, no accounts |
 | **Audio** | None in v1 |
 | **Not included** | Multiplayer, leaderboards, fake social stats ("68% of players…"), ads, mascots |
-| **Endless mode** | New levels generated on the phone, with generator settings in Settings (§6.4) |
-| **Coming** | Better Endless, daily puzzle (PLAN steps 20–21) |
+| **Endless mode** | New levels generated on the phone, in the size and difficulty you choose (§6.4) |
+| **Coming** | Daily puzzle (PLAN step 21) |
 | **Later** | Bridges, portals, sound (§13) |
 
 **Design pillars**
@@ -122,7 +122,7 @@ Details that matter:
 - **Sliding back** over the last cell takes nothing away; use Undo. (It did until the step 8 playtest.) Turning off somewhere else after sliding back does replace the connection.
 - **A track slide may start on any piece**, not only at a loose end: follow the track, or cut the corner, and it goes on from the loose end. A piece that is already complete never gets a third side.
 - **Track never runs over an X**: the slide waits in the cell before it, and goes on once the finger is back there. Tap the X first to clear it.
-- **Given pieces** in the way don't stop a slide that goes straight on: it passes over them and fills what lies behind, starting with a `?`. To change or pass a complete piece, the finger has to reach about the middle of the next cell, so shooting a little past a loose end does nothing. A slide that started on a piece only turns off into an unknown cell if it starts on that very piece, because the finger may be cutting a corner.
+- **Given pieces** in the way don't stop a slide that goes straight on: it passes over them and fills what lies behind, starting with a `?`. To change or pass a complete piece, the finger has to reach about the middle of the next cell, so shooting a little past a loose end does nothing. But a finger that goes on from that piece into yet another cell with track did mean it: the piece takes its shape after all, also when the finger cuts the corner. So one swipe can open a closed ring and take it into the track. A slide that started on a piece only turns off into an unknown cell if it starts on that very piece, because the finger may be cutting a corner.
 - **A second finger** right at the start of a slide means zoom: the slide is taken back. The first 70 ms of a slide wait for this, so a pinch never costs a heart.
 - **Tuning**: double-tap time, how far a slide must enter the next cell and extra help with straight lines. Defaults in `src/data/config.ts`; adjustable on the phone with the **Tune** button on the debug game board.
 - **No erase tool is needed**: wrong track is never placed (instant checking, §4.3), so every cell with track is right (its connections may not be), and a tap clears an X. Undo exists for comfort.
@@ -172,7 +172,7 @@ Details that matter:
   - Start with **5 tickets**.
   - Earn **+1 ticket for every 3 new stars** (stars counted once per level, at your best result).
   - **+3 tickets bonus** for solving all 25 levels of a page: a part of the Journey, or one difficulty of a size.
-  - Endless levels earn none yet; that comes in step 20.
+  - Stars from Endless count as well (§6.4), so there is always a way to get more.
   - All numbers live in `TICKETS` in `src/data/config.ts`, so they are easy to tune.
 
 ---
@@ -277,22 +277,23 @@ Design decisions:
 - **Continue** goes on with the level you opened last, in any pack, until it is solved. Then it is the next one on that page, then the next page, then the next pack in the menu. Every unfinished level is kept, so opening another one loses nothing.
 - During a level, the size and the difficulty are below its number (*10×12 · Hard*).
 
-### 6.4 Endless mode and generator settings
+### 6.4 Endless mode
 
-Step 20 makes this simpler: choose a size and a difficulty, and earn tickets (PLAN.md).
+Besides the fixed levels, the game makes new levels on the phone with the same generator (§7.2), one after another.
 
-Besides the 100 fixed levels, the game can make new levels on the phone with the same generator (§7.2).
+- **Endless** on the Home screen opens the choice: one of the **10 sizes** of the level menu and **Easy, Medium, Hard or Expert**, with a small picture of the board and the landscape that belong to it. The choice is remembered; it starts at 10×10 and Easy. **Play** starts a level.
+- With an unfinished level, the big button is **Continue**, and **New level** below it takes its place. Continue also works after choosing another kind of level.
+- The difficulty is the same as in the packs (§6.1): Easy to Expert are tier 1 to 4 of the solver (§7.4), and every level needs a step of exactly that tier. The level shows its size and difficulty, and has the colour and landscape of that part of the Journey.
+- It plays like any other level: timer, hearts, hints, stars and the stats card. Every level is checked the same way as the fixed ones: one solution, solvable by logic alone, and only with steps that Smart Hints can explain.
+- **Stars earn tickets** together with those of other levels (§4.6), but don't count in the number of stars on Home. Playing the same level again only counts for what is better.
+- Your stats shows the levels solved, the stars, and the best time for every size and difficulty.
+- **Advanced** has the sliders of the generator: track on the board (coverage, 30 to 50 % at least; the most is 15 % higher), straightness, longest straight and extra given pieces. They count for every size and difficulty. A dot next to Advanced shows that something is changed; **Reset to defaults** puts back the values of PLAN step 3 (40 to 55 %, 35 %, 7 cells, none). With extra given pieces, a level can become easier than chosen; it then shows its real difficulty.
+- **Change level**, in the pause menu and on the stats card, goes back to the choice.
 
-- **Settings → Level generator** holds the generator settings: grid size, coverage (share of cells on the route), straightness, longest straight run, extra givens and look-ahead. Defaults are the values tuned in PLAN step 3 (coverage 40–55 %, straightness 0.35, longest straight 7, no extra givens, look-ahead on). A **Reset to defaults** button restores them. Saved on the phone (§11).
-- **Endless** on the Home screen generates a level with these settings in the background and plays it like any other level (timer, hearts, hints, stats card). Every endless level is checked the same way as the fixed ones: one solution, solvable by logic alone.
-- Endless levels don't count towards pack stars or tickets; they keep their own small stats (levels solved, best time per size), shown in Your stats. Hints work as in the other levels and cost a ticket.
+As built (steps 16 and 20):
 
-As built (step 16):
-
-- The settings have a page of their own, opened from Settings, and are saved right away. The sizes are 8×8, 9×9, 10×10, 11×11, 10×12, 12×12, 12×14 and 12×16, and the default is 10×10. Coverage is one slider for the least share of track (30 to 50 %); the most is 15 % higher. **Play a new level** starts one with the settings on the page.
-- Endless levels use only the steps that Smart Hints can explain (§7.4): with look-ahead up to T12, without it up to T11. Levels that turn out dull (§7.2 step 6) are made again, unless the settings ask for it, such as many straights.
-- While you play, the next level is already being made, so **Next level** starts at once. The first level on 12×16 takes about 1 to 2 seconds in a test browser.
-- An unfinished endless level stays. If the settings changed since, Endless asks: go on, or a new level.
+- The next level is made while you choose or play, so **Play** and **Next level** mostly start at once. On a test computer most levels take less than half a second, and the biggest and hardest ones a few seconds. After 8 seconds the best level so far is good enough (`ENDLESS` in `src/data/config.ts`).
+- Levels that turn out dull (§7.2 step 6) are made again, unless the sliders ask for it, such as many straights.
 
 ---
 
@@ -408,7 +409,7 @@ Difficulty score = weighted sum of technique uses + a bonus for how often the so
 Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next level (Game)
             │        └─▶ Pause menu (resume · home · restart · dark mode · reduced motion)
             ├─▶ Levels (all packs) ─▶ Pack (4 pages × 25) ─▶ Game
-            ├─▶ Endless (§6.4)
+            ├─▶ Endless: choose size and difficulty (§6.4) ─▶ Game
             ├─▶ Your stats
             └─▶ Settings
 ```
@@ -420,10 +421,10 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
 | **Levels** | §6.3: a row per pack, in the groups Journey, Square and Tall, with a bar and how many levels are solved. |
 | **Pack** | §6.3: 4 pages × 25 tiles (5 × 5), with stars and best time. |
 | **Game** | Top bar: back · Level N with the board size below it · **timer** · pause. Second row: hearts · progress bar · score. Board with clues. Under the board: **Undo** and **Hint** with the number of tickets; Hint opens the choice between Smart Hint and Reveal (§5). |
-| **Pause menu** | Opens with the pause button in a level; the clock stops. Resume, Home, Restart (right away, without asking; not during the tutorial), dark mode and reduced motion. In endless also Level generator. Nothing about the whole game, such as reset progress. |
+| **Pause menu** | Opens with the pause button in a level; the clock stops. Resume, Home, Restart (right away, without asking; not during the tutorial), dark mode and reduced motion. In Endless also Change level. Nothing about the whole game, such as reset progress. |
 | **Level stats** | §9.4: short stats card + **Next level**. |
 | **Your stats** | Overall: levels solved, total stars, 3-star rate, total play time, hints used, best combo, track laid, and the average best time per board size. Endless has its own part (§6.4). Opens from Home. |
-| **Settings** | Dark mode (**auto** = follow system, default / light / dark), reduced motion, level generator (§6.4), replay tutorial, backup (§11), reset progress (with confirm), the version. In a phone browser also how to install the game; in previews also Debug. Opens only from Home. |
+| **Settings** | Dark mode (**auto** = follow system, default / light / dark), reduced motion, replay tutorial, backup (§11), reset progress (with confirm), the version. In a phone browser also how to install the game; in previews also Debug. Opens only from Home. |
 
 Every screen fills the phone exactly. Only long lists scroll (Settings, Your stats, and Levels on a small phone), and nothing bounces when you pull it.
 
@@ -584,11 +585,11 @@ The **engine, solver and generator have no UI dependencies**, so the game, the g
   skipped: boolean,       // chose "Skip tutorial": no help by itself either (step 19)
   spent: number,          // tickets spent on hints and new hearts; what was earned follows from `levels` (step 13)
   settings: { theme: 'auto' | 'light' | 'dark', motion: 'auto' | 'full' | 'less',  // both 'auto' at first
-              generator: { w, h, coverage, straightness, maxStraight, extraGivens, lookAhead },   // step 16
+              generator: { w, h, difficulty, coverage, straightness, maxStraight, extraGivens },   // the choice for Endless (step 20)
               tipClosed: boolean },   // the tip to install the game (step 18)
   stats: { totalTimeMs, hintsUsed, trackLaid, bestCombo },   // added up over all games, also unfinished ones and replays (step 15)
-  endless: { played: number, bestTimeMs: { [size]: number },
-             now: { level, key, game, solved } | null, next: { level, key } | null },   // the level itself is saved too; `key` = its settings (step 16)
+  endless: { played: number, stars: number, bestTimeMs: { "10×12 3": number },   // by size and difficulty 1 to 4 (step 20)
+             now: { level, key, game, stars } | null, next: { level, key } | null },   // the level itself is saved too; `key` = its settings
 }
 ```
 
@@ -678,6 +679,8 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-25 | Bigger *All track cells found!* prompt, in the free space above the board. Out of hearts has only its two buttons. The clock also stands still while a hint is open. On the home screen the top bar moves down another 12 px, because its title was still a bit blurred (step 19 playtest) |
 | 2026-12-25 | A landscape above the board, one for each difficulty, to fill the free space on square boards. Levels 1 to 3 help a player who makes no move for a while, for free (step 19 playtest) |
 | 2026-12-25 | Tablets and computers: the bars, the cards and the landscape no longer stretch over the whole screen, and small boards get bigger. The help for a stuck player comes after 15 and 30 seconds, was 20 and 40 (step 19 playtest) |
+| 2026-12-25 | Better Endless: you choose a size and a difficulty in Endless itself, and it is remembered. The sliders move from Settings to Advanced there; look-ahead is now simply Expert. Best times are kept per size and difficulty. Its stars earn tickets by the same rule as other levels: 3 stars is 1 ticket (step 20) |
+| 2026-12-25 | One swipe can change several complete pieces: a finger that goes on from a complete piece into another cell with track did mean it, so that piece changes too. Stopping or going back there still changes nothing (step 20 playtest) |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).
 

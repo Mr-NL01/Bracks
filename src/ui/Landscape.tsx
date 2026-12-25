@@ -108,6 +108,17 @@ const SCENES: { land: ReactNode; sky: ReactNode }[] = [
   },
 ]
 
+/** The same landscape in a small picture. */
+export function Scenery({ scene }: { scene: number }) {
+  const { land, sky } = SCENES[scene - 1]!
+  return (
+    <svg className="scenery" viewBox="0 0 402 130">
+      {sky}
+      {land}
+    </svg>
+  )
+}
+
 /** `sky`: there is room for the sun, the moon or the clouds. */
 export function Landscape({ scene, sky, hidden }: { scene: number; sky: boolean; hidden: boolean }) {
   const { land, sky: above } = SCENES[scene - 1] ?? SCENES[0]!

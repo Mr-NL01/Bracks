@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_TUNING } from '../data/config'
-import { cellView, createBoard, placePiece, trackSides, type Board } from '../engine/board'
-import { createGame } from '../engine/game'
+import { cellView, cloneBoard, createBoard, EdgeState, placePiece, setEdge, trackSides, type Board } from '../engine/board'
+import { connect, createGame, markTrack } from '../engine/game'
+import type { Side } from '../engine/pieces'
 import { createTouch, type Tuning } from './touch'
 
 /** Plays on a board with positions in cells: (1.5, 0.5) is the middle of row 0, column 1. */
@@ -256,6 +257,63 @@ describe('changing connections', () => {
     p.slide([4.5, 2.5], [4.5, 4.5])
     expect(trackSides(p.game.board, 2, 4)).toEqual(['E', 'W'])
     expect(p.kind(3, 4)).toBe('stub')
+  })
+})
+
+describe('one swipe through complete pieces', () => {
+  /** A loose end at the top right, a closed ring of four curves next to it, and the exit at the top left. */
+  const withRing = () => {
+    const p = play((b) => setEdge(b, 0, 3, 'N', EdgeState.Track))
+    let b = cloneBoard(p.start)
+    const link = (r: number, c: number, side: Side) => {
+      b = connect(b, { r, c }, side, p.start)!
+    }
+    for (const [r, c] of [[0, 7], [0, 6], [0, 5], [0, 4], [1, 4], [1, 5]] as const) b = markTrack(b, { r, c }) ?? b
+    link(0, 7, 'W')
+    link(0, 5, 'W')
+    link(0, 4, 'S')
+    link(1, 4, 'E')
+    link(1, 5, 'N')
+    p.game.commit(b)
+    const sides = (r: number, c: number) => trackSides(p.game.board, r, c).join('')
+    expect([sides(0, 5), sides(1, 5), sides(1, 4), sides(0, 4)]).toEqual(['SW', 'NW', 'NE', 'ES'])
+    return { ...p, ring: b, sides }
+  }
+  const joined = (p: ReturnType<typeof withRing>) =>
+    [p.sides(0, 6), p.sides(0, 5), p.sides(1, 5), p.sides(1, 4), p.sides(0, 4)].join(' ')
+
+  it.each([
+    ['one piece before the loose end', 7.5],
+    ['the loose end', 6.5],
+  ])('opens a ring and takes it into the track, starting on %s', (_, x) => {
+    // Through the middle of the cells, and with the finger too high, low, left or right.
+    for (const [dx, dy] of [[0, 0], [0, -0.2], [0, 0.2], [-0.2, 0], [0.2, 0], [0.2, 0.2]] as const) {
+      const p = withRing()
+      const path: [number, number][] = [[x, 0.5], [5.5, 0.5], [5.5, 1.5], [4.5, 1.5], [4.5, 0.5], [3.5, 0.5]]
+      p.slide(...path.map(([px, py]): [number, number] => [px + dx, py + dy]))
+      expect(joined(p), `finger off by ${dx}, ${dy}`).toBe('EW ES NW NE SW')
+      p.undo()
+      expect(p.game.board).toBe(p.ring)
+    }
+  })
+
+  it('changes nothing when the finger stops just inside a complete piece, or goes back', () => {
+    const p = withRing()
+    p.slide([7.5, 0.5], [5.8, 0.5])
+    expect(p.game.board).toBe(p.ring)
+    p.slide([7.5, 0.5], [5.8, 0.5], [5.8, 0.9], [6.5, 0.5], [7.5, 0.5])
+    expect(p.game.board).toBe(p.ring)
+  })
+
+  it('leaves a complete piece alone when the finger goes on from there into a cell without track', () => {
+    const p = play((b) => placePiece(b, 2, 8, 'H'))
+    const at = (r: number, c: number) => ({ r, c })
+    let b = [at(5, 6), at(5, 5), at(4, 5), at(5, 4)].reduce((b, cell) => markTrack(b, cell) ?? b, cloneBoard(p.start))
+    b = connect(connect(b, at(5, 5), 'N', p.start)!, at(5, 5), 'W', p.start)!
+    p.game.commit(b)
+    p.slide([6.5, 5.5], [5.8, 5.5], [5.8, 6.2])
+    expect(trackSides(p.game.board, 5, 5)).toEqual(['N', 'W'])
+    expect(p.kind(6, 5)).toBe('empty')
   })
 })
 

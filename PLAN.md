@@ -39,7 +39,7 @@ The texts of finished steps say what was planned and built **at that time**. Pla
 | 17 | The 100 levels | 5 · Content | ✅ |
 | 18 | Polish: logo, backup, install tip | 5 · Content | ✅ |
 | 19 | Level menu + 1,000 new levels | 6 · More to play | ✅ |
-| 20 | Better Endless | 6 · More to play | ⬜ |
+| 20 | Better Endless | 6 · More to play | ✅ |
 | 21 | Daily puzzle + go-live of v1.0 | 6 · More to play | ⬜ |
 
 ---
@@ -326,12 +326,20 @@ The texts of finished steps say what was planned and built **at that time**. Pla
 
 ### Step 20: Better Endless
 
-- Choose a preferred size and difficulty instead of sliders; the sliders move to "Advanced".
-- Endless levels earn tickets.
+**Goal**: new levels without end, in the size and difficulty you like.
+
+**Built**
+- **Endless** opens a choice: 10 sizes, and Easy, Medium, Hard or Expert. It is remembered.
+- An unfinished level stays: **Continue**, or **New level**.
+- The sliders of step 16 are under **Advanced**, no longer in Settings.
+- Stars in Endless earn tickets by the same rule as other levels: 3 stars is 1 ticket.
+- Your stats shows the best time for every size and difficulty.
+- From the playtest: one swipe can go through several complete pieces, such as a closed ring, and they all take its shape.
 
 **Test checkpoint**
 - [ ] Choose a size and difficulty and play a few: do they fit your choice, and is it still chosen the next time?
 - [ ] Does the number of tickets feel right, now that they also buy new hearts?
+- [ ] Swipe in one go from a piece through a closed ring: does it follow your finger, and does the rest still feel the same?
 
 ### Step 21: Daily puzzle and go-live
 

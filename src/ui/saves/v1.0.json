@@ -47,8 +47,9 @@
  },
  "endless": {
   "played": 2,
+  "stars": 5,
   "bestTimeMs": {
-   "10×10": 123000
+   "10×10 2": 123000
   },
   "now": {
    "level": {
@@ -156,9 +157,9 @@
      ]
     }
    },
-   "key": "10 10 40 35 7 0 true",
+   "key": "10 10 2 40 35 7 0",
    "game": null,
-   "solved": false
+   "stars": 0
   },
   "next": null
  },
@@ -168,11 +169,11 @@
   "generator": {
    "w": 12,
    "h": 16,
+   "difficulty": 3,
    "coverage": 45,
    "straightness": 50,
    "maxStraight": 5,
-   "extraGivens": 2,
-   "lookAhead": false
+   "extraGivens": 2
   },
   "tipClosed": true
  }

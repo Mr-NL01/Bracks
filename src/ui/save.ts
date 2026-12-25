@@ -60,13 +60,16 @@ interface EndlessLevel {
 
 export interface EndlessGame extends EndlessLevel {
   game: SavedGame | null
-  solved: boolean
+  /** The best result so far; 0 until it is solved. */
+  stars: number
 }
 
 export interface Endless {
   /** Levels solved. */
   played: number
-  /** By board size, such as "10×12". */
+  /** All stars together. */
+  stars: number
+  /** By size and difficulty, such as "10×12 3" (see `endlessKey`). */
   bestTimeMs: Record<string, number>
   /** The level that was opened last. */
   now: EndlessGame | null
@@ -94,7 +97,7 @@ export interface Save {
 }
 
 const NO_TOTALS: Totals = { totalTimeMs: 0, hintsUsed: 0, trackLaid: 0, bestCombo: 0 }
-const NO_ENDLESS: Endless = { played: 0, bestTimeMs: {}, now: null, next: null }
+const NO_ENDLESS: Endless = { played: 0, stars: 0, bestTimeMs: {}, now: null, next: null }
 const EMPTY: Save = { version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], skipped: false, stats: NO_TOTALS, endless: NO_ENDLESS, settings: { theme: 'auto', motion: 'auto', generator: DEFAULT_ENDLESS, tipClosed: false } }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -144,11 +147,13 @@ function readEndless(raw: unknown): Endless {
     }
   }
   const now = level(raw.now)
-  const { game, solved } = isObject(raw.now) ? raw.now : {}
+  const { game, stars, solved } = isObject(raw.now) ? raw.now : {}
   return {
     played: areNumbers(raw.played) ? (raw.played as number) : 0,
+    stars: areNumbers(raw.stars) ? (raw.stars as number) : 0,
     bestTimeMs: keep(raw.bestTimeMs, (v): v is number => areNumbers(v)),
-    now: now && { ...now, game: isGame(game) ? game : null, solved: solved === true },
+    // Before step 20 there were no stars for these levels, only "solved".
+    now: now && { ...now, game: isGame(game) ? game : null, stars: areNumbers(stars) ? (stars as number) : solved === true ? 3 : 0 },
     next: level(raw.next),
   }
 }
@@ -298,7 +303,7 @@ export const totalStars = (save: Save): number =>
 /** Tickets earned so far, with the ones everybody starts with (SPEC §4.6). */
 function earnedTickets(save: Save): number {
   const pages = PACKS.flatMap(({ ids, pages }) => pages.filter((_, p) => ids.slice(p * PAGE_SIZE, (p + 1) * PAGE_SIZE).every((id) => save.levels[id])))
-  return TICKETS.start + Math.floor(totalStars(save) / TICKETS.starsPerTicket) + pages.length * TICKETS.pageBonus
+  return TICKETS.start + Math.floor((totalStars(save) + save.endless.stars) / TICKETS.starsPerTicket) + pages.length * TICKETS.pageBonus
 }
 
 export const ticketCount = (save: Save): number => Math.max(0, earnedTickets(save) - save.spent)
@@ -338,7 +343,8 @@ export function recordResult(id: string, result: Solved): Outcome {
   return { previous: old?.bestTimeMs ?? null, isBest: !!old && seconds(result.time) < seconds(old.bestTimeMs), tickets: earnedTickets(getSave()) - earnedTickets(before) }
 }
 
-const sizeOf = ({ w, h }: Level) => `${w}×${h}`
+/** Best times in Endless are kept for every size and difficulty. */
+export const endlessKey = (size: string, tier: number): string => `${size} ${tier}`
 
 /** Keeps a level for when the next one is needed. */
 export function keepEndless(level: Level, key: string): void {
@@ -350,12 +356,7 @@ export function nextEndless(): void {
   const { endless, settings } = getSave()
   const { next } = endless
   const fits = next?.key === settingsKey(settings.generator)
-  update({ endless: { ...endless, now: next && fits ? { ...next, game: null, solved: false } : null, next: null } })
-}
-
-/** Forgets the level that was opened last, finished or not. */
-export function dropEndless(): void {
-  update({ endless: { ...getSave().endless, now: null } })
+  update({ endless: { ...endless, now: next && fits ? { ...next, game: null, stars: 0 } : null, next: null } })
 }
 
 /** Keeps the unfinished game of the endless level with this id. */
@@ -366,24 +367,27 @@ export function saveEndless(id: string, game: SavedGame | null): void {
   update({ endless: { ...endless, now: { ...now, game } }, ...(game && { stats: countPlay(now.game, game) }) })
 }
 
-/** Endless levels keep the best time per size, and earn no stars or tickets. */
+/** Endless levels keep the best time per size and difficulty. Their stars earn tickets, like those of other levels. */
 export function recordEndless(result: Solved): Outcome {
-  const { endless } = getSave()
+  const before = getSave()
+  const { endless } = before
   const { now, bestTimeMs, played } = endless
   if (!now) return { previous: null, isBest: false, tickets: 0 }
-  const size = sizeOf(now.level)
-  const old = bestTimeMs[size]
+  const { w, h, difficulty } = now.level
+  const key = endlessKey(`${w}×${h}`, difficulty?.tier ?? 1)
+  const old = bestTimeMs[key]
   const stats = countPlay(now.game, { ...result, elapsed: Math.round(result.time) })
   update({
     endless: {
       ...endless,
-      played: now.solved ? played : played + 1,
-      bestTimeMs: { ...bestTimeMs, [size]: Math.min(old ?? Infinity, result.time) },
-      now: { ...now, game: null, solved: true },
+      played: now.stars > 0 ? played : played + 1,
+      stars: endless.stars + Math.max(0, result.stars - now.stars),
+      bestTimeMs: { ...bestTimeMs, [key]: Math.min(old ?? Infinity, result.time) },
+      now: { ...now, game: null, stars: Math.max(now.stars, result.stars) },
     },
     stats: { ...stats, trackLaid: stats.trackLaid + routeCells(now.level).length },
   })
-  return { previous: old ?? null, isBest: old !== undefined && seconds(result.time) < seconds(old), tickets: 0 }
+  return { previous: old ?? null, isBest: old !== undefined && seconds(result.time) < seconds(old), tickets: earnedTickets(getSave()) - earnedTickets(before) }
 }
 
 export function changeSettings(change: Partial<Settings>): void {

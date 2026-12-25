@@ -42,7 +42,7 @@ export function HintMenu({ tickets, paid, practice, onSmart, onReveal, onClose }
             You have <Tickets count={tickets} />. A hint counts as a mistake for your stars, but costs no heart.
           </>
         ) : (
-          `No tickets left. You get one for every ${TICKETS.starsPerTicket} new stars.`
+          `No tickets left. You get one for every ${TICKETS.starsPerTicket} new stars, also in Endless.`
         )}
       </p>
       <div className="game-card-buttons">
