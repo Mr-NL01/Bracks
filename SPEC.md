@@ -582,7 +582,7 @@ A short card, readable in about 3 seconds:
 - On an iPhone the installed app has its own storage: progress made in Safari only moves along with a backup code (§11). A tip on Home says to install first (step 18).
 
 **The main site** (version 1.0)
-- Only a merge with `[release]` in the pull request title updates it, for 15 Netlify credits. Leave some credits: when they run out, Netlify takes the site offline until the next billing period. Installed games keep working then, because they don't need internet.
+- Only a merge with `[release]` in the pull request title updates it, for 15 Netlify credits; the free plan has 300 a month. Playing costs almost nothing: about 0.3 MB on the first visit and with every new version, and hardly anything after that. When the credits run out, Netlify takes the site offline until the next billing period. Installed games keep working then, because they don't need internet.
 - On its free plan, Netlify adds a small *Powered by Netlify* badge in the bottom right corner of the main site. It would cover the Hint button, so every screen leaves that strip free while the badge is there (`--bottom` in `app.css`).
 - A message with the address shows the name, a short line and the icon (`index.html`).
 

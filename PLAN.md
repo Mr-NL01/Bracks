@@ -367,4 +367,6 @@ The texts of finished steps say what was planned and built **at that time**. Pla
 
 Before the end of 2027: more daily puzzles (`npm run daily -- --to 2028-12-31`) and a release, because they stop after 31 December 2027.
 
+Look into another free host without a badge, such as Cloudflare Pages. A new address starts with an empty storage, so everybody then moves their progress with a backup code (Settings → Backup).
+
 Other game modes, one step each: first bridges (the track crosses itself), then portals. More ideas are in SPEC §13.
