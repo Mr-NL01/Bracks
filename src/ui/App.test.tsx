@@ -13,7 +13,8 @@ import { boardFromLevel } from '../engine/setup'
 import html from '../../index.html?raw'
 import { DEFAULT_ENDLESS } from '../generator/endless'
 import { App } from './App'
-import { changeSettings, finishTutorial, getSave, pretendSolved, reloadSave } from './save'
+import { makeBackup } from './backup'
+import { changeSettings, finishTutorial, getSave, pretendSolved, reloadSave, ticketCount } from './save'
 
 /** Opens the app at an address, as if the phone starts it: only the storage is left. */
 function open(path = '/') {
@@ -24,13 +25,13 @@ function open(path = '/') {
 }
 
 function phone(reduce: boolean) {
-  vi.stubGlobal('matchMedia', () => ({ matches: reduce, addEventListener: () => {}, removeEventListener: () => {} }))
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: reduce && query.includes('reduced-motion'), addEventListener: () => {}, removeEventListener: () => {} }))
 }
 
 beforeEach(() => {
   cleanup()
   vi.unstubAllGlobals()
-  vi.stubGlobal('__BUILD_INFO__', { commit: 'a1b2c3d', pr: '1', context: 'deploy-preview', builtAt: '2026-12-21T14:03:00Z' })
+  vi.stubGlobal('__BUILD_INFO__', { version: '1.2.3', commit: 'a1b2c3d', pr: '1', context: 'deploy-preview', builtAt: '2026-12-21T14:03:00Z' })
   localStorage.clear()
   reloadSave()
   // The tutorial has its own tests.
@@ -308,6 +309,48 @@ describe('hints', () => {
   })
 })
 
+describe('out of hearts', () => {
+  const keepGoing = () => screen.getByRole<HTMLButtonElement>('button', { name: /^Keep going/ })
+  const hearts = () => screen.getByRole('img', { name: /hearts/ }).getAttribute('aria-label')
+  /** Opens a level and lays track in three cells without any. */
+  const loseAll = (number: number) => {
+    open(`/level/${number}`)
+    const level = LEVELS[number - 1]!
+    const start = boardFromLevel(level)
+    const wrong = [...Array(level.w * level.h).keys()]
+      .map((i) => ({ r: Math.floor(i / level.w), c: i % level.w }))
+      .filter((c) => !createCheck(level).track(c) && cellView(start, c.r, c.c).kind === 'empty')
+    for (const cell of wrong.slice(0, 3)) {
+      touch(level, [cell])
+      touch(level, [cell])
+    }
+    expect(hearts()).toBe('0 of 3 hearts')
+  }
+
+  it('sells new hearts for 10 tickets', () => {
+    pretendSolved(30)
+    const before = ticketCount(getSave())
+    loseAll(31)
+    expect(screen.getByRole('dialog').textContent).toContain(`You have ${before}.`)
+    fireEvent.click(keepGoing())
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(hearts()).toBe('3 of 3 hearts')
+    expect(ticketCount(getSave())).toBe(before - 10)
+  })
+
+  it('only lets you start over with fewer than 10 tickets', () => {
+    pretendSolved(3)
+    const before = ticketCount(getSave())
+    expect(before).toBeLessThan(10)
+    loseAll(4)
+    expect(screen.getByRole('dialog').textContent).toContain(`You have ${before}, and new hearts cost 10.`)
+    expect(keepGoing().disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(hearts()).toBe('3 of 3 hearts')
+    expect(ticketCount(getSave())).toBe(before)
+  })
+})
+
 describe('your stats', () => {
   const row = (name: RegExp | string) => screen.getByText(name, { selector: 'dt' }).parentElement!.textContent
 
@@ -362,7 +405,7 @@ describe('pause menu', () => {
     expect(saved() - at).toBeLessThan(30)
   })
 
-  it('restarts the level, but asks first', async () => {
+  it('restarts the level right away', async () => {
     pretendSolved(3)
     finishTutorial()
     open('/level/4')
@@ -371,10 +414,6 @@ describe('pause menu', () => {
     const marks = () => document.querySelectorAll('[data-mark="x"]').length
     expect(marks()).toBe(1)
     fireEvent.click(button('Pause'))
-    fireEvent.click(button('Restart'))
-    fireEvent.click(button('Cancel'))
-    expect(marks()).toBe(1)
-    fireEvent.click(button('Restart'))
     fireEvent.click(button('Restart'))
     expect(marks()).toBe(0)
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -509,8 +548,80 @@ describe('settings', () => {
     expect(screen.getByText('Your progress is reset.')).toBeTruthy()
   })
 
+  it('moves progress to another phone with a backup code', async () => {
+    pretendSolved(12)
+    const code = await makeBackup(getSave(), new Date('2026-12-24T12:00:00Z'))
+    pretendSolved(2)
+    open('/settings')
+    fireEvent.click(link('Backup'))
+    const box = await screen.findByLabelText('Backup code to restore')
+    const restore = () => screen.getAllByRole('button', { name: 'Restore' }).at(-1)!
+
+    fireEvent.change(box, { target: { value: code.slice(0, -9) } })
+    fireEvent.click(restore())
+    await screen.findByText(/end of the code is missing/)
+
+    fireEvent.change(box, { target: { value: code } })
+    fireEvent.click(restore())
+    const question = await screen.findByRole('dialog')
+    expect(question.textContent).toContain('From 24 Dec 2026: 12 levels solved')
+    expect(question.textContent).toContain('now: 2 levels solved')
+    expect(Object.keys(getSave().levels)).toHaveLength(2)
+    fireEvent.click(restore())
+    expect(Object.keys(getSave().levels)).toHaveLength(12)
+    expect(screen.getByText('Your progress is restored.')).toBeTruthy()
+  })
+
   it('shows the version', () => {
     open('/settings')
-    expect(screen.getByText('Build PR #1 · a1b2c3d')).toBeTruthy()
+    expect(screen.getByText('Version 1.2.3 · PR #1 · a1b2c3d')).toBeTruthy()
+    expect(link('Debug')).toBeTruthy()
+  })
+
+  it('has no debug pages in the released game, because they can wipe your progress', () => {
+    vi.stubGlobal('__BUILD_INFO__', { version: '1.2.3', commit: 'a1b2c3d', pr: null, context: 'production', builtAt: '2026-12-21T14:03:00Z' })
+    open('/settings')
+    expect(screen.getByText('Version 1.2.3 · main · a1b2c3d')).toBeTruthy()
+    expect(screen.queryByText('Debug')).toBeNull()
+  })
+})
+
+describe('a phone on its side', () => {
+  it('covers the game and stops the clock until the phone is upright', async () => {
+    const level = LEVELS[0]!
+    let sideways = false
+    const listeners = new Set<() => void>()
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      get matches() {
+        return sideways && query.includes('landscape')
+      },
+      addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+      removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+    }))
+    const turn = (to: boolean) => act(() => {
+      sideways = to
+      listeners.forEach((fn) => fn())
+    })
+    vi.useFakeTimers()
+    try {
+      open('/level/1')
+      const time = () => document.querySelector('.game-timer')!.textContent
+      const route = routeCells(level)
+      const cells = Array.from({ length: level.w * level.h }, (_, i) => ({ r: Math.floor(i / level.w), c: i % level.w }))
+      touch(level, [cells.find(({ r, c }) => !route.some((p) => p.r === r && p.c === c))!])
+      act(() => void vi.advanceTimersByTime(3000))
+      const before = time()
+      expect(before).not.toBe('0:00')
+      turn(true)
+      expect(screen.getByRole('alert').textContent).toContain('Turn your phone upright')
+      act(() => void vi.advanceTimersByTime(60_000))
+      turn(false)
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(time()).toBe(before)
+      act(() => void vi.advanceTimersByTime(2000))
+      expect(time()).not.toBe(before)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

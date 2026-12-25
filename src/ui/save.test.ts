@@ -5,8 +5,9 @@ import type { SavedGame } from '../engine/saved'
 import { DEFAULT_ENDLESS, settingsKey } from '../generator/endless'
 import {
   changeSettings, continueNumber, dropEndless, keepEndless, nextEndless, recordEndless, saveEndless, getSave, isOpen, nextNumber, openLevel, pretendSolved, recordResult, reloadSave, resetProgress, saveGame,
-  spendTicket, ticketCount,
+  protectSave, spendTickets, ticketCount,
 } from './save'
+import released from './saves/v1.0.json'
 
 const GAME: SavedGame = {
   board: '0', past: [], hearts: 3, mistakes: 0, keptGoing: false, points: 0, bestCombo: 0, scored: [], elapsed: 5000,
@@ -86,8 +87,8 @@ describe('tickets', () => {
   })
 
   it('can spend no more than there are, also after closing the app', () => {
-    for (let i = 0; i < 5; i++) expect(spendTicket()).toBe(true)
-    expect(spendTicket()).toBe(false)
+    for (let i = 0; i < 5; i++) expect(spendTickets(1)).toBe(true)
+    expect(spendTickets(1)).toBe(false)
     reloadSave()
     expect(tickets()).toBe(0)
     recordResult(id(1), result(1000, 3))
@@ -174,7 +175,7 @@ describe('storage', () => {
     saveGame('b', GAME)
     resetProgress()
     reloadSave()
-    expect(getSave()).toEqual({ version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], stats: NOTHING, endless: { played: 0, bestTimeMs: {}, now: null, next: null }, settings: { theme: 'dark', motion: 'auto', generator: DEFAULT_ENDLESS } })
+    expect(getSave()).toEqual({ version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], stats: NOTHING, endless: { played: 0, bestTimeMs: {}, now: null, next: null }, settings: { theme: 'dark', motion: 'auto', generator: DEFAULT_ENDLESS, tipClosed: false } })
   })
 
   it('survives damaged data, and keeps what still makes sense', () => {
@@ -186,5 +187,35 @@ describe('storage', () => {
     reloadSave()
     expect(getSave()).toMatchObject({ levels: { a: good }, games: {}, settings: { theme: 'auto' } })
     expect(getSave().levels.b).toBeUndefined()
+  })
+})
+
+describe('progress survives updates (SPEC §11)', () => {
+  const store = (save: unknown) => {
+    localStorage.setItem('bracks', typeof save === 'string' ? save : JSON.stringify(save))
+    reloadSave()
+  }
+
+  // A save as version 1.0 writes it. When the save changes: never edit this file, but add one for the new version.
+  it('reads everything from a save of version 1.0', () => {
+    store(released)
+    expect(getSave()).toMatchObject(released)
+    expect(nextNumber(getSave())).toBe(4)
+    expect(continueNumber(getSave())).toBe(4)
+  })
+
+  it('keeps a copy from before every new version, and uses it when the save can no longer be read', () => {
+    recordResult(id(1), result(1000))
+    protectSave('one')
+    recordResult(id(2), result(1000))
+    protectSave('one')
+    store('{ broken')
+    expect(Object.keys(getSave().levels)).toEqual([id(1)])
+    store({ ...getSave(), levels: { [id(1)]: { stars: 3, bestTimeMs: 1, bestScore: 1 }, [id(2)]: { stars: 3, bestTimeMs: 1, bestScore: 1 } } })
+    protectSave('two')
+    // A damaged save never replaces a good copy.
+    store('{ broken')
+    protectSave('three')
+    expect(Object.keys(getSave().levels)).toEqual([id(1), id(2)])
   })
 })

@@ -41,7 +41,7 @@ describe('level lab, pool', () => {
     render(<App path="/debug/lab" />)
     fireEvent.change(await screen.findByLabelText('Size'), { target: { value: '8x8' } })
     fireEvent.change(screen.getByLabelText('Tier'), { target: { value: '3' } })
-    expect(screen.getByText('1 of 13')).toBeTruthy()
+    expect(screen.getByText('1 of 30')).toBeTruthy()
     expect(screen.getByRole('img', { name: '8 by 8 board' })).toBeTruthy()
   })
 

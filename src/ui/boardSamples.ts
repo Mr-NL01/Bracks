@@ -10,7 +10,7 @@ export type Progress = 'start' | 'halfway' | 'almost'
 
 export const PROGRESS: Progress[] = ['start', 'halfway', 'almost']
 
-/** One level per size and tier, to try the board with. They become real levels in step 17. */
+/** One level per size and tier, to try the board with. The levels of the game are in data/levels.ts. */
 export function sampleLevels(pool: Level[]): Level[] {
   return SIZES.flatMap(([w, h]) =>
     [1, 2, 3, 4].flatMap((tier) => pool.find((l) => l.w === w && l.h === h && l.difficulty?.tier === tier) ?? []),

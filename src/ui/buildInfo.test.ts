@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildDate, buildLabel } from './buildInfo'
 
-const base = { commit: 'a1b2c3d', pr: null, context: 'production', builtAt: '2026-12-21T14:03:00Z' }
+const base = { version: '1.2.3', commit: 'a1b2c3d', pr: null, context: 'production', builtAt: '2026-12-21T14:03:00Z' }
 
 describe('buildLabel', () => {
   it('shows the PR number for deploy previews', () => {

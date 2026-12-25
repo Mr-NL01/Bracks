@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from 'react'
 import { GameBoard } from '../board/GameBoard'
 import { createPicker, createTouch } from '../board/touch'
-import { COMBO_MS, MOTION } from '../data/config'
+import { COMBO_MS, MOTION, TICKETS } from '../data/config'
 import type { TutorialStep } from '../data/tutorial'
 import type { Board } from '../engine/board'
 import { createGame, type Game } from '../engine/game'
@@ -18,6 +18,7 @@ import { PauseIcon, Tickets } from './icons'
 import { PauseMenu } from './PauseMenu'
 import { reducedMotion } from './reducedMotion'
 import type { Outcome, Solved } from './save'
+import { useSideways } from './sideways'
 import { StatsCard } from './StatsCard'
 import { TutorialPanel } from './TutorialPanel'
 import { TuningPanel } from './TuningPanel'
@@ -56,10 +57,10 @@ export interface GameScreenProps {
   onSave?: (game: SavedGame | null) => void
   /** Keeps the result and says how the time compares with the best one. */
   onSolved?: (result: Solved) => Outcome
-  /** Tickets for hints; without it, there are no hints. */
+  /** Tickets for hints and new hearts; without it, there are no hints, and new hearts are free. */
   tickets?: number
-  /** Pays for a hint; false if that is not possible. */
-  onSpend?: () => boolean
+  /** Pays this many tickets; false if that is not possible. */
+  onSpend?: (price: number) => boolean
   /** Hearts come back when they are gone, and hints cost no tickets. */
   practice?: boolean
   /** What to show before the player goes on alone. */
@@ -92,7 +93,7 @@ function createSession({ level, board, saved, onSave, onSolved, onSpend, practic
   return {
     game,
     touch: createTouch(game, getTuning),
-    hints: createHints(game, level, () => onSpend?.() ?? false),
+    hints: createHints(game, level, () => onSpend?.(TICKETS.hint) ?? false),
     result: () => result,
     pieces: routeCells(level).length,
   }
@@ -167,9 +168,10 @@ export function GameScreen(props: GameScreenProps) {
   )
   const [leaving, setLeaving] = useState(false)
   const [paused, setPaused] = useState(false)
+  const sideways = useSideways()
 
   useEffect(() => {
-    const update = () => game.setActive(!paused && document.visibilityState === 'visible')
+    const update = () => game.setActive(!paused && !sideways && document.visibilityState === 'visible')
     update()
     document.addEventListener('visibilitychange', update)
     return () => {
@@ -177,7 +179,7 @@ export function GameScreen(props: GameScreenProps) {
       // Leaving the screen: stops the clock, and saves the time.
       game.setActive(false)
     }
-  }, [game, paused])
+  }, [game, paused, sideways])
 
   useEffect(() => {
     if (!leaving || !onNext) return
@@ -203,6 +205,9 @@ export function GameScreen(props: GameScreenProps) {
     setPaused(false)
     setHelp(null)
     game.retry()
+  }
+  const keepGoing = () => {
+    if (tickets === undefined || props.onSpend?.(TICKETS.keepGoing)) game.keepGoing()
   }
   const apply = (hint: Hint) => {
     setHelp(null)
@@ -297,7 +302,7 @@ export function GameScreen(props: GameScreenProps) {
           generatorHref={generatorHref}
         />
       )}
-      {view.status === 'outOfHearts' && <OutOfHeartsCard game={game} />}
+      {view.status === 'outOfHearts' && <OutOfHeartsCard tickets={tickets} onKeepGoing={keepGoing} onRetry={game.retry} />}
       {phase !== null && phase !== 'card' && (
         <button type="button" className="skip" onClick={skipLight}>
           Tap to skip

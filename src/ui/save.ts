@@ -6,9 +6,13 @@ import { routeCells } from '../engine/route'
 import { parseLevel, type Level } from '../engine/level'
 import type { SavedGame } from '../engine/saved'
 import { DEFAULT_ENDLESS, readSettings, settingsKey, type EndlessSettings } from '../generator/endless'
+import { isInstalled } from './install'
 
 /** Everything the game remembers on this phone (SPEC §11). `index.html` reads the theme from it too. */
 const KEY = 'bracks'
+/** The save as the version before this one left it. */
+const COPY_KEY = 'bracks-before'
+const BUILD_KEY = 'bracks-build'
 
 /** The best results of a solved level; each can come from another game. */
 export interface LevelResult {
@@ -44,6 +48,8 @@ export interface Settings {
   motion: (typeof MOTIONS)[number]
   /** How endless levels are made. */
   generator: EndlessSettings
+  /** The player has seen how to install the game. */
+  tipClosed: boolean
 }
 
 /** An endless level; `key` tells with which settings it was made. */
@@ -76,7 +82,7 @@ export interface Save {
   games: Record<string, SavedGame>
   /** The level that was opened last. */
   last: string | null
-  /** Tickets spent on hints. What was earned follows from the levels. */
+  /** Tickets spent. What was earned follows from the levels. */
   spent: number
   /** Levels whose tutorial is done or skipped. */
   taught: string[]
@@ -87,7 +93,7 @@ export interface Save {
 
 const NO_TOTALS: Totals = { totalTimeMs: 0, hintsUsed: 0, trackLaid: 0, bestCombo: 0 }
 const NO_ENDLESS: Endless = { played: 0, bestTimeMs: {}, now: null, next: null }
-const EMPTY: Save = { version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], stats: NO_TOTALS, endless: NO_ENDLESS, settings: { theme: 'auto', motion: 'auto', generator: DEFAULT_ENDLESS } }
+const EMPTY: Save = { version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], stats: NO_TOTALS, endless: NO_ENDLESS, settings: { theme: 'auto', motion: 'auto', generator: DEFAULT_ENDLESS, tipClosed: false } }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const areNumbers = (...list: unknown[]) => list.every((v) => typeof v === 'number' && Number.isFinite(v))
@@ -145,30 +151,66 @@ function readEndless(raw: unknown): Endless {
   }
 }
 
+const parse = (text: string | null): unknown => {
+  try {
+    return JSON.parse(text ?? 'null')
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Before a new version touches the save, keeps a copy as the last version left it: if an update ever does
+ * something wrong, the next one can repair it. Also asks the phone not to clear the storage of the app.
+ */
+export function protectSave(build: string): void {
+  try {
+    const text = localStorage.getItem(KEY)
+    if (localStorage.getItem(BUILD_KEY) !== build) {
+      if (isObject(parse(text))) localStorage.setItem(COPY_KEY, text!)
+      localStorage.setItem(BUILD_KEY, build)
+    }
+    if (isInstalled()) navigator.storage?.persist?.().catch(() => {})
+  } catch {
+    // Storage blocked or full: play goes on without the copy.
+  }
+}
+
+/** Everything that makes sense in a save, also one from an older version. Null if it is no save at all. */
+export function readSave(raw: unknown): Save | null {
+  if (!isObject(raw)) return null
+  const settings = isObject(raw.settings) ? raw.settings : {}
+  const levels = keep(raw.levels, isResult)
+  const games = keep(raw.games, isGame)
+  const spent = areNumbers(raw.spent) ? (raw.spent as number) : 0
+  return {
+    version: EMPTY.version,
+    levels,
+    games,
+    last: typeof raw.last === 'string' ? raw.last : null,
+    spent,
+    // Saved before there was a tutorial: not for levels that were already played.
+    taught: Array.isArray(raw.taught) ? raw.taught.filter((id) => typeof id === 'string') : TUTORIAL_LEVELS.filter((id) => levels[id] || games[id]),
+    stats: isTotals(raw.stats) ? raw.stats : guessTotals(levels, games, spent),
+    endless: readEndless(raw.endless),
+    settings: {
+      theme: THEMES.find((t) => t === settings.theme) ?? 'auto',
+      motion: MOTIONS.find((m) => m === settings.motion) ?? 'auto',
+      generator: readSettings(settings.generator),
+      tipClosed: settings.tipClosed === true,
+    },
+  }
+}
+
+/** Made by a version of the game that is newer than this one. */
+export const isNewer = (raw: unknown): boolean => isObject(raw) && typeof raw.version === 'number' && raw.version > EMPTY.version
+
 function load(): Save {
   try {
-    const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    if (!isObject(raw)) return EMPTY
-    const settings = isObject(raw.settings) ? raw.settings : {}
-    const levels = keep(raw.levels, isResult)
-    const games = keep(raw.games, isGame)
-    const spent = areNumbers(raw.spent) ? (raw.spent as number) : 0
-    return {
-      version: 1,
-      levels,
-      games,
-      last: typeof raw.last === 'string' ? raw.last : null,
-      spent,
-      // Saved before there was a tutorial: not for levels that were already played.
-      taught: Array.isArray(raw.taught) ? raw.taught.filter((id) => typeof id === 'string') : TUTORIAL_LEVELS.filter((id) => levels[id] || games[id]),
-      stats: isTotals(raw.stats) ? raw.stats : guessTotals(levels, games, spent),
-      endless: readEndless(raw.endless),
-      settings: {
-        theme: THEMES.find((t) => t === settings.theme) ?? 'auto',
-        motion: MOTIONS.find((m) => m === settings.motion) ?? 'auto',
-        generator: readSettings(settings.generator),
-      },
-    }
+    const text = localStorage.getItem(KEY)
+    const read = parse(text)
+    // Unreadable is not the same as nothing yet: then the copy counts.
+    return readSave(isObject(read) || text === null ? read : parse(localStorage.getItem(COPY_KEY))) ?? EMPTY
   } catch {
     return EMPTY
   }
@@ -252,11 +294,11 @@ function earnedTickets(save: Save): number {
 
 export const ticketCount = (save: Save): number => Math.max(0, earnedTickets(save) - save.spent)
 
-/** Pays for a hint. False if there are not enough tickets. */
-export function spendTicket(): boolean {
+/** Pays for a hint or for new hearts. False if there are not enough tickets. */
+export function spendTickets(price: number): boolean {
   const save = getSave()
-  if (ticketCount(save) < TICKETS.hint) return false
-  update({ spent: save.spent + TICKETS.hint })
+  if (ticketCount(save) < price) return false
+  update({ spent: save.spent + price })
   return true
 }
 
@@ -337,6 +379,11 @@ export function recordEndless(result: Solved): Outcome {
 
 export function changeSettings(change: Partial<Settings>): void {
   update({ settings: { ...getSave().settings, ...change } })
+}
+
+/** Puts a backup in the place of everything on this phone. */
+export function replaceSave(save: Save): void {
+  update(save)
 }
 
 /** Forgets all levels, results and games; the settings stay. */

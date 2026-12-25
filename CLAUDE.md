@@ -9,24 +9,29 @@ Bracks is a train-tracks logic puzzle, built as a web app / PWA for the iPhone f
 ## How we work
 - One step = one session = one branch = one pull request. Never push to `main` directly.
 - Netlify credits are limited: a merge only updates the main site if the pull request title has `[release]`.
-  Use it only for steps 8, 12, 15 and 18, or when the user asks. Previews are free.
+  Next one: step 21 (the go-live), or when the user asks. Previews are free.
+  Lock the levels first: `npm run levels -- --lock` (SPEC §11).
 - At the end of a step, tell the user what to test, following the step's **Test checkpoint** in PLAN.md.
 - In the same pull request, tick the step off in PLAN.md's status table (⬜ → ✅) once the user is happy.
-- If a decision changes, update SPEC.md and add a line to its decisions log (§14).
+- If a decision changes, update SPEC.md and add a line at the end of its decisions log (§14).
+  SPEC.md says how the game works now: also remove what is no longer true.
 - The user writes in plain language and tests on an iPhone. Keep explanations short and non-technical.
 - Never use em dashes in text written for the user.
 
 ## Code rules
-- `src/engine` and `src/solver` are pure TypeScript with **no UI dependencies** (enforced by ESLint).
-  UI lives in `src/ui`, `src/board`, `src/fx`. Layout: SPEC §10.
+- `src/engine`, `src/solver` and `src/generator` are pure TypeScript with **no UI dependencies** (enforced by ESLint).
+  UI lives in `src/ui` and `src/board`. Layout: SPEC §10.
 - **Every step adds tests** (Vitest). CI runs typecheck, lint, tests and build on every pull request.
 - **Mobile first**: portrait iPhone, safe areas (notch / home bar), touch before mouse.
 - **Theming**: every colour comes from the CSS variables in `src/ui/theme.css`. No hard-coded colours
   in components. Dark mode follows the system setting by default (SPEC §9.1); check both themes.
 - Respect reduced motion (`prefers-reduced-motion`) for every animation.
-- Tunable numbers (timings, ticket rewards, ...) go in one config file, not scattered in code.
+- **Never lose a player's progress**: released levels never change or move, and every older save must still load (SPEC §11).
+- Tunable numbers (timings, ticket rewards, ...) go in `src/data/config.ts`, not scattered in code.
 
 ## Commands
 - `npm run dev` · dev server
 - `npm run typecheck` · `npm run lint` · `npm test` · `npm run build`
 - Run all four before pushing.
+- `npm run pool` · remake the candidate levels; `npm run levels` · pick and order the 100 from them
+- `node tools/icons.cjs` · redraw the app icon and launch screens (needs Playwright)

@@ -15,3 +15,35 @@ export function boringReason(level: Level): string | null {
   if ((pieces.length - level.givens.length) / (level.w * level.h) < MIN_TRACK_TO_LAY) return 'too little track left to lay'
   return null
 }
+
+/** The biggest group of given pieces that touch each other, as a share of all given pieces: 1 is one big heap. */
+export function clump({ givens }: Level): number {
+  if (givens.length === 0) return 0
+  const left = new Set(givens)
+  let biggest = 0
+  for (const start of givens) {
+    if (!left.delete(start)) continue
+    const group = [start]
+    for (const a of group) {
+      for (const b of left) {
+        if (Math.abs(a.r - b.r) <= 1 && Math.abs(a.c - b.c) <= 1) {
+          left.delete(b)
+          group.push(b)
+        }
+      }
+    }
+    biggest = Math.max(biggest, group.length)
+  }
+  // One piece on its own is not a group.
+  return biggest === 1 ? 0 : biggest / givens.length
+}
+
+/** How much the given pieces are all on one side of the board: 0 is even, 1 is everything in one half. */
+export function lopsided({ w, h, givens }: Level): number {
+  // With a few pieces that says nothing: the board is open anyway.
+  if (givens.length < 5) return 0
+  const down = givens.filter((g) => g.r >= h / 2).length + givens.filter((g) => g.r === (h - 1) / 2).length / 2
+  const right = givens.filter((g) => g.c >= w / 2).length + givens.filter((g) => g.c === (w - 1) / 2).length / 2
+  const most = Math.max(down, right, givens.length - down, givens.length - right)
+  return (2 * most) / givens.length - 1
+}

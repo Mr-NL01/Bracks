@@ -46,7 +46,7 @@ export const PINCH_GRACE_MS = 70
 /** Hearts at the start of a level, and after "Keep going" (SPEC §4.3). */
 export const HEARTS = 3
 
-/** Hints cost tickets (SPEC §4.6). Every number here also counts for levels that are solved already. */
+/** What tickets are for: hints and new hearts (SPEC §4.6). Every number here also counts for levels that are solved already. */
 export const TICKETS = {
   /** What everybody starts with. */
   start: 5,
@@ -56,6 +56,8 @@ export const TICKETS = {
   packBonus: 3,
   /** What one Smart Hint or one Reveal costs. */
   hint: 1,
+  /** What "Keep going" costs when the hearts are gone. */
+  keepGoing: 10,
 }
 
 /** The tutorial, in milliseconds: how long the finger shows a move (longer for each cell), and the pause after one is done. */

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect } from 'react'
 import { followAppearance } from './appearance'
+import { BackupPage } from './BackupPage'
 import { BoardListPage, BoardPage } from './BoardPages'
 import { PROGRESS } from './boardSamples'
 import { DebugPage } from './DebugPage'
@@ -12,12 +13,14 @@ import { LevelPage } from './LevelPage'
 import { LevelsPage } from './LevelsPage'
 import { followLinks, usePath } from './navigation'
 import { SettingsPage } from './SettingsPage'
+import { TurnPhone } from './TurnPhone'
 import { YourStatsPage } from './YourStatsPage'
 
 function Screen({ route }: { route: string }) {
   if (route === '/levels') return <LevelsPage />
   if (route === '/settings') return <SettingsPage />
   if (route === '/settings/generator') return <GeneratorSettingsPage />
+  if (route === '/settings/backup') return <BackupPage />
   if (route === '/endless') return <EndlessPage />
   if (route === '/stats') return <YourStatsPage />
   const level = /^\/level\/(\d+)$/.exec(route)
@@ -40,5 +43,10 @@ export function App({ path }: { path?: string }) {
   // Before the first paint, so nothing flashes or moves that shouldn't.
   useLayoutEffect(followAppearance, [])
   useEffect(followLinks, [])
-  return <Screen route={(path ?? here).replace(/\/+$/, '')} />
+  return (
+    <>
+      <Screen route={(path ?? here).replace(/\/+$/, '')} />
+      <TurnPhone />
+    </>
+  )
 }
