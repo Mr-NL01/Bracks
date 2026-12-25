@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from 'vitest'
-import { LEVELS } from '../data/levels'
+import { LEVELS, PACKS } from '../data/levels'
 import { overall, playTime } from './overall'
 import { getSave, recordResult, reloadSave } from './save'
 
@@ -16,12 +16,16 @@ it('averages the best times per board size, small to big', () => {
   solve(small[0]!.id, 60_000, 3)
   solve(small[1]!.id, 90_000, 3)
   solve(small[1]!.id, 70_000, 2)
+  // The packs per size count too; a level that is in none does not.
+  solve(PACKS.find((p) => p.key === '8x12')!.ids[0]!, 80_000, 1)
+  solve('gone', 1000, 3)
   expect(overall(getSave())).toEqual({
-    solved: 3,
-    stars: 7,
-    perfect: 2 / 3,
+    solved: 4,
+    stars: 8,
+    perfect: 2 / 4,
     sizes: [
       { size: '8×8', solved: 2, averageMs: 65_000 },
+      { size: '8×12', solved: 1, averageMs: 80_000 },
       { size: `${big.w}×${big.h}`, solved: 1, averageMs: 600_000 },
     ],
   })

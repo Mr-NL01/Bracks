@@ -1,8 +1,8 @@
 /**
- * Picks and orders the 100 levels of the game from the pool, along the curve of SPEC §6.1.
+ * Picks and orders the 100 levels of the Journey from the pool, along the curve of SPEC §6.1.
  *
  *   npm run levels
- *   npm run levels -- --lock   # at a release: from then on these levels can't change or move
+ *   npm run levels -- --lock   # at a release: from then on these levels, and those of `npm run packs`, can't change or move
  *
  * Every place in the game asks for a size, a tier and a score. The best fitting level of the pool gets
  * it: approved ones first, and preferably none with many, clumped or lopsided given pieces. To swap a level, reject it in
@@ -11,12 +11,13 @@
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import picks from '../src/data/picks.json'
+import { JOURNEY, levelAt, PACKS } from '../src/data/levels'
 import raw from '../src/data/pool.json'
 import { mark } from '../src/data/released'
 import released from '../src/data/released.json'
 import { TUTORIAL_LEVELS } from '../src/data/tutorial'
 import type { Level } from '../src/engine/level'
-import { clump, lopsided } from '../src/generator/quality'
+import { clump, givenFlaws, lopsided } from '../src/generator/quality'
 
 interface Block {
   size: string
@@ -48,16 +49,14 @@ const REST_EVERY = 5
 const PACK = 25
 
 /** What counts against a level: in the same unit as a score that is that share off its target. */
-const COST = { notApproved: 0.4, perGivenShare: 2, clump: 0.3, lopsided: 0.35, lookAhead: 0.3 }
+const COST = { notApproved: 0.4, lookAhead: 0.3 }
 
 const votes: Record<string, { vote: string } | undefined> = picks
 const pool = raw as Level[]
 const score = (l: Level) => l.difficulty!.score
 const flaws = (l: Level) =>
   (votes[l.id]?.vote === 'approved' ? 0 : COST.notApproved) +
-  COST.perGivenShare * (l.givens.length / (l.w * l.h)) +
-  COST.clump * clump(l) +
-  COST.lopsided * lopsided(l) +
+  givenFlaws(l) +
   (l.difficulty!.tier === 4 ? COST.lookAhead : 0) // only a few of these (SPEC §6.1)
 
 const levels = TUTORIAL_LEVELS.map((id) => pool.find((l) => l.id === id)!)
@@ -84,7 +83,8 @@ for (const { size, count, score: [from, to], tiers, rest } of CURVE) {
 }
 
 // Players keep stars and games by level: what is released stays as it is, and new levels come after it.
-const locked: string[] = released
+const locks: Record<string, string[]> = released
+const locked = locks[JOURNEY.key] ?? []
 if (locked.some((m, i) => mark(levels[i]!) !== m)) {
   throw new Error('This would change levels that are released already. Add new ones after them instead.')
 }
@@ -92,7 +92,9 @@ if (locked.some((m, i) => mark(levels[i]!) !== m)) {
 const out = fileURLToPath(new URL('../src/data/levels.json', import.meta.url))
 writeFileSync(out, `[\n${levels.map((l) => JSON.stringify(l)).join(',\n')}\n]\n`)
 if (process.argv.includes('--lock')) {
-  writeFileSync(fileURLToPath(new URL('../src/data/released.json', import.meta.url)), `${JSON.stringify(levels.map(mark), null, 2)}\n`)
+  // The packs per size too: those are made by `npm run packs`.
+  const marks = PACKS.map((pack) => [pack.key, (pack === JOURNEY ? levels : pack.ids.map((_, i) => levelAt({ pack, number: i + 1 }))).map(mark)])
+  writeFileSync(fileURLToPath(new URL('../src/data/released.json', import.meta.url)), `${JSON.stringify(Object.fromEntries(marks), null, 1)}\n`)
 }
 levels.forEach((l, i) => {
   if (i % PACK === 0) console.log('')

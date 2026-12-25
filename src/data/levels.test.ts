@@ -6,7 +6,7 @@ import { countSolutions } from '../solver/exact'
 import { findHint } from '../solver/hint'
 import { solveByRules } from '../solver/rules'
 import type { Tier } from '../solver/techniques'
-import { LEVELS, PACKS, PACK_SIZE, packOf } from './levels'
+import { JOURNEY, levelAt, LEVELS, PACKS, PAGE_SIZE } from './levels'
 import raw from './levels.json'
 import picks from './picks.json'
 import pool from './pool.json'
@@ -14,13 +14,13 @@ import { mark } from './released'
 import released from './released.json'
 
 const votes: Record<string, { vote: string } | undefined> = picks
-const packs = PACKS.map((name, i) => ({ name, levels: LEVELS.slice(i * PACK_SIZE, (i + 1) * PACK_SIZE) }))
+const packs = JOURNEY.pages.map((name, i) => ({ name, levels: LEVELS.slice(i * PAGE_SIZE, (i + 1) * PAGE_SIZE) }))
 const tier = (l: Level) => l.difficulty!.tier
 const score = (l: Level) => l.difficulty!.score
 const size = (l: Level) => l.w * l.h
 
 it('has 100 different levels, all from the pool and none that were rejected', () => {
-  expect(LEVELS).toHaveLength(PACKS.length * PACK_SIZE)
+  expect(LEVELS).toHaveLength(100)
   expect(new Set(LEVELS.map((l) => l.id)).size).toBe(LEVELS.length)
   expect(new Set(LEVELS.map((l) => l.solution)).size).toBe(LEVELS.length)
   const checked = new Map(pool.map((l) => [l.id, l]))
@@ -28,12 +28,14 @@ it('has 100 different levels, all from the pool and none that were rejected', ()
     expect(level).toEqual(checked.get(level.id))
     expect(votes[level.id]?.vote, level.id).not.toBe('rejected')
   }
-  expect([1, 25, 26, 100].map(packOf)).toEqual([1, 1, 2, 4])
 })
 
 it('never changes or moves a level that is released, because players would lose their progress', () => {
   // Empty until the first release; `npm run levels -- --lock` fills it.
-  expect(LEVELS.slice(0, released.length).map(mark)).toEqual(released)
+  for (const [key, marks] of Object.entries(released as Record<string, string[]>)) {
+    const pack = PACKS.find((p) => p.key === key)!
+    expect(marks.map((_, i) => mark(levelAt({ pack, number: i + 1 }))), key).toEqual(marks)
+  }
 })
 
 it('has no level that is another one mirrored or turned', () => {
@@ -70,7 +72,7 @@ describe('the climb (SPEC §6.1)', () => {
     for (const level of levels) expect(allowed[i], level.id).toContain(tier(level))
     // Boards only get bigger.
     expect(levels.map(size)).toEqual(levels.map(size).sort((a, b) => a - b))
-    const breather = (n: number) => i > 0 && n % 5 === 0 && n < PACK_SIZE
+    const breather = (n: number) => i > 0 && n % 5 === 0 && n < PAGE_SIZE
     const climb = levels.filter((_, at) => !breather(at + 1))
     climb.forEach((level, at) => {
       const before = climb[at - 1]

@@ -52,16 +52,25 @@ export const TICKETS = {
   start: 5,
   /** One ticket for this many stars, counting the best result of every level. */
   starsPerTicket: 3,
-  /** For solving all 25 levels of a pack. */
-  packBonus: 3,
+  /** For solving all 25 levels of a page: a part of the Journey, or one difficulty of a size. */
+  pageBonus: 3,
   /** What one Smart Hint or one Reveal costs. */
   hint: 1,
   /** What "Keep going" costs when the hearts are gone. */
   keepGoing: 10,
 }
 
-/** The tutorial, in milliseconds: how long the finger shows a move (longer for each cell), and the pause after one is done. */
-export const GUIDE = { show: 1500, perCell: 130, pause: 600 }
+/** The tutorial, in milliseconds. */
+export const GUIDE = {
+  /** How long the finger shows a move, longer for each cell. */
+  show: 1500,
+  perCell: 130,
+  /** After a step is done. */
+  pause: 600,
+  /** No move for this long in levels 1 to 3: shows where to look, and later also the move and why. */
+  look: 15_000,
+  help: 30_000,
+}
 
 /** Endless mode (SPEC §6.4). */
 export const ENDLESS = {
@@ -103,6 +112,8 @@ export const MOTION = {
   clue: 350,
   /** "All track cells found!" coming in above the board. */
   hint: 600,
+  /** A light glides over it once every this long. */
+  reminder: 4000,
   /** The light that sweeps along the progress bar. */
   barLight: 600,
   /** `+40` floating up, and the score counting up. */

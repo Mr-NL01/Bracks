@@ -72,9 +72,31 @@ export const TUTORIAL: Record<string, TutorialStep[]> = {
       line: column(7),
     },
     { text: 'Track in the right cell can still be connected the wrong way. Just slide again to change it.' },
-    { text: 'Track in a wrong cell costs a heart. In these first three levels you get new ones when they are gone.' },
+    { text: 'Placing a track in a wrong cell costs a heart. In these first three levels you get new ones when they are gone.' },
     { text: 'Stuck? The Hint button shows the next step, and why. In these first three levels it is free. Good luck!', button: 'Play' },
   ],
 }
 
 export const TUTORIAL_LEVELS = Object.keys(TUTORIAL)
+
+/** Short texts for a player who makes no move for a while in these levels (SPEC §6.1, `src/board/coach.ts`). */
+export const COACH = {
+  /** First only where to look. */
+  lookLine: ({ kind }: LineRef) => `Have a look at this ${kind}.`,
+  lookCell: 'Have a look here.',
+  /** Then why. */
+  zero: 'A 0 means no track at all.',
+  full: 'This number is green, so the rest is empty.',
+  needsAll: (n: number) => `It needs ${n} more, and only ${n} cell${n === 1 ? ' is' : 's are'} left.`,
+  oneWay: 'The track can only go this way.',
+  thisWay: 'The track goes this way.',
+  closed: 'Track can’t go in and out here.',
+  empty: 'This cell is empty.',
+  track: 'There is track in this cell.',
+  wrongCross: 'This cross hides a piece of track.',
+  wrongWay: 'The track goes another way here.',
+  /** And what to do. */
+  action: { tap: 'Tap to cross it off.', double: 'Double tap to mark track.', cross: 'Slide to cross it off.', lay: 'Slide to lay the track.' },
+  uncross: 'Tap to take it away.',
+  change: 'Slide through it again to change it.',
+}

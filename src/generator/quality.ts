@@ -47,3 +47,8 @@ export function lopsided({ w, h, givens }: Level): number {
   const most = Math.max(down, right, givens.length - down, givens.length - right)
   return (2 * most) / givens.length - 1
 }
+
+/** What counts against a level when there are several to choose from: many given pieces, or all in one place. */
+export function givenFlaws(level: Level): number {
+  return 2 * (level.givens.length / (level.w * level.h)) + 0.3 * clump(level) + 0.35 * lopsided(level)
+}

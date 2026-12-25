@@ -2,7 +2,7 @@
 
 > **Bracks** (tracks + Bram) is a relaxing logic puzzle about laying a railway. The player uses number clues to work out where the track runs.
 >
-> Status: **built up to step 18** of [PLAN.md](PLAN.md), last checked against the game on 2026-12-24 · Repo: `github.com/Mr-NL01/Bracks` · Address: `brackss.netlify.app`
+> Status: **built up to step 19** of [PLAN.md](PLAN.md), last checked against the game on 2026-12-24 · Repo: `github.com/Mr-NL01/Bracks` · Address: `brackss.netlify.app`
 
 This file says what the game **is now**. Parts that are planned but not built yet say so, with their step. Why something changed is in the decisions log (§14).
 
@@ -14,14 +14,14 @@ This file says what the game **is now**. Parts that are planned but not built ye
 |---|---|
 | **Genre** | Logic puzzle ("train tracks" family), single player |
 | **Platform** | Web app / PWA: plays in the browser and installs to the iPhone home screen, works offline |
-| **Orientation** | Portrait only on phones; also works on tablet and desktop. An iPhone app can't lock its direction, so a phone on its side shows "Turn your phone upright" and the clock stops |
+| **Orientation** | Portrait only on phones; also works on tablet and desktop, in both directions: the bars, the cards and the landscape stay in a column of at most 640 px, and cells are at most 60 px. An iPhone app can't lock its direction, so a phone on its side shows "Turn your phone upright" and the clock stops |
 | **Language** | English only |
 | **Session length** | About 1 to 12 minutes per level (8×8 → 12×16) |
 | **Business model** | None: no ads, no shop, no accounts |
 | **Audio** | None in v1 |
 | **Not included** | Multiplayer, leaderboards, fake social stats ("68% of players…"), ads, mascots |
 | **Endless mode** | New levels generated on the phone, with generator settings in Settings (§6.4) |
-| **Coming** | Level menu with packs per size, better Endless, daily puzzle (PLAN steps 19–21) |
+| **Coming** | Better Endless, daily puzzle (PLAN steps 20–21) |
 | **Later** | Bridges, portals, sound (§13) |
 
 **Design pillars**
@@ -135,16 +135,16 @@ Details that matter:
 - **Connections are never checked.** Two track cells can be connected in a way that isn't in the solution. It costs nothing and the game doesn't tell; the player finds out from the clues and the route, and changes it (§4.2).
 - **X marks are the player's own notes** and are never checked: a wrong one costs nothing, and the game doesn't tell. That is also why X marks give no points and don't count for the progress bar.
 - Not a mistake, just not possible: track onto an X, or a change to a given piece.
-- At 0 hearts the **Out of hearts** dialog offers:
+- At 0 hearts the **Out of hearts** dialog offers two buttons, without any explanation:
   - **Retry**: clean board, hearts restored, timer reset.
-  - **Keep going** for **10 tickets**: board kept, hearts restored, timer goes on, but the level can now earn at most ★. With fewer than 10 tickets the button is off, and the dialog says how many you have. It costs 10 tickets again each time the hearts run out.
+  - **Keep going** for **10 tickets**: board kept, hearts restored, timer goes on. (Three mistakes already mean ★ at most, §4.6.) With fewer than 10 tickets the button is off and shows how many you have, as *8/10*. It costs 10 tickets again each time the hearts run out.
 - In levels 1–3 the hearts come back by themselves (§6.1).
 - Setting **Purist mode** (later, optional): no instant checking, just a "Check" button. Not in v1.
 
 ### 4.4 Time
 
 - The timer **starts at your first move** (not when the board appears) and **stops when the last piece is placed**.
-- It **pauses** when the pause menu is open, the app goes to the background, or the phone is on its side.
+- It **pauses** when the pause menu is open, while you choose, read or place a hint, when the app goes to the background, or when the phone is on its side.
 - The timer is **always shown at the top of the game screen** (`mm:ss`, tabular figures so it doesn't jitter).
 - It also stands still while the Out of hearts dialog is open. That dialog is in the middle of the screen, with the rest a bit darker.
 - Time doesn't affect stars. It's a personal record to beat on replay.
@@ -153,7 +153,7 @@ Details that matter:
 
 - **Clue states**: neutral → **green** with a small pop when exactly satisfied → **red** if the line has too many track cells (can't happen in normal play, because a wrong `?` is refused too; kept for a possible Purist mode). A line under the number also marks a clue with too many.
 - **Progress bar**: percentage of the track laid (a loose end or `?` counts for half), from 0 at the start of the level. The level is solved when the whole route is laid, with or without X, and the bar then jumps to 100 %. With all cells laid but wrong connections, it stops at 99 %.
-- **All track cells found**: as soon as every track cell is on the board but the route isn't connected yet, a text above the board says *All track cells found! Now connect them.* It fades and rises in gently, and stays until the level is solved.
+- **All track cells found**: as soon as every track cell is on the board but the route isn't connected yet, a text above the board says *All track cells found! Now connect them.* It is in the middle of the free space there: two big lines on a small board, one line on a big one. It fades and rises in gently, a light glides over it every 4 seconds, and it stays until the level is solved. It makes way while you read a Smart Hint.
 - **Score**: each new track cell gives points. Quick consecutive correct moves (within ~2.5 s) build a **combo**: ×1 → ×2 → … The combo word appears briefly above the board:
   *Nice → Smooth → On Track! → Full Steam! → Express! → Bullet Train!*
   As built: 10 points per track cell, times the combo (×7 at most). A slide counts as one move, a mistake ends the combo, and every cell scores once per game, so undo and redo earn nothing.
@@ -171,7 +171,7 @@ Details that matter:
 - **Tickets 🎟** pay for hints (1 each, §5) and for keeping going without hearts (10, §4.3):
   - Start with **5 tickets**.
   - Earn **+1 ticket for every 3 new stars** (stars counted once per level, at your best result).
-  - **+3 tickets bonus** for finishing a pack of 25 levels.
+  - **+3 tickets bonus** for solving all 25 levels of a page: a part of the Journey, or one difficulty of a size.
   - Endless levels earn none yet; that comes in step 20.
   - All numbers live in `TICKETS` in `src/data/config.ts`, so they are easy to tune.
 
@@ -204,13 +204,23 @@ As built in step 13:
 
 ## 6. Levels
 
-### 6.1 The 100 levels
+### 6.1 The 1,100 levels
 
-Step 19 adds 1,000 more, in packs per size; these 100 then become the *Journey*.
+| Group | Packs | Levels |
+|---|---|---|
+| **Journey** | Meadow, Valley, Harbour, Night | 100 in total: a bit of everything, from easy to hard |
+| **Square** | 8×8, 9×9, 10×10, 11×11, 12×12 | 100 each: 25 Easy, Medium, Hard and Expert |
+| **Tall** | 8×12, 10×12, 10×14, 12×14, 12×16 | 100 each: 25 Easy, Medium, Hard and Expert |
 
-Levels come in **4 packs of 25**. Each pack is one page of the level grid (§6.3), has its own accent colour, and is a clear step up in size and logic. Size makes a level *longer*; the technique tier (§7.4) makes it *harder*. Both rise together, with a few easier "breather" levels in each pack.
+**The packs per size** (step 19)
+- Easy, Medium, Hard and Expert are tier 1 to 4 of the solver (§7.4). Within a difficulty the score rises from the first to the last level.
+- `npm run packs` makes them. For every size and difficulty it makes 40 good levels and keeps the 25 with the fewest and best spread given pieces. It takes about 20 minutes.
+- They are stored as one short line of text each (`src/engine/packed.ts`), about 100 KB in total, so the app still opens quickly.
+- A test checks all 1,000: valid, one solution, the right difficulty, no guessing, not dull, and none twice (also not mirrored or turned, or in the Journey).
 
-| Pack | Levels | Grid sizes | Techniques (§7.4) |
+**The Journey** comes in **4 parts of 25**. Each part is one page of the level grid (§6.3), has its own accent colour, and is a clear step up in size and logic. Size makes a level *longer*; the technique tier (§7.4) makes it *harder*. Both rise together, with a few easier "breather" levels in each part.
+
+| Part | Levels | Grid sizes | Techniques (§7.4) |
 |---|---|---|---|
 | 1 · Meadow | 1–25 | 8×8 → 9×9 → 10×10 | Tier 1 (levels 1–3 are the tutorial) |
 | 2 · Valley | 26–50 | 10×10 → 10×12 | Tier 1–2 |
@@ -218,9 +228,9 @@ Levels come in **4 packs of 25**. Each pack is one page of the level grid (§6.3
 | 4 · Night | 76–100 | 12×14 → 12×16 | Tier 3 (a few tier 4) |
 
 As built (step 17):
-- Every place in the game asks for a size, a tier and a difficulty score (§7.4), and `npm run levels` gives it the best fitting level of the pool. Levels approved in the Level lab go first; many given pieces, or given pieces in one clump or on one side of the board, count against a level.
-- Within a pack the score rises steadily, and the last level of a pack is its hardest. From pack 2 on, every fifth level is a breather with an easier tier (in pack 4 even a big tier 1 board). A new size may start a bit easier than the last level before it.
-- 8 of the 100 levels need tier 4, all in pack 4.
+- Every place in the Journey asks for a size, a tier and a difficulty score (§7.4), and `npm run levels` gives it the best fitting level of the pool. Levels approved in the Level lab go first; many given pieces, or given pieces in one clump or on one side of the board, count against a level.
+- Within a part the score rises steadily, and its last level is the hardest. From part 2 on, every fifth level is a breather with an easier tier (in part 4 even a big tier 1 board). A new size may start a bit easier than the last level before it.
+- 8 of the 100 levels need tier 4, all in part 4.
 - To swap a level: reject it in `src/data/picks.json`, or approve another one, then run `npm run pool` and `npm run levels`. A test checks all 100: valid, one solution according to two different solvers, no guessing, and the climb.
 
 **Tutorial (levels 1–3, 8×8)**: interactive overlays show each gesture (tap = X, double tap = track, slide from track = lay track, slide from empty = chain of X) and one rule per level. Hearts never run out. It can be replayed from settings.
@@ -230,6 +240,10 @@ As built (step 14):
 - Level 1: what the numbers mean, tap, slide of X, slide of track. Level 2: a 0, a line that needs every cell that is left, double tap, laying a corner. Level 3: every piece needs two openings, changing connections, hearts, hints.
 - The steps lay part of the track, so the levels got no extra given pieces.
 - Mistakes in levels 1–3 cost a heart as always, but when the last one is gone you get three new ones, without a dialog. Hints there never cost a ticket, so everyone starts level 4 with at least 5 tickets. Mistakes and hints do count for the stars.
+- **Help for a stuck player** (step 19 playtest): after the steps, 15 seconds without a move lights up the row, column or cell to look at, and says so above the board. After 30 seconds the finger shows the move, with a short reason. The rest of the board stays bright and can be used; any move takes the help away, and the wait starts again. The player always makes the move: 12 to 16 hints in a row solve such a level, so otherwise waiting would finish it.
+  - It is free: no ticket, and it doesn't count for the stars, because the player didn't ask for it.
+  - It looks at the player's own board, like a Smart Hint, but it first has the player cross off the rest of a line with a green number when the next step depends on it. The logic is in `src/board/coach.ts`, the texts and times in `src/data/tutorial.ts` and `GUIDE` in `src/data/config.ts`.
+  - Not in a level that is solved already (except when playing the tutorial again), and not after "Skip tutorial". It waits while the game is paused or a hint is open.
 - "Skip tutorial" skips it in all three levels. Players who already played a level don't get its steps, unless they choose "Play the tutorial again" in Settings.
 - The texts and steps are in `src/data/tutorial.ts` and belong to exactly these three levels: another level there needs new steps. A test guards this.
 
@@ -255,13 +269,13 @@ Design decisions:
 
 ### 6.3 Level select
 
-Step 19 puts a menu with all packs in front of this grid (PLAN.md).
-
-- Home stays minimal: **Continue · Level N** is the big button; secondary **Levels** (opens the grid) and **Endless** (§6.4) buttons.
-- The grid has **4 pages, one per pack, each a 5 × 5 grid of 25 tiles**. Swipe left/right between pages; dots show which page you're on, and the page title shows the pack name with its total stars (e.g. *Meadow · 61/75 ★*).
-- Each tile shows the level number, its stars and its best time. Solved tiles can be replayed. The next unsolved level pulses. Later levels are locked (dimmed with a small lock) and unlock in order.
-- Opening the grid jumps straight to the page with your current level.
-- **Continue** goes on with the level you opened last if it is unfinished, and otherwise with the next unsolved level. Every unfinished level is kept, so opening another one loses nothing.
+- Home stays minimal: **Continue** is the big button; below it **Levels**, **Endless** (§6.4) and **Your stats**.
+- **Levels** opens the level menu: a row per pack with its name, a bar, and how many levels are solved (*31 / 100*). The four parts of the Journey each have a row of their own.
+- A row opens the pack: **4 pages, each a 5 × 5 grid of 25 tiles**. Swipe, or tap a name at the top: Easy, Medium, Hard, Expert, or the parts of the Journey. The stars of that page are in the corner (*61/75 ★*).
+- Each tile shows the level number, its stars and its best time. Solved tiles can be replayed. **Every page is open from the start**; the levels on it unlock in order. The next one pulses, later ones are dimmed with a small lock.
+- A pack opens on the page of the level you played last, or else on a page that was started. Going back from a level shows the page of that level.
+- **Continue** goes on with the level you opened last, in any pack, until it is solved. Then it is the next one on that page, then the next page, then the next pack in the menu. Every unfinished level is kept, so opening another one loses nothing.
+- During a level, the size and the difficulty are below its number (*10×12 · Hard*).
 
 ### 6.4 Endless mode and generator settings
 
@@ -362,7 +376,7 @@ This solver works on the edge model from §4.1 and applies **human techniques**,
 | T9 | **No early finish** | Connecting entrance to exit before all clues are met is impossible | 2 |
 | T10 | **Parity** | Any cut through the grid is crossed an odd/even number of times depending on which side entrance and exit are on | 3 |
 | T11 | **Line budget** | A row's remaining count forces a segment to turn (or not) | 3 |
-| T12 | **Short look-ahead** | "If this were track, a clue would break in 1–2 steps" → so it's X | 4 (only a few levels in pack 4) |
+| T12 | **Short look-ahead** | "If this were track, a clue would break in 1–2 steps" → so it's X | 4 (Expert, and a few levels at the end of the Journey) |
 
 Difficulty score = weighted sum of technique uses + a bonus for how often the solver had no easy move. Packs pick levels by **tier + score range + size**, so difficulty rises smoothly.
 
@@ -372,7 +386,7 @@ Difficulty score = weighted sum of technique uses + a bonus for how often the so
 
 - `npm run gen -- --size 12x14 --tier 3 --count 200` produces candidates.
 - `npm run pool` makes the candidate pool in `src/data/pool.json`: 30 levels for each of the 8 sizes and 4 tiers (960 in total), after the quality filter (§7.2 step 6). It takes about a minute. The pool is only for the Level lab, so the installed app doesn't keep it for offline use.
-- `npm run levels` picks and orders the 100 levels from the pool (§6.1).
+- `npm run levels` picks and orders the 100 levels of the Journey from the pool, and `npm run packs` makes the packs per size (§6.1).
 - **Level lab page** (`/debug/lab`, in previews through Settings → Debug): view any level of the pool or a new one, step through the rule solver move by move, see the techniques used, and approve or reject with a note. Votes are kept on the phone; picks that were sent back are saved in `src/data/picks.json` and show up on every device; **Copy my picks** turns them into text to paste in a comment.
 - **Automated tests** check every shipped level: unique, rule-solvable at its tier, clues match the solution, entrance and exit on the border.
 
@@ -393,7 +407,7 @@ Difficulty score = weighted sum of technique uses + a bonus for how often the so
 ```
 Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next level (Game)
             │        └─▶ Pause menu (resume · home · restart · dark mode · reduced motion)
-            ├─▶ Levels (4 pages × 25)
+            ├─▶ Levels (all packs) ─▶ Pack (4 pages × 25) ─▶ Game
             ├─▶ Endless (§6.4)
             ├─▶ Your stats
             └─▶ Settings
@@ -402,15 +416,16 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
 | Screen | Contents |
 |---|---|
 | **Splash** | Logo animates in (rails draw left → right, sleepers drop in) and fades into Home. Under 1.5 s. |
-| **Home** | Bracks logo (animated rails underline), in a phone browser a tip to install the game first (until it is closed), big **Continue · Level N** button, **Levels**, **Endless** and **Your stats** buttons, ticket + star counters, settings cog. Clean and typographic, with no characters. |
-| **Levels** | §6.3: 4 pages × 25 tiles (5 × 5), with stars and best time. |
+| **Home** | Bracks logo (animated rails underline), in a phone browser a tip to install the game first (until it is closed), big **Continue** button with the level, size and difficulty, **Levels**, **Endless** and **Your stats** buttons, ticket + star counters, settings cog. Clean and typographic, with no characters. |
+| **Levels** | §6.3: a row per pack, in the groups Journey, Square and Tall, with a bar and how many levels are solved. |
+| **Pack** | §6.3: 4 pages × 25 tiles (5 × 5), with stars and best time. |
 | **Game** | Top bar: back · Level N with the board size below it · **timer** · pause. Second row: hearts · progress bar · score. Board with clues. Under the board: **Undo** and **Hint** with the number of tickets; Hint opens the choice between Smart Hint and Reveal (§5). |
 | **Pause menu** | Opens with the pause button in a level; the clock stops. Resume, Home, Restart (right away, without asking; not during the tutorial), dark mode and reduced motion. In endless also Level generator. Nothing about the whole game, such as reset progress. |
 | **Level stats** | §9.4: short stats card + **Next level**. |
 | **Your stats** | Overall: levels solved, total stars, 3-star rate, total play time, hints used, best combo, track laid, and the average best time per board size. Endless has its own part (§6.4). Opens from Home. |
 | **Settings** | Dark mode (**auto** = follow system, default / light / dark), reduced motion, level generator (§6.4), replay tutorial, backup (§11), reset progress (with confirm), the version. In a phone browser also how to install the game; in previews also Debug. Opens only from Home. |
 
-Every screen fills the phone exactly. Only long lists scroll (Settings, Your stats), and nothing bounces when you pull it.
+Every screen fills the phone exactly. Only long lists scroll (Settings, Your stats, and Levels on a small phone), and nothing bounces when you pull it.
 
 ---
 
@@ -425,6 +440,7 @@ Every screen fills the phone exactly. Only long lists scroll (Settings, Your sta
 - **Style: Warm wood** (chosen in the step 9 playtest over a flat *Clean modern* one): rounded cream tiles on a wooden base, navy rails on wooden sleepers, font Baloo 2.
 - **Pack colours**: 1 orange, 2 teal, 3 blue, 4 purple, each with a lighter version for dark mode. Used for the progress bar, the main button and a soft glow behind the board. Red and green are kept for mistakes and finished clues.
 - **App icon**: one track in the shape of a capital B, on the dark blue of dark mode.
+- **Landscape** (step 19 playtest): a quiet landscape in the free space above the board, in the pack's colour: *Meadow* (hills and trees), *Valley* (mountains and a railway bridge), *Harbour* (cranes, a sailing boat and a lighthouse) and *Night* (moon and stars). They belong to the parts of the Journey, and the packs per size use the same four for Easy to Expert. The sky needs some room, so on tall boards only the land shows, and without any room nothing. It stands still, fades out behind the numbers, and makes way for a Smart Hint and the stats card. Endless takes the landscape that goes with its colour.
 - A test checks the contrast of all text and track colours, in light and dark.
 - **Dark mode** (required): "night railway" palette (deep blue board, warm lamp glow on sleepers).
   - **Default = Auto**: the theme follows the phone/OS system setting (`prefers-color-scheme`). If the phone switches between light and dark (e.g. automatically at sunset), the app follows **live**, without a reload.
@@ -485,7 +501,7 @@ A short card, readable in about 3 seconds:
 - Numbers **count up** quickly (300 ms each, staggered); stars pop in one at a time.
 - As built (step 11): the level's name and size stay in the top bar, so they are not repeated on the card.
 - **New best!** badge only appears when replaying and beating a previous time.
-- Tickets earned (if any) stand behind the score, such as *+1 🎟*. The +3 for finishing a pack is part of that number.
+- Tickets earned (if any) stand behind the score, such as *+1 🎟*. The +3 for finishing 25 levels is part of that number.
 
 ### 9.5 Screen transitions
 
@@ -522,7 +538,7 @@ A short card, readable in about 3 seconds:
 - The service worker stores all files on the phone after the first visit, so everything works without internet. The launch pictures are left out: the iPhone gets those when the app is installed.
 - A new version is downloaded quietly and waits. Home and Settings then show "There is a new version · Update"; never during a level. Without a tap it starts by itself once the app was fully closed.
 - The game looks for a new version when it opens, and when the player comes back after half an hour or more.
-- On the home screen everything starts 20 px lower than in Safari: iOS blurs a strip below its status bar there.
+- On the home screen everything starts 32 px lower than in Safari: iOS blurs a strip below its status bar there.
 - The iPhone fetches the icon without being logged in. Previews are behind a Netlify login, so an app installed from a preview gets a letter as its icon.
 - Icon and launch screens are drawn by `tools/icons.cjs`; a new iPhone screen size goes in `tools/launch.json`.
 - On an iPhone the installed app has its own storage: progress made in Safari only moves along with a backup code (§11). A tip on Home says to install first (step 18).
@@ -537,11 +553,12 @@ A short card, readable in about 3 seconds:
   /board       SVG board, pieces, gestures, zoom, light run
   /ui          screens, save, theme (theme.css, app.css)
   /ui/saves    a save of every released version, for the tests
-  /data        levels.json, pool.json, picks.json, tutorial, config.ts (tunable numbers)
+  /data        levels.json (Journey), packs.json, pool.json, picks.json, tutorial, config.ts (tunable numbers)
 /tools
   generate.ts  makes levels on the command line (npm run gen)
   pool.ts      makes the candidate pool (npm run pool)
-  levels.ts    picks and orders the 100 levels (npm run levels)
+  levels.ts    picks and orders the Journey (npm run levels)
+  packs.ts     makes the packs per size (npm run packs)
   icons.cjs    draws the app icon and launch screens
 ```
 
@@ -564,6 +581,7 @@ The **engine, solver and generator have no UI dependencies**, so the game, the g
   games: { [id]: { board, past /* for undo */, hearts, mistakes, hints, keptGoing, points, bestCombo, scored, elapsed } },  // unfinished levels
   last: levelId | null,   // opened last
   taught: levelId[],      // tutorial done or skipped (step 14)
+  skipped: boolean,       // chose "Skip tutorial": no help by itself either (step 19)
   spent: number,          // tickets spent on hints and new hearts; what was earned follows from `levels` (step 13)
   settings: { theme: 'auto' | 'light' | 'dark', motion: 'auto' | 'full' | 'less',  // both 'auto' at first
               generator: { w, h, coverage, straightness, maxStraight, extraGivens, lookAhead },   // step 16
@@ -577,12 +595,12 @@ The **engine, solver and generator have no UI dependencies**, so the game, the g
 As built (step 12): one entry `bracks` in `localStorage`, written after every move and when the app goes to the background. Damaged parts are left out, the rest stays. Results belong to the level itself, not to its number. Every web address has its own storage: progress in a preview does not move to the main site.
 
 **Updates never cost progress** (step 18). The rules for every version after 1.0:
-- Released levels never change or move; new levels come after them. `npm run levels -- --lock` puts a mark of each one in `src/data/released.json`, just before a release. From then on a test compares them, and `npm run levels` refuses to change them. Nothing is locked before the go-live (step 21).
+- Released levels never change or move; new levels come after them in their pack, or in a new pack. `npm run levels -- --lock` puts a mark of each one, in every pack, in `src/data/released.json`, just before a release. From then on a test compares them, and `npm run levels` and `npm run packs` refuse to change them. Nothing is locked before the go-live (step 21).
 - `src/ui/saves/` has a save as every released version wrote it, and a test reads them all. When the saved data changes: add a file, never edit one.
 - Before a new version touches the save, it keeps a copy (`bracks-before`) of how the last version left it. The copy is used when the save can't be read.
 - The address of the game must stay the same: another address starts with an empty storage.
 
-**Backup code** (step 18): Settings → Backup shows everything above as one line of text, `BRACKS1.….`, to copy or share. Pasting it on another phone, or at another address, first shows what is in it and what it replaces. A code that is damaged, cut off or from a newer version changes nothing. All 100 levels solved is less than 4,000 characters.
+**Backup code** (step 18): Settings → Backup shows everything above as one line of text, `BRACKS1.….`, to copy or share. Pasting it on another phone, or at another address, first shows what is in it and what it replaces. A code that is damaged, cut off or from a newer version changes nothing. With all 1,100 levels solved it is about 16,000 characters.
 
 ---
 
@@ -656,6 +674,10 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-24 | The go-live for family moves to step 21, after the level menu, better Endless and the daily puzzle. The address becomes brackss.netlify.app. New B logo, backup code, install tip and portrait only (step 18) |
 | 2026-12-24 | The size packs come in two rows, Square and Tall. 11×11 leaves the 100 levels, where it sat oddly between 10×12 and 12×12, and gets its own pack (PLAN step 19) |
 | 2026-12-24 | Keep going without hearts costs 10 tickets. Screens no longer bounce when you pull them (step 18 playtest) |
+| 2026-12-25 | 1,000 more levels in packs per size. Every page of 25 is open from the start, also in the Journey, and the levels on it open one by one. After a finished page, Continue goes to the next page, and then to the next pack (step 19) |
+| 2026-12-25 | Bigger *All track cells found!* prompt, in the free space above the board. Out of hearts has only its two buttons. The clock also stands still while a hint is open. On the home screen the top bar moves down another 12 px, because its title was still a bit blurred (step 19 playtest) |
+| 2026-12-25 | A landscape above the board, one for each difficulty, to fill the free space on square boards. Levels 1 to 3 help a player who makes no move for a while, for free (step 19 playtest) |
+| 2026-12-25 | Tablets and computers: the bars, the cards and the landscape no longer stretch over the whole screen, and small boards get bigger. The help for a stuck player comes after 15 and 30 seconds, was 20 and 40 (step 19 playtest) |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).
 

@@ -7,11 +7,11 @@ import { pathCells } from './guide'
 import { HintLayer } from './HintLayer'
 
 /** Shows a step of the tutorial on the board: where to look, and a finger that shows the move over and over. */
-export function GuideLayer({ level, step }: { level: Level; step: TutorialStep }) {
+export function GuideLayer({ level, step, soft = false }: { level: Level; step: TutorialStep; soft?: boolean }) {
   const finger = useRef<SVGGElement>(null)
   const { move, line } = step
   const path = pathCells(step)
-  const cells = move ? path : (step.cells ?? []).map(([r, c]) => ({ r, c }))
+  const cells = step.cells?.map(([r, c]) => ({ r, c })) ?? path
 
   useEffect(() => {
     const el = finger.current
@@ -38,7 +38,7 @@ export function GuideLayer({ level, step }: { level: Level; step: TutorialStep }
   const before = path.at(-2)
   return (
     <>
-      <HintLayer level={level} hint={{ line, cells, empty: [] }} />
+      <HintLayer level={level} hint={{ line, cells, empty: [] }} soft={soft} />
       {path[0] && last && (
         <g className="guide-layer" data-testid="guide">
           {before && (

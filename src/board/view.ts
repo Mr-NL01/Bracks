@@ -11,7 +11,7 @@ export const CLUE_STRIP = 24
 /** Room on the right and bottom, for the stubs. */
 export const EDGE = 11
 /** Cells never get bigger than this without zooming, or this when zoomed in. */
-export const MAX_CELL = 48
+export const MAX_CELL = 60
 export const MAX_ZOOMED_CELL = 76
 
 export interface Size {

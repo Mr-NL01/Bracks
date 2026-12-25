@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SIZES } from '../ui/sizes'
-import { CLUE_GUTTER, EDGE, MAX_ZOOMED_CELL, clampView, fitCell, fitView, isZoomed, pinchView, pinned } from './view'
+import { CLUE_GUTTER, EDGE, MAX_CELL, MAX_ZOOMED_CELL, clampView, fitCell, fitView, isZoomed, pinchView, pinned } from './view'
 
 const size = { width: 390, height: 500 }
 const big = { w: 12, h: 16 }
@@ -15,6 +15,21 @@ describe('fitting', () => {
         expect(v.x + v.cell * w).toBeLessThanOrEqual(phone.width - EDGE + 0.01)
         expect(v.y + v.cell * h).toBeLessThanOrEqual(phone.height - EDGE + 0.01)
         expect(isZoomed(v, { w, h }, phone)).toBe(false)
+      }
+    }
+  })
+})
+
+describe('tablets', () => {
+  it('shows the whole board, both upright and sideways, with bigger cells than a phone but not huge ones', () => {
+    const ipads = [[744, 961], [820, 1008], [1024, 1194], [1180, 648], [1366, 852]] as const
+    for (const [w, h] of SIZES) {
+      for (const [width, height] of ipads) {
+        const cell = fitCell({ w, h }, { width, height })
+        expect(cell * w + CLUE_GUTTER + EDGE).toBeLessThanOrEqual(width)
+        expect(cell * h + CLUE_GUTTER + EDGE).toBeLessThanOrEqual(height)
+        expect(cell).toBeGreaterThan(36)
+        expect(cell).toBeLessThanOrEqual(MAX_CELL)
       }
     }
   })

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { TICKETS } from '../data/config'
-import { LEVELS, PACKS, PACK_SIZE } from '../data/levels'
+import { levelAt, LEVELS, PACKS, PAGE_SIZE, placeOf } from '../data/levels'
 import { TUTORIAL_LEVELS } from '../data/tutorial'
 import { routeCells } from '../engine/route'
 import { parseLevel, type Level } from '../engine/level'
@@ -86,6 +86,8 @@ export interface Save {
   spent: number
   /** Levels whose tutorial is done or skipped. */
   taught: string[]
+  /** The player chose to skip the tutorial: no help by itself either. */
+  skipped: boolean
   stats: Totals
   endless: Endless
   settings: Settings
@@ -93,7 +95,7 @@ export interface Save {
 
 const NO_TOTALS: Totals = { totalTimeMs: 0, hintsUsed: 0, trackLaid: 0, bestCombo: 0 }
 const NO_ENDLESS: Endless = { played: 0, bestTimeMs: {}, now: null, next: null }
-const EMPTY: Save = { version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], stats: NO_TOTALS, endless: NO_ENDLESS, settings: { theme: 'auto', motion: 'auto', generator: DEFAULT_ENDLESS, tipClosed: false } }
+const EMPTY: Save = { version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], skipped: false, stats: NO_TOTALS, endless: NO_ENDLESS, settings: { theme: 'auto', motion: 'auto', generator: DEFAULT_ENDLESS, tipClosed: false } }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const areNumbers = (...list: unknown[]) => list.every((v) => typeof v === 'number' && Number.isFinite(v))
@@ -114,8 +116,8 @@ function keep<T>(list: unknown, fits: (v: unknown) => v is T): Record<string, T>
 }
 
 const piecesOf = (id: string): number => {
-  const level = LEVELS.find((l) => l.id === id)
-  return level ? routeCells(level).length : 0
+  const place = placeOf(id)
+  return place ? routeCells(levelAt(place)).length : 0
 }
 
 /** A save from before the totals were kept: at least what the results and unfinished games show. */
@@ -191,6 +193,7 @@ export function readSave(raw: unknown): Save | null {
     spent,
     // Saved before there was a tutorial: not for levels that were already played.
     taught: Array.isArray(raw.taught) ? raw.taught.filter((id) => typeof id === 'string') : TUTORIAL_LEVELS.filter((id) => levels[id] || games[id]),
+    skipped: raw.skipped === true,
     stats: isTotals(raw.stats) ? raw.stats : guessTotals(levels, games, spent),
     endless: readEndless(raw.endless),
     settings: {
@@ -273,23 +276,29 @@ export function saveGame(id: string, game: SavedGame | null): void {
   else if (old) update({ games: others })
 }
 
-/** The tutorial of these levels is done or skipped. */
+/** The tutorial of these levels is done. */
 export function finishTutorial(ids: string[] = TUTORIAL_LEVELS): void {
   update({ taught: [...new Set([...getSave().taught, ...ids])] })
+}
+
+/** No tutorial in any level. */
+export function skipTutorial(): void {
+  update({ taught: TUTORIAL_LEVELS, skipped: true })
 }
 
 /** The first levels show the tutorial again, from their start. Their results stay. */
 export function replayTutorial(): void {
   const { games } = getSave()
-  update({ taught: [], games: Object.fromEntries(Object.entries(games).filter(([id]) => !TUTORIAL_LEVELS.includes(id))) })
+  update({ taught: [], skipped: false, games: Object.fromEntries(Object.entries(games).filter(([id]) => !TUTORIAL_LEVELS.includes(id))) })
 }
 
-export const totalStars = (save: Save): number => LEVELS.reduce((sum, l) => sum + (save.levels[l.id]?.stars ?? 0), 0)
+export const totalStars = (save: Save): number =>
+  Object.entries(save.levels).reduce((sum, [id, { stars }]) => sum + (placeOf(id) ? stars : 0), 0)
 
 /** Tickets earned so far, with the ones everybody starts with (SPEC §4.6). */
 function earnedTickets(save: Save): number {
-  const packs = PACKS.filter((_, p) => LEVELS.slice(p * PACK_SIZE, (p + 1) * PACK_SIZE).every((l) => save.levels[l.id]))
-  return TICKETS.start + Math.floor(totalStars(save) / TICKETS.starsPerTicket) + packs.length * TICKETS.packBonus
+  const pages = PACKS.flatMap(({ ids, pages }) => pages.filter((_, p) => ids.slice(p * PAGE_SIZE, (p + 1) * PAGE_SIZE).every((id) => save.levels[id])))
+  return TICKETS.start + Math.floor(totalStars(save) / TICKETS.starsPerTicket) + pages.length * TICKETS.pageBonus
 }
 
 export const ticketCount = (save: Save): number => Math.max(0, earnedTickets(save) - save.spent)
@@ -391,7 +400,7 @@ export function resetProgress(): void {
   update({ ...EMPTY, settings: getSave().settings })
 }
 
-/** Debug: as if the first levels are solved, to try out the level grid. */
+/** Debug: as if the first levels of the Journey are solved, to try out the level grid. */
 export function pretendSolved(count: number): void {
   const levels = LEVELS.slice(0, count).map((l, i): [string, LevelResult] => [
     l.id,
@@ -399,21 +408,4 @@ export function pretendSolved(count: number): void {
   ])
   const solved = Object.fromEntries(levels)
   update({ levels: solved, games: {}, last: null, spent: 0, taught: TUTORIAL_LEVELS, stats: guessTotals(solved, {}, 0) })
-}
-
-/** The first level that is not solved; levels up to this number are open. One past the end if all are solved. */
-export function nextNumber(save: Save): number {
-  const at = LEVELS.findIndex((l) => !save.levels[l.id])
-  return at < 0 ? LEVELS.length + 1 : at + 1
-}
-
-export const isOpen = (save: Save, number: number): boolean =>
-  number >= 1 && number <= LEVELS.length && (number <= nextNumber(save) || !!save.levels[LEVELS[number - 1]!.id])
-
-/** What "Continue" opens: the unfinished game of the last visit, or the next level. Null if all are solved. */
-export function continueNumber(save: Save): number | null {
-  const last = LEVELS.findIndex((l) => l.id === save.last) + 1
-  if (last > 0 && save.last && save.games[save.last] && isOpen(save, last)) return last
-  const next = nextNumber(save)
-  return next <= LEVELS.length ? next : null
 }

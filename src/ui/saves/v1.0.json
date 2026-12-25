@@ -38,6 +38,7 @@
   "8x8-10004",
   "8x8-10001"
  ],
+ "skipped": false,
  "stats": {
   "totalTimeMs": 300000,
   "hintsUsed": 2,

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect } from 'react'
+import { JOURNEY, PACKS } from '../data/levels'
 import { followAppearance } from './appearance'
 import { BackupPage } from './BackupPage'
 import { BoardListPage, BoardPage } from './BoardPages'
@@ -12,6 +13,7 @@ import { LabPage } from './LabPage'
 import { LevelPage } from './LevelPage'
 import { LevelsPage } from './LevelsPage'
 import { followLinks, usePath } from './navigation'
+import { PackPage } from './PackPage'
 import { SettingsPage } from './SettingsPage'
 import { TurnPhone } from './TurnPhone'
 import { YourStatsPage } from './YourStatsPage'
@@ -23,8 +25,11 @@ function Screen({ route }: { route: string }) {
   if (route === '/settings/backup') return <BackupPage />
   if (route === '/endless') return <EndlessPage />
   if (route === '/stats') return <YourStatsPage />
-  const level = /^\/level\/(\d+)$/.exec(route)
-  if (level) return <LevelPage number={Number(level[1])} />
+  // "/levels/10x12" is a pack, "/level/10x12/37" a level in it, and "/level/37" one of the Journey.
+  const [, place, key, number] = /^\/(levels?)\/(?:([a-z]+|\d+x\d+)\/?)?(\d+)?$/.exec(route) ?? []
+  const pack = key ? PACKS.find((p) => p.key === key) : JOURNEY
+  if (place === 'levels' && pack && !number) return <PackPage key={pack.key} pack={pack} />
+  if (place === 'level' && pack && number) return <LevelPage key={pack.key} pack={pack} number={Number(number)} />
   if (route === '/debug') return <DebugPage />
   if (route === '/debug/generator') return <GeneratorPage />
   if (route === '/debug/lab') return <LabPage />

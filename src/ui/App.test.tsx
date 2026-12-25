@@ -4,7 +4,7 @@ import { pathCells } from '../board/guide'
 import { fitView } from '../board/view'
 import { GUIDE, MOTION } from '../data/config'
 import { LEVELS } from '../data/levels'
-import { TUTORIAL } from '../data/tutorial'
+import { COACH, TUTORIAL } from '../data/tutorial'
 import { cellView } from '../engine/board'
 import { createCheck } from '../engine/check'
 import type { Level } from '../engine/level'
@@ -14,7 +14,7 @@ import html from '../../index.html?raw'
 import { DEFAULT_ENDLESS } from '../generator/endless'
 import { App } from './App'
 import { makeBackup } from './backup'
-import { changeSettings, finishTutorial, getSave, pretendSolved, reloadSave, ticketCount } from './save'
+import { changeSettings, finishTutorial, getSave, pretendSolved, reloadSave, skipTutorial, ticketCount } from './save'
 
 /** Opens the app at an address, as if the phone starts it: only the storage is left. */
 function open(path = '/') {
@@ -58,8 +58,10 @@ describe('home', () => {
     expect(link(/^Play/).getAttribute('href')).toBe('/level/1')
     act(() => pretendSolved(30))
     expect(link(/^Continue/).textContent).toContain('Level 31')
+    // After the Journey come the packs per size.
     act(() => pretendSolved(100))
-    expect(screen.getByText('All 100 levels solved!')).toBeTruthy()
+    expect(link(/^Continue/).getAttribute('href')).toBe('/level/8x8/1')
+    expect(link(/^Continue/).textContent).toContain('Level 1 · 8×8 · Easy')
   })
 
   it('goes to the levels and back without loading a page', async () => {
@@ -72,24 +74,66 @@ describe('home', () => {
   })
 })
 
+describe('level menu', () => {
+  it('shows every pack and how much of it is solved', () => {
+    pretendSolved(30)
+    const { container } = open('/levels')
+    expect(container.querySelectorAll('.pack-row')).toHaveLength(14)
+    expect(link('Meadow, 25 of 25 solved').getAttribute('href')).toBe('/levels/journey?page=1')
+    expect(link('Valley, 5 of 25 solved').getAttribute('href')).toBe('/levels/journey?page=2')
+    expect(link('12×16, 0 of 100 solved').getAttribute('href')).toBe('/levels/12x16')
+  })
+
+  it('opens a pack, plays a level in it, and comes back the same way', async () => {
+    open('/levels')
+    fireEvent.click(link(/^Harbour/))
+    expect(heading('Journey')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Harbour' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(link('Back'))
+    await waitFor(() => heading('Levels'))
+    fireEvent.click(link(/^10×14/))
+    expect(heading('10×14')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Easy' }).getAttribute('aria-pressed')).toBe('true')
+    // Every difficulty is open.
+    fireEvent.click(link('Level 26, not solved yet'))
+    expect(heading('Level 26')).toBeTruthy()
+    expect(screen.getByText('10×14 · Medium')).toBeTruthy()
+    fireEvent.click(link('Back'))
+    await waitFor(() => heading('10×14'))
+    // On the page of that level.
+    expect(screen.getByRole('button', { name: 'Medium' }).getAttribute('aria-pressed')).toBe('true')
+    open()
+    expect(link(/^Play|^Continue/).getAttribute('href')).toBe('/level/10x14/26')
+  })
+})
+
 describe('level grid', () => {
   it('shows stars, best times, the next level and locks', () => {
     pretendSolved(30)
-    const { container } = open('/levels')
+    const { container } = open('/levels/journey')
     expect(container.querySelectorAll('.tile')).toHaveLength(100)
     expect(link('Level 1, 3 of 3 stars, best time 0:45').getAttribute('href')).toBe('/level/1')
-    expect(container.querySelectorAll('.tile.next')).toHaveLength(1)
+    // One on every page that is not finished.
+    expect(container.querySelectorAll('.tile.next')).toHaveLength(3)
     expect(link('Level 31, not solved yet').className).toContain('next')
     expect(screen.getByRole('img', { name: 'Level 32, locked' })).toBeTruthy()
     // It opens at the pack with that level.
-    expect(screen.getByRole('button', { name: 'Valley' }).getAttribute('aria-current')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Valley' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('img', { name: /of 75 stars/ })).toBeTruthy()
   })
 
   it('does not open a locked level', () => {
     open('/level/2')
     expect(screen.getByText('Level 2 is still locked.')).toBeTruthy()
-    open('/level/101')
-    expect(screen.getByText('This level does not exist.')).toBeTruthy()
+    open('/level/8x12/27')
+    expect(screen.getByText('Level 27 is still locked.')).toBeTruthy()
+    for (const path of ['/level/101', '/level/12x16/0']) {
+      open(path)
+      expect(screen.getByText('This level does not exist.')).toBeTruthy()
+    }
+    // An unknown pack: Home.
+    open('/levels/7x7')
+    expect(heading('Bracks')).toBeTruthy()
   })
 })
 
@@ -146,7 +190,7 @@ describe('playing', () => {
     }
     await act(() => new Promise((done) => setTimeout(done, MOTION.refill)))
     expect(hearts()).toBe('3 of 3 hearts')
-    expect(screen.getByText('Three new hearts! Keep practising.')).toBeTruthy()
+    expect(screen.getByText('Three new hearts!')).toBeTruthy()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
@@ -285,6 +329,36 @@ describe('hints', () => {
     expect(getSave().levels[level.id]).toMatchObject({ stars: 2 })
   })
 
+  it('stops the clock until the hint is closed', () => {
+    vi.useFakeTimers()
+    try {
+      open('/level/4')
+      const time = () => document.querySelector('.game-timer')!.textContent
+      const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
+      click(/^Hint/)
+      click(/^Smart Hint/)
+      click('Apply')
+      wait(3000)
+      const before = time()
+      expect(before).toBe('0:03')
+      // Choosing, reading the hint, and choosing a cell to reveal.
+      click(/^Hint/)
+      wait(20_000)
+      click(/^Smart Hint/)
+      wait(20_000)
+      click('Got it')
+      click(/^Hint/)
+      click(/^Reveal/)
+      wait(20_000)
+      expect(time()).toBe(before)
+      click('Cancel')
+      wait(2000)
+      expect(time()).toBe('0:05')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('explains how to get tickets when there are none', () => {
     localStorage.setItem('bracks', JSON.stringify({ ...getSave(), spent: 7 }))
     open('/level/4')
@@ -306,6 +380,107 @@ describe('hints', () => {
     expect(button(/^Reveal.*Free/).disabled).toBe(false)
     expect(getSave().spent).toBe(7)
     expect(getSave().games[LEVELS[2]!.id]!.hints).toBe(6)
+  })
+})
+
+describe('help for a stuck player', () => {
+  const tip = () => document.querySelector('.tip')?.textContent ?? null
+  const finger = () => screen.queryByTestId('guide')
+  const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
+  const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name })
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    return () => vi.useRealTimers()
+  })
+
+  it('first shows where to look, then the move and why, and costs nothing', () => {
+    open('/level/1')
+    wait(GUIDE.look - 100)
+    expect(tip()).toBeNull()
+    wait(100)
+    expect(tip()?.trim()).toBe(COACH.lookLine({ kind: 'row', index: 0 }))
+    expect(finger()).toBeNull()
+    wait(GUIDE.help - GUIDE.look)
+    expect(tip()).toBe(`${COACH.full} ${COACH.action.tap}`)
+    expect(finger()).toBeTruthy()
+    // The player makes the move, and the wait starts again.
+    touch(LEVELS[0]!, [{ r: 0, c: 0 }])
+    expect(tip()).toBeNull()
+    wait(GUIDE.look - 100)
+    expect(tip()).toBeNull()
+    wait(100)
+    expect(tip()).not.toBeNull()
+    expect(getSave().games[LEVELS[0]!.id]).toMatchObject({ hints: 0, mistakes: 0 })
+    expect(getSave().spent).toBe(0)
+  })
+
+  it('waits while the game is paused or a hint is open', () => {
+    open('/level/1')
+    for (const [show, hide] of [['Pause', 'Resume'], [/^Hint/, 'Cancel']] as const) {
+      wait(GUIDE.look)
+      expect(tip()).not.toBeNull()
+      fireEvent.click(button(show))
+      wait(GUIDE.help)
+      expect(tip()).toBeNull()
+      fireEvent.click(button(hide))
+      expect(tip()).toBeNull()
+    }
+  })
+
+  it('is only there while you learn: not later, not once solved, and not without the tutorial', () => {
+    const helps = (path: string) => {
+      open(path)
+      wait(GUIDE.help)
+      return tip() !== null
+    }
+    expect(helps('/level/2')).toBe(false) // still locked
+    pretendSolved(1)
+    expect(helps('/level/1')).toBe(false)
+    expect(helps('/level/2')).toBe(true)
+    skipTutorial()
+    expect(helps('/level/2')).toBe(false)
+    pretendSolved(3)
+    expect(helps('/level/4')).toBe(false)
+    // Playing the tutorial again: help after its steps, also in a solved level.
+    open('/settings')
+    fireEvent.click(button('Play the tutorial again'))
+    expect(getSave().skipped).toBe(false)
+    wait(GUIDE.help)
+    expect(tip()).toBeNull()
+    act(() => finishTutorial([LEVELS[0]!.id]))
+    wait(GUIDE.help)
+    expect(tip()).not.toBeNull()
+    touch(LEVELS[0]!, routeCells(LEVELS[0]!))
+    // The end of the level, one part after the other.
+    for (let i = 0; i < 5; i++) wait(4000)
+    fireEvent.click(button('Replay'))
+    wait(GUIDE.help)
+    expect(tip()).toBeNull()
+  })
+})
+
+describe('the landscape above the board', () => {
+  it('belongs to the part of the Journey, or to the difficulty', () => {
+    pretendSolved(100)
+    const scene = (path: string) => {
+      open(path)
+      return document.querySelector<HTMLElement>('.landscape')!.dataset.scene
+    }
+    expect([1, 26, 51, 76].map((n) => scene(`/level/${n}`))).toEqual(['1', '2', '3', '4'])
+    expect([1, 26, 51, 76].map((n) => scene(`/level/9x9/${n}`))).toEqual(['1', '2', '3', '4'])
+  })
+
+  it('makes way for a Smart Hint', () => {
+    pretendSolved(3)
+    open('/level/4')
+    const hidden = () => document.querySelector('.landscape')!.classList.contains('hidden')
+    expect(hidden()).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: /^Hint/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Smart Hint/ }))
+    expect(hidden()).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Got it' }))
+    expect(hidden()).toBe(false)
   })
 })
 
@@ -331,7 +506,8 @@ describe('out of hearts', () => {
     pretendSolved(30)
     const before = ticketCount(getSave())
     loseAll(31)
-    expect(screen.getByRole('dialog').textContent).toContain(`You have ${before}.`)
+    // Only the two buttons, without any explanation.
+    expect(screen.getByRole('dialog').textContent).toBe('Out of heartsKeep going 10Retry')
     fireEvent.click(keepGoing())
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(hearts()).toBe('3 of 3 hearts')
@@ -343,8 +519,9 @@ describe('out of hearts', () => {
     const before = ticketCount(getSave())
     expect(before).toBeLessThan(10)
     loseAll(4)
-    expect(screen.getByRole('dialog').textContent).toContain(`You have ${before}, and new hearts cost 10.`)
     expect(keepGoing().disabled).toBe(true)
+    expect(keepGoing().textContent).toBe(`Keep going ${before}/10`)
+    expect(screen.getByRole('img', { name: `${before} of 10 tickets` })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(hearts()).toBe('3 of 3 hearts')
     expect(ticketCount(getSave())).toBe(before)
@@ -359,9 +536,9 @@ describe('your stats', () => {
     open()
     fireEvent.click(link('Your stats'))
     expect(heading('Your stats')).toBeTruthy()
-    expect(row('Levels solved')).toContain('30/100')
+    expect(row('Levels solved')).toContain('30/1,100')
     const solved = Object.values(getSave().levels)
-    expect(row('Stars')).toContain(`${solved.reduce((sum, l) => sum + l.stars, 0)}/300`)
+    expect(row('Stars')).toContain(`${solved.reduce((sum, l) => sum + l.stars, 0)}/3,300`)
     expect(row('With 3 stars')).toContain(`${Math.round((solved.filter((l) => l.stars === 3).length / 30) * 100)}%`)
     expect(row('Hints used')).toContain('0')
     expect(row(/^8×8/)).toMatch(/\d+ levels\d+:\d\d$/)
@@ -369,7 +546,7 @@ describe('your stats', () => {
 
   it('has something to say before the first level', () => {
     open('/stats')
-    expect(row('Levels solved')).toContain('0/100')
+    expect(row('Levels solved')).toContain('0/1,100')
     expect(row('Play time')).toContain('0 sec')
     expect(screen.getByText(/^Solve a level/)).toBeTruthy()
   })

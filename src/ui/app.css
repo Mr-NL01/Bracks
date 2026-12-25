@@ -14,12 +14,14 @@ body,
 /* Where the screen starts, below the notch */
 :root {
   --top: env(safe-area-inset-top);
+  /* Tablets and computers: bars and cards stay in a column in the middle, with this much left on both sides */
+  --side: max(0px, (100vw - 640px) / 2);
 }
 
-/* On the home screen, the iPhone blurs a strip below the status bar too (step 15 playtest) */
+/* On the home screen, the iPhone blurs a strip below the status bar too (step 15 and 19 playtests) */
 @media (display-mode: standalone) {
   :root {
-    --top: calc(env(safe-area-inset-top) + 20px);
+    --top: calc(env(safe-area-inset-top) + 32px);
   }
 }
 
@@ -386,6 +388,7 @@ button.small {
 
 .game-top {
   display: grid;
+  padding: 0 var(--side);
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   height: 44px;
@@ -449,7 +452,7 @@ button.small {
   align-items: center;
   gap: 12px;
   height: 28px;
-  padding: 0 14px;
+  padding: 0 calc(14px + var(--side));
 }
 
 .hearts {
@@ -513,31 +516,151 @@ button.small {
   font-variant-numeric: tabular-nums;
 }
 
-.connect-hint {
+/* A quiet landscape between the hearts and the board, down to where the board starts; it fades out behind the numbers */
+.landscape {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  text-align: center;
+  z-index: 0;
+  top: calc(var(--top) + 72px);
+  left: 50%;
+  /* As wide as a phone; on a bigger screen as far as its height allows, so nothing gets cut off */
+  --height: calc(58px + var(--above));
+  --width: min(100vw, 640px, max(440px, var(--height) * 3.6));
+  width: var(--width);
+  height: var(--height);
+  transform: translateX(-50%);
+  overflow: hidden;
+  color: var(--pack);
+  fill: currentColor;
+  pointer-events: none;
+  mask-image: linear-gradient(#000 calc(100% - 64px), transparent calc(100% - 6px));
+  transition: opacity var(--ms-hintCard) ease;
+  animation: fade-in 500ms ease-out;
 }
 
-.connect-hint span {
-  display: inline-block;
-  height: 23px;
-  line-height: 23px;
-  padding: 0 12px;
-  font-size: 15px;
+.landscape svg {
+  position: absolute;
+  left: 0;
+  width: 100%;
+}
+
+.landscape .sky {
+  top: 4px;
+}
+
+/* Very little height: the ground sinks behind the numbers, not the tops into the hearts */
+.landscape .land {
+  bottom: min(0px, var(--height) - var(--width) * 0.26);
+}
+
+@media (min-width: 441px) {
+  .landscape svg {
+    mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  }
+}
+
+.landscape.hidden,
+.leaving .landscape {
+  opacity: 0;
+}
+
+/* A message in the middle of the free space above the board; on a big board it stays below the hearts */
+.message {
+  position: absolute;
+  z-index: 1;
+  top: 28px;
+  left: 0;
+  right: 0;
+  height: calc(26px + var(--above));
+  display: grid;
+  place-items: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.message p {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  padding: 0 16px;
+  font-size: 17px;
   font-weight: 700;
+  line-height: clamp(26px, 24px + var(--above), 36px);
+  white-space: nowrap;
   color: var(--on-pack);
   background: var(--pack);
-  border-radius: 12px;
+  border-radius: 18px;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--pack) 55%, transparent);
   animation: hint-in var(--ms-hint) cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
 }
 
-.connect-hint .brief {
+.message.roomy p {
+  padding: 9px 26px 10px;
+  font-size: 18px;
+  line-height: 1.3;
+  border-radius: 22px;
+}
+
+.message.roomy :is(strong, span) {
+  display: block;
+}
+
+.message.roomy strong {
+  font-size: 23px;
+}
+
+/* A light glides over it now and then, until the track is connected */
+.message p::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, var(--shine), transparent 70%);
+  opacity: 0;
+  animation: glide var(--ms-reminder) ease-in-out var(--ms-hint) infinite;
+}
+
+/* Help for a stuck player: quieter, and with a whole sentence */
+.message .tip {
+  padding: 3px 14px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.message .tip::after {
+  content: none;
+}
+
+.message.roomy .tip {
+  padding: 10px 20px;
+}
+
+.message.roomy .tip strong {
+  font-size: 17px;
+}
+
+.message.roomy .tip span {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+/* One line is all there is: the finger on the board shows what to do */
+.message:not(.roomy) .tip span {
+  display: none;
+}
+
+.message .brief {
   animation:
     hint-in var(--ms-hint) cubic-bezier(0.2, 0.7, 0.3, 1) backwards,
     fade-out var(--ms-refilled) ease-in forwards;
+}
+
+@keyframes glide {
+  0% { opacity: 0.55; transform: translateX(-100%); }
+  25% { opacity: 0.55; transform: translateX(100%); }
+  26%, 100% { opacity: 0; transform: translateX(100%); }
 }
 
 @keyframes hint-in {
@@ -834,11 +957,15 @@ button.small {
     animation: fade-in var(--ms-fade) ease-out;
   }
 
-  .connect-hint span {
+  .message p {
     animation: fade-in var(--ms-hint) ease-out;
   }
 
-  .connect-hint .brief {
+  .message p::after {
+    animation: none;
+  }
+
+  .message .brief {
     animation: fade-out var(--ms-refilled) ease-in forwards;
   }
 
@@ -1059,7 +1186,7 @@ button.small {
 .leaving .game-card.stats,
 .leaving .game-board,
 .leaving .game-status {
-  transform: translateX(-100%);
+  transform: translateX(-100vw);
   transition: transform var(--ms-slide) ease-in;
 }
 
@@ -1151,8 +1278,8 @@ button.small {
 /* A card with text and buttons; the stats sit at the bottom, so the board stays in view */
 .game-card {
   position: absolute;
-  left: 0;
-  right: 0;
+  left: var(--side);
+  right: var(--side);
   bottom: 0;
   padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
   text-align: center;
@@ -1458,6 +1585,7 @@ a.game-button {
 .screen-top {
   flex: none;
   display: grid;
+  padding: 0 var(--side);
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   height: 52px;
@@ -1508,7 +1636,7 @@ a.game-button {
 .home .screen-top {
   display: flex;
   justify-content: space-between;
-  padding: 0 8px 0 18px;
+  padding: 0 calc(8px + var(--side)) 0 calc(18px + var(--side));
   font-size: 18px;
 }
 
@@ -1640,7 +1768,106 @@ a.game-button:active,
   from { opacity: 0; transform: translateY(-14px) scale(1.2); }
 }
 
-/* Level grid: one page per pack, swiped sideways */
+/* The level menu: a row per pack, with how much of it is solved */
+.pack-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 0 16px 16px;
+  touch-action: pan-y;
+  overscroll-behavior: none;
+}
+
+.pack-list h2 {
+  margin: 10px 0 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 18px;
+  color: var(--pack);
+}
+
+.pack-list h2 small {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.pack-rows {
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.pack-row {
+  display: grid;
+  grid-template-columns: 76px 1fr 72px 8px;
+  align-items: center;
+  gap: 10px;
+  height: clamp(40px, 4.7dvh, 48px); /* the whole menu fits on most iPhones */
+  padding: 0 14px;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.pack-row + .pack-row {
+  border-top: 1px solid var(--border);
+}
+
+.pack-row:active {
+  background: color-mix(in srgb, var(--pack) 12%, var(--surface));
+}
+
+.pack-row strong {
+  font-size: 17px;
+  color: var(--text);
+}
+
+.pack-bar {
+  height: 6px;
+  overflow: hidden;
+  background: var(--border);
+  border-radius: 3px;
+}
+
+.pack-bar::before {
+  content: '';
+  display: block;
+  width: calc(var(--part) * 100%);
+  height: 100%;
+  background: var(--pack);
+  border-radius: 3px;
+}
+
+.pack-count {
+  font-size: 15px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The levels of one pack: a page per difficulty, swiped sideways */
+.pack .star-count {
+  justify-self: end;
+  padding-right: 16px;
+  font-size: 15px;
+}
+
+.pack .segmented {
+  flex: none;
+  width: calc(100% - 28px);
+  max-width: 460px;
+  margin: 4px auto 6px;
+}
+
+.pack .segmented button {
+  min-height: 40px;
+  transition: background-color 150ms ease;
+}
+
 .level-pages {
   flex: 1;
   min-height: 0;
@@ -1662,24 +1889,7 @@ a.game-button:active,
   scroll-snap-stop: always;
   display: flex;
   flex-direction: column;
-  padding: 4px 14px 0;
-}
-
-.level-page h2 {
-  width: 100%;
-  max-width: 460px;
-  margin: 0 auto 10px;
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding: 0 4px;
-  font-size: 26px;
-  color: var(--pack);
-}
-
-.level-page .star-count {
-  font-size: 17px;
-  color: var(--text);
+  padding: 6px 14px max(16px, env(safe-area-inset-bottom));
 }
 
 .tiles {
@@ -1762,39 +1972,6 @@ a.game-button:active,
 .small-stars .earned {
   fill: var(--gold);
   stroke: var(--gold);
-}
-
-.dots {
-  flex: none;
-  display: flex;
-  justify-content: center;
-  padding: 6px 0 10px;
-}
-
-.dots button {
-  width: 32px;
-  height: 44px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  background: none;
-  border: 0;
-}
-
-.dots button::before {
-  content: '';
-  width: 9px;
-  height: 9px;
-  background: var(--text-muted);
-  opacity: 0.45;
-  border-radius: 5px;
-  transition: width 200ms ease;
-}
-
-.dots button[aria-current='true']::before {
-  width: 22px;
-  background: var(--pack);
-  opacity: 1;
 }
 
 @keyframes tile-pulse {
@@ -1946,7 +2123,7 @@ a.game-button:active,
   font-size: 16px;
 }
 
-:is(.settings, .pause) .segmented button[aria-pressed='true'] {
+:is(.settings, .pause, .pack) .segmented button[aria-pressed='true'] {
   color: var(--on-pack);
   background: var(--pack);
 }
@@ -2069,6 +2246,16 @@ a.game-button:active,
   margin-top: 14px;
 }
 
+/* One big button above the other */
+.game-card-buttons.stacked {
+  grid-auto-flow: row;
+  margin-top: 16px;
+}
+
+.stacked .tickets {
+  margin-left: 4px;
+}
+
 /* The menu during a level */
 .pause {
   display: grid;
@@ -2143,7 +2330,7 @@ a.game-button:active,
     animation-name: fade-in;
   }
 
-  .dots button::before {
+  .pack .segmented button {
     transition: none;
   }
 }
@@ -2247,6 +2434,16 @@ a.game-button:active,
 
 .hint-dark {
   fill: var(--dim);
+}
+
+.hint-line {
+  fill: var(--accent);
+  fill-opacity: 0.22;
+  animation: glow-soft 2000ms ease-in-out infinite alternate;
+}
+
+@keyframes glow-soft {
+  to { fill-opacity: 0.4; }
 }
 
 .hint-empty {
@@ -2439,8 +2636,9 @@ a.game-button:active,
 }
 
 .overall-main dd {
-  font-size: 32px;
+  font-size: min(32px, 7vw);
   line-height: 1.2;
+  white-space: nowrap;
 }
 
 .overall-main .star-icon {

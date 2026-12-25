@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { HEARTS, TICKETS } from '../data/config'
+import { TICKETS } from '../data/config'
 import { Tickets } from './icons'
 
 /** A question in the middle of the screen; the rest gets darker. */
@@ -20,25 +20,16 @@ interface OutOfHeartsProps {
   onRetry: () => void
 }
 
-/** Shown when the last heart is gone (SPEC §4.3), once it has broken. New hearts cost tickets. */
+/** Shown when the last heart is gone (SPEC §4.3), once it has broken. The two buttons say it all: with too few tickets, it is `8/10`. */
 export function OutOfHeartsCard({ tickets, onKeepGoing, onRetry }: OutOfHeartsProps) {
   const price = tickets === undefined ? 0 : TICKETS.keepGoing
   const enough = price === 0 || tickets! >= price
   return (
     <Dialog name="Out of hearts" late>
       <h2>Out of hearts</h2>
-      <p>Start over, or keep your board and go on with {HEARTS} new hearts. Then you can earn 1 star at most.</p>
-      {price > 0 && (
-        <p>
-          You have <Tickets count={tickets!} />
-          {enough ? '.' : ', and new hearts cost '}
-          {!enough && <Tickets count={price} />}
-          {!enough && '.'}
-        </p>
-      )}
-      <div className="game-card-buttons">
+      <div className="game-card-buttons stacked">
         <button type="button" className="game-button" disabled={!enough} onClick={onKeepGoing}>
-          Keep going {price > 0 && <Tickets count={price} />}
+          Keep going {price > 0 && <Tickets count={enough ? price : tickets!} of={enough ? undefined : price} />}
         </button>
         <button type="button" className="game-button main" onClick={onRetry}>
           Retry
