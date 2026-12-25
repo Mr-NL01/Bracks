@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
+import { DAILY_DAYS } from '../data/daily'
 import { PACKS } from '../data/levels'
 import { makeBackup, readBackup } from './backup'
 import { readSave } from './save'
@@ -17,10 +18,11 @@ it('gives back everything that was in it', async () => {
 
 it.each([
   ['the Journey', PACKS.slice(0, 1), 4000],
-  ['all 1,100 levels', PACKS, 40_000],
+  ['all 1,100 levels and a year of daily puzzles', PACKS, 40_000],
 ])('stays short enough for one message, also with %s solved', async (_, packs, most) => {
   const levels = Object.fromEntries(packs.flatMap((p) => p.ids).map((id, i) => [id, { stars: 1 + (i % 3), bestTimeMs: 61_234 + i * 7919, bestScore: 900 + ((i * 337) % 2000) }]))
-  expect((await makeBackup({ ...save, levels, games: {} }, at)).length).toBeLessThan(most)
+  const solved = Object.fromEntries((packs === PACKS ? DAILY_DAYS : []).map((day, i) => [day, { stars: 1 + (i % 3), bestTimeMs: 51_234 + i * 6841, bestScore: 700 + ((i * 337) % 2000), onDay: i % 4 > 0 }]))
+  expect((await makeBackup({ ...save, levels, games: {}, daily: { solved, games: {} } }, at)).length).toBeLessThan(most)
 })
 
 it('survives messaging apps: other words around it, and new lines in it', async () => {

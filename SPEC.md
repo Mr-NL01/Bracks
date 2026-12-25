@@ -2,7 +2,7 @@
 
 > **Bracks** (tracks + Bram) is a relaxing logic puzzle about laying a railway. The player uses number clues to work out where the track runs.
 >
-> Status: **built up to step 19** of [PLAN.md](PLAN.md), last checked against the game on 2026-12-24 · Repo: `github.com/Mr-NL01/Bracks` · Address: `brackss.netlify.app`
+> Status: **version 1.0**, all 21 steps of [PLAN.md](PLAN.md); last checked against the game on 2026-12-25 · Repo: `github.com/Mr-NL01/Bracks` · Address: `brackss.netlify.app`
 
 This file says what the game **is now**. Parts that are planned but not built yet say so, with their step. Why something changed is in the decisions log (§14).
 
@@ -16,12 +16,12 @@ This file says what the game **is now**. Parts that are planned but not built ye
 | **Platform** | Web app / PWA: plays in the browser and installs to the iPhone home screen, works offline |
 | **Orientation** | Portrait only on phones; also works on tablet and desktop, in both directions: the bars, the cards and the landscape stay in a column of at most 640 px, and cells are at most 60 px. An iPhone app can't lock its direction, so a phone on its side shows "Turn your phone upright" and the clock stops |
 | **Language** | English only |
-| **Session length** | About 1 to 12 minutes per level (8×8 → 12×16) |
+| **Session length** | About 1 to 12 minutes per level (6×6 → 12×16) |
 | **Business model** | None: no ads, no shop, no accounts |
 | **Audio** | None in v1 |
 | **Not included** | Multiplayer, leaderboards, fake social stats ("68% of players…"), ads, mascots |
 | **Endless mode** | New levels generated on the phone, in the size and difficulty you choose (§6.4) |
-| **Coming** | Daily puzzle (PLAN step 21) |
+| **Daily puzzle** | A new one every day, each day of the week its own kind, with a streak (§6.5) |
 | **Later** | Bridges, portals, sound (§13) |
 
 **Design pillars**
@@ -172,7 +172,7 @@ Details that matter:
   - Start with **5 tickets**.
   - Earn **+1 ticket for every 3 new stars** (stars counted once per level, at your best result).
   - **+3 tickets bonus** for solving all 25 levels of a page: a part of the Journey, or one difficulty of a size.
-  - Stars from Endless count as well (§6.4), so there is always a way to get more.
+  - Stars from Endless (§6.4) and the daily puzzles (§6.5) count as well, so there is always a way to get more.
   - All numbers live in `TICKETS` in `src/data/config.ts`, so they are easy to tune.
 
 ---
@@ -269,12 +269,13 @@ Design decisions:
 
 ### 6.3 Level select
 
-- Home stays minimal: **Continue** is the big button; below it **Levels**, **Endless** (§6.4) and **Your stats**.
+- Home stays minimal: first the card of the **daily puzzle** (§6.5), then the button to the levels, and below it **Levels**, **Endless** (§6.4) and **Your stats**.
+- The button to the levels says what it does: **Continue** for an unfinished level, **Next level** for a new one. It is the big coloured button once the daily puzzle of today is solved. Only one button on Home ever says *Play*.
+- It goes on with the level you opened last, in any pack, until it is solved. Then it is the next one on that page, then the next page, then the next pack in the menu. Every unfinished level is kept, so opening another one loses nothing.
 - **Levels** opens the level menu: a row per pack with its name, a bar, and how many levels are solved (*31 / 100*). The four parts of the Journey each have a row of their own.
 - A row opens the pack: **4 pages, each a 5 × 5 grid of 25 tiles**. Swipe, or tap a name at the top: Easy, Medium, Hard, Expert, or the parts of the Journey. The stars of that page are in the corner (*61/75 ★*).
 - Each tile shows the level number, its stars and its best time. Solved tiles can be replayed. **Every page is open from the start**; the levels on it unlock in order. The next one pulses, later ones are dimmed with a small lock.
 - A pack opens on the page of the level you played last, or else on a page that was started. Going back from a level shows the page of that level.
-- **Continue** goes on with the level you opened last, in any pack, until it is solved. Then it is the next one on that page, then the next page, then the next pack in the menu. Every unfinished level is kept, so opening another one loses nothing.
 - During a level, the size and the difficulty are below its number (*10×12 · Hard*).
 
 ### 6.4 Endless mode
@@ -295,6 +296,39 @@ As built (steps 16 and 20):
 - The next level is made while you choose or play, so **Play** and **Next level** mostly start at once. On a test computer most levels take less than half a second, and the biggest and hardest ones a few seconds. After 8 seconds the best level so far is good enough (`ENDLESS` in `src/data/config.ts`).
 - Levels that turn out dull (§7.2 step 6) are made again, unless the sliders ask for it, such as many straights.
 
+### 6.5 Daily puzzle
+
+One puzzle for every date, from **1 December 2026** on, the same for everyone. It is there without internet, because all of them are made in advance and are part of the app.
+
+**The week**: every day has its own kind of level, with its own settings for the generator, so it is something else than the other levels. It gets harder towards Sunday.
+
+| Day | Kind | What is special | Size | Difficulty |
+|---|---|---|---|---|
+| Monday | Quick start | small, to warm up | 6×6, 7×7 | Easy |
+| Tuesday | Winding road | curves everywhere | 8×8, 9×9 | Easy |
+| Wednesday | Full house | track on at least 80 % of the board | 8×8 | Medium |
+| Thursday | Express line | straights of 7 cells and longer | 10×10, 9×12 | Medium |
+| Friday | Blank map | no given pieces | 8×8, 9×9, 8×10 | Medium |
+| Saturday | Long haul | a big board | 10×12 | Medium |
+| Sunday | Brain teaser | the hardest of the week | 9×9, 10×10 | Hard |
+
+- Nothing bigger than 10×12 and no Expert, so everyone in the family can keep a streak.
+- It plays like any other level: timer, hearts, hints, stars and the stats card. **The stars earn tickets** (§4.6), but don't count in the number of stars on Home.
+
+**The streak**
+- A puzzle counts for the streak only when it is solved **on its own date**, by the date of the phone. When midnight comes while you play, it still counts.
+- Mistakes, hints and starting over don't matter for the streak. A day without a solved puzzle ends it; the best streak is kept.
+- **Every older puzzle can still be played** and earns stars, but doesn't change the streak. Later dates are closed.
+
+**On Home**: a card with the kind, the size, the streak, the days of this week, and a wide **Play** button (**Resume** with the time when it was started). The flame is grey until the puzzle of today is solved. After that the button is gone, and the card shows the stars and how long until the next one. New players first see level 1; the card comes when the tutorial is done or skipped, or after three solved levels. Until then *Daily puzzle* is a button like the others.
+
+**The calendar** opens by tapping the card: the streak, the best streak, how many are solved, and a page per month. A flame is a puzzle solved on its date, a tick one solved later. Tap a date to see its puzzle and play it.
+
+As built (step 21):
+- The kinds are recipes in `src/data/dailyKinds.ts`: sizes, difficulty score, generator settings, and what a level needs to be a good example. A new kind, or another week, only needs a recipe there.
+- `npm run daily` makes the levels, a few minutes for a year, and `npm run daily -- --to 2028-12-31` adds a year. There are puzzles up to and including 31 December 2027. After the last one, Home shows only the button to the calendar, and the streak stays as it was.
+- No puzzle is the same as another one or as any of the 1,100 levels, also not mirrored or turned, and at most 70 % of its route is the same as that of any other level. A test checks all of them, like the other levels.
+
 ---
 
 ## 7. Level design and generation (the hard part)
@@ -303,7 +337,7 @@ Levels are **generated by a program, checked by two solvers, and graded automati
 
 ### 7.1 What makes a valid level
 
-1. A grid `W×H` (8 ≤ W ≤ 12, 8 ≤ H ≤ 16), an **entrance** and an **exit** on the border.
+1. A grid `W×H` (6 ≤ W ≤ 12, 6 ≤ H ≤ 16; smaller than 8 only in the daily puzzle), an **entrance** and an **exit** on the border.
 2. A single **simple path** between them (no revisits, no branches).
 3. Row/column **clues** = the number of path cells per line (they follow directly from the path).
 4. A small set of **given pieces**.
@@ -322,7 +356,7 @@ seed ─▶ 1. make path ─▶ 2. clues ─▶ 3. add givens until unique ─�
 3. **Make it unique.** Run the logic solver (§7.3) without guessing. Where it gets stuck, add the true piece of an undecided cell as a given. Repeat until logic alone decides every cell. This also proves there is exactly 1 solution, and that it can be reached by reasoning (§7.1 point 6).
 4. **Minimise givens.** Try removing each given (random order). Keep the removal if logic alone still solves the level. Fewer givens make a harder, more elegant puzzle. Early levels keep a few extra givens on purpose.
 5. **Grade.** Run the human-style rule solver (§7.4). Record which techniques it needed and how many steps. If it gets stuck (would need guessing), reject the level, or add a given and retry.
-6. **Quality filter.** Reject boring levels: too many long straights, almost no turns, coverage too low/high, all clues identical, entrance and exit too close, or **more than 1 empty line** (a row or column with a 0; the route maker already guarantees this), or **more than 11 % of all cells given** (it looks half finished when you open it), or **less than 34 % of all cells left to lay track in** (too little to do).
+6. **Quality filter.** Reject boring levels: too many long straights, almost no turns, coverage too low/high, all clues identical, entrance and exit too close, or **more than 1 empty line** (a row or column with a 0; the route maker already guarantees this), or **more than 11 % of all cells given** (it looks half finished when you open it), or **less than 34 % of all cells left to lay track in** (too little to do). The daily puzzles leave out some of these rules on purpose: a level that is almost full or has very long straights is just what that day is about (§6.5).
 
 Output per level (JSON):
 
@@ -410,6 +444,7 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
             │        └─▶ Pause menu (resume · home · restart · dark mode · reduced motion)
             ├─▶ Levels (all packs) ─▶ Pack (4 pages × 25) ─▶ Game
             ├─▶ Endless: choose size and difficulty (§6.4) ─▶ Game
+            ├─▶ Daily puzzle (§6.5): today ─▶ Game, or the calendar ─▶ Game
             ├─▶ Your stats
             └─▶ Settings
 ```
@@ -417,16 +452,17 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
 | Screen | Contents |
 |---|---|
 | **Splash** | Logo animates in (rails draw left → right, sleepers drop in) and fades into Home. Under 1.5 s. |
-| **Home** | Bracks logo (animated rails underline), in a phone browser a tip to install the game first (until it is closed), big **Continue** button with the level, size and difficulty, **Levels**, **Endless** and **Your stats** buttons, ticket + star counters, settings cog. Clean and typographic, with no characters. |
+| **Home** | Bracks logo (animated rails underline), in a phone browser a tip to install the game first (until it is closed; one line that leads to Settings once the card is there), the card of the **daily puzzle** (§6.5), the button to the next or unfinished level with its size and difficulty (§6.3), **Levels**, **Endless** and **Your stats** buttons, ticket + star counters, settings cog. Clean and typographic, with no characters. |
 | **Levels** | §6.3: a row per pack, in the groups Journey, Square and Tall, with a bar and how many levels are solved. |
 | **Pack** | §6.3: 4 pages × 25 tiles (5 × 5), with stars and best time. |
+| **Daily puzzle** | §6.5: the streak, and a calendar with every puzzle so far. |
 | **Game** | Top bar: back · Level N with the board size below it · **timer** · pause. Second row: hearts · progress bar · score. Board with clues. Under the board: **Undo** and **Hint** with the number of tickets; Hint opens the choice between Smart Hint and Reveal (§5). |
 | **Pause menu** | Opens with the pause button in a level; the clock stops. Resume, Home, Restart (right away, without asking; not during the tutorial), dark mode and reduced motion. In Endless also Change level. Nothing about the whole game, such as reset progress. |
 | **Level stats** | §9.4: short stats card + **Next level**. |
-| **Your stats** | Overall: levels solved, total stars, 3-star rate, total play time, hints used, best combo, track laid, and the average best time per board size. Endless has its own part (§6.4). Opens from Home. |
+| **Your stats** | Overall: levels solved, total stars, 3-star rate, total play time, hints used, best combo, track laid, and the average best time per board size. The daily puzzles (§6.5) and Endless (§6.4) have their own part. Opens from Home. |
 | **Settings** | Dark mode (**auto** = follow system, default / light / dark), reduced motion, replay tutorial, backup (§11), reset progress (with confirm), the version. In a phone browser also how to install the game; in previews also Debug. Opens only from Home. |
 
-Every screen fills the phone exactly. Only long lists scroll (Settings, Your stats, and Levels on a small phone), and nothing bounces when you pull it.
+Every screen fills the phone exactly. Only long lists scroll (Settings, Your stats, and Levels and the calendar on a small phone), and nothing bounces when you pull it.
 
 ---
 
@@ -503,10 +539,11 @@ A short card, readable in about 3 seconds:
 - As built (step 11): the level's name and size stay in the top bar, so they are not repeated on the card.
 - **New best!** badge only appears when replaying and beating a previous time.
 - Tickets earned (if any) stand behind the score, such as *+1 🎟*. The +3 for finishing 25 levels is part of that number.
+- A daily puzzle (§6.5) also shows the streak, such as *5 days in a row*, and goes back to Home or the calendar instead of on to a next level.
 
 ### 9.5 Screen transitions
 
-- **Home → Game**: the Continue button expands into the board (shared-element style). Cells cascade in diagonally, clues fade in afterwards.
+- **Home → Game**: the button you tap (Play, Continue or Next level) expands into the board (shared-element style). Cells cascade in diagonally, clues fade in afterwards.
 - **Stats → Next level**: the stats card slides away left; the new board builds in from the right with the cell cascade.
 - **Levels → Game**: the tapped tile zooms into the board.
 - Sheets slide up from the bottom. Questions (Out of hearts, reset progress) spring up in the middle of the screen, which gets a bit darker behind them.
@@ -544,6 +581,11 @@ A short card, readable in about 3 seconds:
 - Icon and launch screens are drawn by `tools/icons.cjs`; a new iPhone screen size goes in `tools/launch.json`.
 - On an iPhone the installed app has its own storage: progress made in Safari only moves along with a backup code (§11). A tip on Home says to install first (step 18).
 
+**The main site** (version 1.0)
+- Only a merge with `[release]` in the pull request title updates it, for 15 Netlify credits; the free plan has 300 a month. Playing costs almost nothing: about 0.3 MB on the first visit and with every new version, and hardly anything after that. When the credits run out, Netlify takes the site offline until the next billing period. Installed games keep working then, because they don't need internet.
+- On its free plan, Netlify adds a small *Powered by Netlify* badge in the bottom right corner of the main site. It would cover the Hint button, so every screen leaves that strip free while the badge is there (`--bottom` in `app.css`).
+- A message with the address shows the name, a short line and the icon (`index.html`).
+
 **Code layout**
 
 ```
@@ -554,12 +596,14 @@ A short card, readable in about 3 seconds:
   /board       SVG board, pieces, gestures, zoom, light run
   /ui          screens, save, theme (theme.css, app.css)
   /ui/saves    a save of every released version, for the tests
-  /data        levels.json (Journey), packs.json, pool.json, picks.json, tutorial, config.ts (tunable numbers)
+  /data        levels.json (Journey), packs.json, daily.json, dailyKinds.ts (recipes), pool.json, picks.json, tutorial,
+               config.ts (tunable numbers)
 /tools
   generate.ts  makes levels on the command line (npm run gen)
   pool.ts      makes the candidate pool (npm run pool)
   levels.ts    picks and orders the Journey (npm run levels)
   packs.ts     makes the packs per size (npm run packs)
+  daily.ts     makes the daily puzzles (npm run daily)
   icons.cjs    draws the app icon and launch screens
 ```
 
@@ -590,13 +634,15 @@ The **engine, solver and generator have no UI dependencies**, so the game, the g
   stats: { totalTimeMs, hintsUsed, trackLaid, bestCombo },   // added up over all games, also unfinished ones and replays (step 15)
   endless: { played: number, stars: number, bestTimeMs: { "10×12 3": number },   // by size and difficulty 1 to 4 (step 20)
              now: { level, key, game, stars } | null, next: { level, key } | null },   // the level itself is saved too; `key` = its settings
+  daily: { solved: { "2026-12-25": { stars, bestTimeMs, bestScore, onDay: boolean } },   // by date; `onDay` = counts for the streak (step 21)
+           games: { [id]: ... } },   // unfinished ones, by level id
 }
 ```
 
 As built (step 12): one entry `bracks` in `localStorage`, written after every move and when the app goes to the background. Damaged parts are left out, the rest stays. Results belong to the level itself, not to its number. Every web address has its own storage: progress in a preview does not move to the main site.
 
 **Updates never cost progress** (step 18). The rules for every version after 1.0:
-- Released levels never change or move; new levels come after them in their pack, or in a new pack. `npm run levels -- --lock` puts a mark of each one, in every pack, in `src/data/released.json`, just before a release. From then on a test compares them, and `npm run levels` and `npm run packs` refuse to change them. Nothing is locked before the go-live (step 21).
+- Released levels never change or move; new levels come after them in their pack, or in a new pack. `npm run levels -- --lock` puts a mark of each one, in every pack, in `src/data/released.json`, just before a release. From then on a test compares them, and `npm run levels` and `npm run packs` refuse to change them. The daily puzzles are locked by date, 90 days ahead (`DAILY` in `src/data/config.ts`); later ones can still change in a next version. Locked since version 1.0; run it again before every release, for new levels and the next daily puzzles.
 - `src/ui/saves/` has a save as every released version wrote it, and a test reads them all. When the saved data changes: add a file, never edit one.
 - Before a new version touches the save, it keeps a copy (`bracks-before`) of how the last version left it. The copy is used when the save can't be read.
 - The address of the game must stay the same: another address starts with an empty storage.
@@ -632,6 +678,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
   - *Rocks*: blocked cells.
   - *Two routes*: two separate railways with their own entrances.
 - Purist mode (no instant checking).
+- Tickets for a streak, such as 3 for every 7 days in a row.
 - Track style themes unlocked with stars.
 - Native iOS port, if wanted.
 
@@ -681,6 +728,9 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-25 | Tablets and computers: the bars, the cards and the landscape no longer stretch over the whole screen, and small boards get bigger. The help for a stuck player comes after 15 and 30 seconds, was 20 and 40 (step 19 playtest) |
 | 2026-12-25 | Better Endless: you choose a size and a difficulty in Endless itself, and it is remembered. The sliders move from Settings to Advanced there; look-ahead is now simply Expert. Best times are kept per size and difficulty. Its stars earn tickets by the same rule as other levels: 3 stars is 1 ticket (step 20) |
 | 2026-12-25 | One swipe can change several complete pieces: a finger that goes on from a complete piece into another cell with track did mean it, so that piece changes too. Stopping or going back there still changes nothing (step 20 playtest) |
+| 2026-12-25 | Daily puzzle: made in advance instead of on the phone, so every one is checked against all other levels. Every day of the week has its own kind, from small and easy to hard, at most 10×12. From 1 December 2026; older ones stay open, but only a puzzle solved on its own date counts for the streak (step 21) |
+| 2026-12-25 | The daily puzzle comes first on Home, in a compact card without a picture of the board. The button to the levels says Continue or Next level, so there is never more than one Play (step 21) |
+| 2026-12-25 | Version 1.0, for family. All levels are locked, and the daily puzzles up to 25 March 2027. A link to the game shows its name and icon in a message, and nothing ends up under the badge that Netlify puts on free sites. A streak earns no tickets for now (step 21) |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).
 
@@ -690,5 +740,5 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 
 - All work happens in **Claude Code on the web** (cloud sessions on the GitHub repo); nothing needs to run on a computer at home.
 - Each step of [PLAN.md](PLAN.md) runs in its own session on its own branch and is delivered as a **pull request**. You review on GitHub (also works on your phone) and merge.
-- Every pull request gets a **Netlify preview link** to test on the iPhone before merging; a merge to `main` updates the main Netlify address only if the pull request title has `[release]` (next: the go-live in step 21).
+- Every pull request gets a **Netlify preview link** to test on the iPhone before merging; a merge to `main` updates the main Netlify address only if the pull request title has `[release]` (last: version 1.0).
 - The two reference videos stay local and out of the repo; this spec contains everything needed from them.

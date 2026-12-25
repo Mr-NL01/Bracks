@@ -14,6 +14,8 @@ body,
 /* Where the screen starts, below the notch */
 :root {
   --top: env(safe-area-inset-top);
+  /* Where it ends, above the home bar */
+  --bottom: env(safe-area-inset-bottom);
   /* Tablets and computers: bars and cards stay in a column in the middle, with this much left on both sides */
   --side: max(0px, (100vw - 640px) / 2);
 }
@@ -22,6 +24,18 @@ body,
 @media (display-mode: standalone) {
   :root {
     --top: calc(env(safe-area-inset-top) + 32px);
+  }
+}
+
+/* On its free plan, Netlify puts a badge in the bottom right corner of the main site: nothing may end up under it */
+@media (max-width: 1050px) {
+  :root:has(#nl-badge-frame) {
+    --bottom: 64px;
+  }
+
+  /* There is room for it here already */
+  :root:has(#nl-badge-frame) .home .home-buttons {
+    padding-bottom: 6px;
   }
 }
 
@@ -51,7 +65,7 @@ body {
   max-width: 560px;
   margin: 0 auto;
   padding: max(12px, var(--top)) max(12px, env(safe-area-inset-right))
-    max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    max(24px, var(--bottom)) max(12px, env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -279,7 +293,7 @@ button.small {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+  padding: 8px 0 max(8px, var(--bottom));
   background: var(--bg);
 }
 
@@ -379,7 +393,7 @@ button.small {
   background: radial-gradient(closest-side, color-mix(in srgb, var(--pack) 12%, var(--bg)), var(--bg));
   display: flex;
   flex-direction: column;
-  padding: var(--top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: var(--top) env(safe-area-inset-right) var(--bottom) env(safe-area-inset-left);
   touch-action: none; /* only the lists inside scroll */
   user-select: none;
   -webkit-user-select: none;
@@ -1081,7 +1095,7 @@ button.small {
   display: grid;
   align-items: end;
   justify-items: center;
-  padding: 0 0 calc(20px + env(safe-area-inset-bottom));
+  padding: 0 0 calc(20px + var(--bottom));
   font: inherit;
   font-size: 15px;
   color: var(--text-muted);
@@ -1281,7 +1295,7 @@ button.small {
   left: var(--side);
   right: var(--side);
   bottom: 0;
-  padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+  padding: 18px 18px calc(18px + var(--bottom));
   text-align: center;
   background: var(--surface);
   border-top: 1px solid var(--border);
@@ -1503,7 +1517,7 @@ a.game-button {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+  padding: 14px 16px calc(14px + var(--bottom));
   background: var(--surface);
   border-top: 1px solid var(--border);
   border-radius: 16px 16px 0 0;
@@ -1575,7 +1589,7 @@ a.game-button {
   display: flex;
   flex-direction: column;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--pack) 12%, var(--bg)), var(--bg));
-  padding: var(--top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: var(--top) env(safe-area-inset-right) var(--bottom) env(safe-area-inset-left);
   touch-action: none; /* only the lists inside scroll */
   user-select: none;
   -webkit-user-select: none;
@@ -1684,9 +1698,7 @@ a.game-button {
   grid-template-columns: 1fr 1fr;
 }
 
-/* Levels and Endless next to each other, the rest over the whole width */
-.home-buttons > :first-child,
-.home-buttons > :last-child,
+.home-buttons > .wide,
 .home-buttons.all > * {
   grid-column: 1 / -1;
 }
@@ -1695,6 +1707,21 @@ a.game-button {
   height: 54px;
   font-size: 18px;
   border-radius: 27px;
+}
+
+/* The next level, as long as the daily puzzle has the big button */
+.home-buttons .next-up {
+  height: 60px;
+  place-content: center;
+  line-height: 1.15;
+  border-radius: 30px;
+  font-variant-numeric: tabular-nums;
+}
+
+.next-up span {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
 .big-button {
@@ -1716,6 +1743,7 @@ a.game-button {
 }
 
 .big-button:active,
+.daily-play:active,
 .tile:active,
 a.game-button:active,
 .game-button:active {
@@ -1727,6 +1755,406 @@ a.game-button:active,
   text-align: center;
   font-size: 20px;
   font-weight: 700;
+}
+
+/* The daily puzzle (SPEC §6.5): the card on Home */
+.home:has(.daily-card) .logo h1 {
+  font-size: 62px;
+}
+
+.home:has(.daily-card) .logo svg {
+  width: 196px;
+}
+
+.daily-card {
+  flex: none;
+  display: grid;
+  gap: 12px;
+  width: min(100% - 48px, 360px);
+  margin: 0 auto 14px;
+  padding: 14px 18px 18px;
+  background: var(--surface);
+  border: 2px solid var(--pack);
+  border-radius: 26px;
+}
+
+.daily-about {
+  display: grid;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.daily-head,
+.daily-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-head h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.daily-head h2 i {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.daily-line strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.daily-line .small-stars svg {
+  width: 20px;
+  height: 20px;
+}
+
+.daily-line small {
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.streak {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--flame);
+  white-space: nowrap;
+}
+
+.flame {
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+  fill: var(--flame);
+}
+
+.flame-core {
+  fill: var(--shine);
+}
+
+/* Today is still open: the flame lights up when it is solved */
+.flame.out {
+  fill: var(--text-muted);
+}
+
+.flame.out .flame-core {
+  fill: var(--surface);
+}
+
+.icon.tick {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3.6;
+  stroke-linejoin: round;
+}
+
+.daily-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.daily-week > span {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.daily-week i {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+}
+
+.daily-week .later i {
+  color: var(--pack);
+}
+
+.daily-week .soon {
+  opacity: 0.6;
+}
+
+.daily-week .today {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.daily-week .today i {
+  border: 3px solid var(--pack);
+}
+
+.daily-week .on i {
+  color: var(--on-pack);
+  background: var(--pack);
+  border-color: var(--pack);
+}
+
+.daily-play {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  height: 54px;
+  font-size: 22px;
+  color: var(--on-pack);
+  text-decoration: none;
+  background: var(--pack);
+  border-radius: 27px;
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-play span {
+  font-size: 17px;
+}
+
+/* The daily puzzles on a calendar */
+.daily-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 0 18px 14px;
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: none;
+}
+
+.daily-list > * {
+  flex: none;
+}
+
+.daily-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.daily-numbers > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.daily-numbers dt {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.daily-numbers dd {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-month {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  margin: 8px 0 2px;
+  text-align: center;
+}
+
+.daily-month h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.daily-month button {
+  height: 44px;
+  padding: 0;
+  font: inherit;
+  font-size: 30px;
+  line-height: 1;
+  color: var(--text);
+  background: none;
+  border: 0;
+}
+
+.daily-month button:disabled {
+  opacity: 0.25;
+}
+
+/* On a small phone the rows get lower */
+.daily-list > .daily-grid {
+  flex: 0 1 auto;
+  min-height: 262px;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-template-rows: 20px;
+  grid-auto-rows: minmax(0, 50px);
+  gap: 6px;
+  text-align: center;
+}
+
+.daily-grid b {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--text-muted);
+}
+
+.day {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 0;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+}
+
+.day.closed {
+  color: var(--text-muted);
+  background: none;
+  opacity: 0.5;
+}
+
+.day.today {
+  color: var(--on-pack);
+  background: var(--pack);
+  border-color: var(--pack);
+}
+
+.day.on {
+  color: var(--text);
+  background: color-mix(in srgb, var(--flame) 16%, var(--surface));
+  border-color: color-mix(in srgb, var(--flame) 45%, var(--surface));
+}
+
+.day.later {
+  color: var(--text);
+  background: color-mix(in srgb, var(--pack) 13%, var(--surface));
+}
+
+.day.later .tick,
+.daily-legend .tick {
+  color: var(--pack);
+}
+
+.day[aria-pressed='true'] {
+  outline: 3px solid var(--pack);
+  outline-offset: 1px;
+}
+
+.daily-legend {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  margin: 10px 0;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.daily-legend .icon {
+  display: inline-block;
+  vertical-align: -3px;
+}
+
+.daily-pick {
+  display: grid;
+  grid-template-columns: clamp(80px, 24vw, 96px) 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 126px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+}
+
+.daily-pick .plain-board {
+  max-height: 104px;
+}
+
+.daily-pick > div {
+  display: grid;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-pick h3 {
+  margin: 0;
+  font-size: 20px;
+}
+
+@media (max-width: 380px) {
+  .daily-pick h3 {
+    font-size: 17px;
+    line-height: 22px;
+    white-space: nowrap;
+  }
+}
+
+.daily-pick small {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.daily-pick .daily-play {
+  flex-direction: column;
+  gap: 0;
+  min-width: 88px;
+  line-height: 1.1;
+}
+
+.daily-pick .daily-play strong {
+  font-size: 19px;
+}
+
+.daily-pick .daily-play span {
+  font-size: 14px;
+}
+
+.daily-result {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.daily-note {
+  min-height: 36px;
+  margin: 8px 6px 0;
+  font-size: 14px;
+  line-height: 18px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+/* The streak on the stats card */
+.game-card .stats-streak {
+  margin: 0 0 12px;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--flame);
+  animation: pop-in 420ms cubic-bezier(0.3, 1.9, 0.5, 1) calc(var(--ms-card) + 700ms) backwards;
 }
 
 /* The app opens: rails from left to right, sleepers drop in, and the logo makes room for the rest */
@@ -1751,6 +2179,7 @@ a.game-button:active,
 
 .intro .screen-top,
 .intro .install-tip,
+.intro .daily-card,
 .intro .home-buttons {
   animation: fade-in var(--ms-rest) ease-out var(--ms-logo) backwards;
 }
@@ -1889,7 +2318,7 @@ a.game-button:active,
   scroll-snap-stop: always;
   display: flex;
   flex-direction: column;
-  padding: 6px 14px max(16px, env(safe-area-inset-bottom));
+  padding: 6px 14px max(16px, var(--bottom));
 }
 
 .tiles {
@@ -2029,8 +2458,51 @@ a.game-button:active,
   margin: 0 auto 16px;
 }
 
-/* A small phone: room for the tip and all buttons */
+.install-tip.short {
+  padding: 0 44px 0 18px;
+}
+
+.install-tip.short a {
+  display: grid;
+  align-items: center;
+  height: 44px;
+  font-size: 16px;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* A small phone: room for the daily puzzle, the tip and all buttons */
+@media (max-height: 700px) {
+  .home:has(.daily-card) .home-buttons {
+    padding-bottom: 20px;
+  }
+}
+
 @media (max-height: 640px) {
+  .home:has(.daily-card) .home-buttons {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .home:has(.daily-card) .home-buttons .wide:last-child {
+    grid-column: auto;
+  }
+
+  .home:has(.daily-card) .home-buttons .game-button {
+    min-width: 0;
+    font-size: 16px;
+  }
+
+  .home:has(.daily-card):has(.install-tip) .daily-week,
+  :root:has(#nl-badge-frame) .home .daily-week {
+    display: none;
+  }
+
+  .home:has(.install-tip) .install-tip {
+    margin-bottom: 12px;
+  }
+
   .home:has(.install-tip) .logo h1 {
     font-size: 50px;
   }
@@ -2325,7 +2797,9 @@ a.game-button:active,
   .intro .logo-rail,
   .intro .screen-top,
   .intro .install-tip,
+  .intro .daily-card,
   .intro .home-buttons,
+  .stats-streak,
   .dialog .game-card {
     animation-name: fade-in;
   }
@@ -2575,6 +3049,23 @@ a.game-button:active,
   position: absolute;
   top: calc(var(--top) + 56px);
   z-index: 1;
+}
+
+/* With the daily puzzle, there is no empty place for it */
+.home:has(.daily-card) .update {
+  position: static;
+}
+
+@media (max-height: 760px) {
+  .home:has(.daily-card):has(.update) .install-tip {
+    display: none;
+  }
+}
+
+@media (max-height: 700px) {
+  .home:has(.daily-card):has(.update) .logo svg {
+    display: none;
+  }
 }
 
 /* Your stats (SPEC §8) */

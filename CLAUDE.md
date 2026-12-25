@@ -9,8 +9,9 @@ Bracks is a train-tracks logic puzzle, built as a web app / PWA for the iPhone f
 ## How we work
 - One step = one session = one branch = one pull request. Never push to `main` directly.
 - Netlify credits are limited: a merge only updates the main site if the pull request title has `[release]`.
-  Next one: step 21 (the go-live), or when the user asks. Previews are free.
-  Lock the levels first: `npm run levels -- --lock` (SPEC §11).
+  Only when the user asks for a release. Previews are free.
+- Family plays the main site since version 1.0. Before every release: set the version in `package.json`, lock the
+  levels (`npm run levels -- --lock`), and add a save of that version to `src/ui/saves` if the saved data changed (SPEC §11).
 - At the end of a step, tell the user what to test, following the step's **Test checkpoint** in PLAN.md.
 - In the same pull request, tick the step off in PLAN.md's status table (⬜ → ✅) once the user is happy.
 - If a decision changes, update SPEC.md and add a line at the end of its decisions log (§14).
@@ -35,4 +36,5 @@ Bracks is a train-tracks logic puzzle, built as a web app / PWA for the iPhone f
 - Run all four before pushing.
 - `npm run pool` · remake the candidate levels; `npm run levels` · pick and order the 100 of the Journey from them
 - `npm run packs` · remake the 1,000 levels per size (about 20 minutes)
+- `npm run daily -- --to 2028-12-31` · add daily puzzles up to that date (a few minutes per year)
 - `node tools/icons.cjs` · redraw the app icon and launch screens (needs Playwright)

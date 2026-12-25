@@ -13,11 +13,12 @@ import { fileURLToPath } from 'node:url'
 import { mark } from '../src/data/released'
 import released from '../src/data/released.json'
 import { DIFFICULTIES, SQUARE, TALL } from '../src/data/sizePacks'
-import { parseSolution, type Level } from '../src/engine/level'
+import type { Level } from '../src/engine/level'
 import { packLevel, unpackLevel } from '../src/engine/packed'
 import { validateLevel } from '../src/engine/validate'
 import { generateLevel } from '../src/generator/generate'
 import { boringReason, givenFlaws } from '../src/generator/quality'
+import { shape } from '../src/generator/shape'
 import type { Tier } from '../src/solver/techniques'
 
 const NEEDED = 25
@@ -38,17 +39,6 @@ function candidates(w: number, h: number, tier: Tier): Level[] {
     levels.push({ ...level, id: `${w}x${h}-${seed}` })
   }
   return levels
-}
-
-/** The same for a level and all its mirrored and turned versions. */
-function shape(l: Level): string {
-  let grid = parseSolution(l.solution, l.w, l.h).map((row) => row.map((p) => (p ? '#' : '.')))
-  const forms: string[] = []
-  for (let turn = 0; turn < 4; turn++) {
-    forms.push(grid.map((row) => row.join('')).join('/'), grid.map((row) => [...row].reverse().join('')).join('/'))
-    grid = grid[0]!.map((_, c) => grid.map((row) => row[c]!).reverse())
-  }
-  return forms.sort()[0]!
 }
 
 function run(job: string): Promise<Level[]> {

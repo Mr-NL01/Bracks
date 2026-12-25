@@ -92,6 +92,18 @@ export const ENDLESS = {
   rest: 500,
 }
 
+/** Daily puzzles (SPEC §6.5). */
+export const DAILY = {
+  /** The date of the first one. */
+  first: '2026-12-01',
+  /** The most that the route of one may have in common with that of any other level, also mirrored or turned. */
+  mostAlike: 0.7,
+  /** At a release, the puzzles of this many days ahead are locked too; later ones can still change. */
+  lockDays: 90,
+  /** `npm run daily -- --again` leaves the puzzles of today and this many days ahead alone. */
+  keepDays: 30,
+}
+
 /** New versions, in milliseconds: how often to look for one when the app is opened again, and how long switching may take. */
 export const UPDATES = { checkEvery: 30 * 60_000, patience: 4000 }
 

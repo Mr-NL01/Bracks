@@ -2,7 +2,8 @@
  * Picks and orders the 100 levels of the Journey from the pool, along the curve of SPEC §6.1.
  *
  *   npm run levels
- *   npm run levels -- --lock   # at a release: from then on these levels, and those of `npm run packs`, can't change or move
+ *   npm run levels -- --lock   # at a release: from then on these levels, those of `npm run packs`, and the daily puzzles
+ *                              # of `npm run daily` for the coming months, can't change or move
  *
  * Every place in the game asks for a size, a tier and a score. The best fitting level of the pool gets
  * it: approved ones first, and preferably none with many, clumped or lopsided given pieces. To swap a level, reject it in
@@ -13,9 +14,12 @@ import { fileURLToPath } from 'node:url'
 import picks from '../src/data/picks.json'
 import { JOURNEY, levelAt, PACKS } from '../src/data/levels'
 import raw from '../src/data/pool.json'
-import { mark } from '../src/data/released'
+import { DAILY } from '../src/data/config'
+import { DAILY_DAYS } from '../src/data/daily'
+import { dailyMark, mark } from '../src/data/released'
 import released from '../src/data/released.json'
 import { TUTORIAL_LEVELS } from '../src/data/tutorial'
+import { addDays, dayOf } from '../src/engine/calendar'
 import type { Level } from '../src/engine/level'
 import { clump, givenFlaws, lopsided } from '../src/generator/quality'
 
@@ -94,6 +98,9 @@ writeFileSync(out, `[\n${levels.map((l) => JSON.stringify(l)).join(',\n')}\n]\n`
 if (process.argv.includes('--lock')) {
   // The packs per size too: those are made by `npm run packs`.
   const marks = PACKS.map((pack) => [pack.key, (pack === JOURNEY ? levels : pack.ids.map((_, i) => levelAt({ pack, number: i + 1 }))).map(mark)])
+  // Later daily puzzles can still change in a next version: nobody has played those yet.
+  const until = addDays(dayOf(new Date()), DAILY.lockDays)
+  marks.push(['daily', DAILY_DAYS.filter((day) => day <= until || locks.daily?.some((m) => m.startsWith(day))).map(dailyMark)])
   writeFileSync(fileURLToPath(new URL('../src/data/released.json', import.meta.url)), `${JSON.stringify(Object.fromEntries(marks), null, 1)}\n`)
 }
 levels.forEach((l, i) => {

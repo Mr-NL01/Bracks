@@ -4,6 +4,8 @@ import { followAppearance } from './appearance'
 import { BackupPage } from './BackupPage'
 import { BoardListPage, BoardPage } from './BoardPages'
 import { PROGRESS } from './boardSamples'
+import { DailyLevelPage } from './DailyLevelPage'
+import { DailyPage } from './DailyPage'
 import { DebugPage } from './DebugPage'
 import { EndlessAdvancedPage } from './EndlessAdvancedPage'
 import { EndlessPage } from './EndlessPage'
@@ -25,6 +27,9 @@ function Screen({ route }: { route: string }) {
   if (route === '/endless' || route === '/endless/play') return <EndlessPage playing={route === '/endless/play'} />
   if (route === '/endless/advanced') return <EndlessAdvancedPage />
   if (route === '/stats') return <YourStatsPage />
+  if (route === '/daily') return <DailyPage />
+  const [, day] = /^\/daily\/(\d{4}-\d\d-\d\d)$/.exec(route) ?? []
+  if (day) return <DailyLevelPage day={day} />
   // "/levels/10x12" is a pack, "/level/10x12/37" a level in it, and "/level/37" one of the Journey.
   const [, place, key, number] = /^\/(levels?)\/(?:([a-z]+|\d+x\d+)\/?)?(\d+)?$/.exec(route) ?? []
   const pack = key ? PACKS.find((p) => p.key === key) : JOURNEY

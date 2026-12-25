@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { TICKETS } from '../data/config'
+import { dailyLevel, dailyOn } from '../data/daily'
 import { levelAt, LEVELS, PACKS, PAGE_SIZE, placeOf } from '../data/levels'
 import { TUTORIAL_LEVELS } from '../data/tutorial'
+import { dayOf, type Day } from '../engine/calendar'
 import { routeCells } from '../engine/route'
 import { parseLevel, type Level } from '../engine/level'
 import type { SavedGame } from '../engine/saved'
@@ -19,6 +21,18 @@ export interface LevelResult {
   stars: number
   bestTimeMs: number
   bestScore: number
+}
+
+export interface DailyResult extends LevelResult {
+  /** Solved on its own date: counts for the streak. */
+  onDay: boolean
+}
+
+export interface DailySave {
+  /** Solved daily puzzles, by date. */
+  solved: Record<Day, DailyResult>
+  /** Unfinished ones, by level id: so a game never ends up on another level. */
+  games: Record<string, SavedGame>
 }
 
 /** A level that was just solved. */
@@ -93,17 +107,20 @@ export interface Save {
   skipped: boolean
   stats: Totals
   endless: Endless
+  daily: DailySave
   settings: Settings
 }
 
 const NO_TOTALS: Totals = { totalTimeMs: 0, hintsUsed: 0, trackLaid: 0, bestCombo: 0 }
 const NO_ENDLESS: Endless = { played: 0, stars: 0, bestTimeMs: {}, now: null, next: null }
-const EMPTY: Save = { version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], skipped: false, stats: NO_TOTALS, endless: NO_ENDLESS, settings: { theme: 'auto', motion: 'auto', generator: DEFAULT_ENDLESS, tipClosed: false } }
+const NO_DAILY: DailySave = { solved: {}, games: {} }
+const EMPTY: Save = { version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], skipped: false, stats: NO_TOTALS, endless: NO_ENDLESS, daily: NO_DAILY, settings: { theme: 'auto', motion: 'auto', generator: DEFAULT_ENDLESS, tipClosed: false } }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const areNumbers = (...list: unknown[]) => list.every((v) => typeof v === 'number' && Number.isFinite(v))
 
 const isResult = (v: unknown): v is LevelResult => isObject(v) && areNumbers(v.stars, v.bestTimeMs, v.bestScore)
+const isDailyResult = (v: unknown): v is DailyResult => isResult(v) && typeof (v as Partial<DailyResult>).onDay === 'boolean'
 const isGame = (v: unknown): v is SavedGame =>
   isObject(v) &&
   typeof v.board === 'string' &&
@@ -201,6 +218,8 @@ export function readSave(raw: unknown): Save | null {
     skipped: raw.skipped === true,
     stats: isTotals(raw.stats) ? raw.stats : guessTotals(levels, games, spent),
     endless: readEndless(raw.endless),
+    // Before step 21 there were no daily puzzles.
+    daily: isObject(raw.daily) ? { solved: keep(raw.daily.solved, isDailyResult), games: keep(raw.daily.games, isGame) } : NO_DAILY,
     settings: {
       theme: THEMES.find((t) => t === settings.theme) ?? 'auto',
       motion: MOTIONS.find((m) => m === settings.motion) ?? 'auto',
@@ -300,10 +319,12 @@ export function replayTutorial(): void {
 export const totalStars = (save: Save): number =>
   Object.entries(save.levels).reduce((sum, [id, { stars }]) => sum + (placeOf(id) ? stars : 0), 0)
 
+export const dailyStars = (save: Save): number => Object.values(save.daily.solved).reduce((sum, { stars }) => sum + stars, 0)
+
 /** Tickets earned so far, with the ones everybody starts with (SPEC §4.6). */
 function earnedTickets(save: Save): number {
   const pages = PACKS.flatMap(({ ids, pages }) => pages.filter((_, p) => ids.slice(p * PAGE_SIZE, (p + 1) * PAGE_SIZE).every((id) => save.levels[id])))
-  return TICKETS.start + Math.floor((totalStars(save) + save.endless.stars) / TICKETS.starsPerTicket) + pages.length * TICKETS.pageBonus
+  return TICKETS.start + Math.floor((totalStars(save) + save.endless.stars + dailyStars(save)) / TICKETS.starsPerTicket) + pages.length * TICKETS.pageBonus
 }
 
 export const ticketCount = (save: Save): number => Math.max(0, earnedTickets(save) - save.spent)
@@ -327,20 +348,57 @@ export interface Outcome {
 
 const seconds = (ms: number) => Math.floor(ms / 1000)
 
+const bestOf = (old: LevelResult | undefined, { stars, time, score }: Solved): LevelResult => ({
+  stars: Math.max(old?.stars ?? 0, stars),
+  bestTimeMs: Math.min(old?.bestTimeMs ?? Infinity, time),
+  bestScore: Math.max(old?.bestScore ?? 0, score),
+})
+
+/** Compares the save of now with the one before this result. */
+const outcome = (before: Save, best: number | undefined, time: number): Outcome => ({
+  previous: best ?? null,
+  // Only better if you can see it: the screen shows whole seconds.
+  isBest: best !== undefined && seconds(time) < seconds(best),
+  tickets: earnedTickets(getSave()) - earnedTickets(before),
+})
+
+/** The totals with a level that was just solved. */
+function countSolved(game: SavedGame | null | undefined, result: Solved, pieces: number): Totals {
+  const stats = countPlay(game, { ...result, elapsed: Math.round(result.time) })
+  return { ...stats, trackLaid: stats.trackLaid + pieces }
+}
+
 /** Keeps the best of every result, and compares the time with the best one so far. */
 export function recordResult(id: string, result: Solved): Outcome {
   const before = getSave()
-  const { levels } = before
-  const old = levels[id]
-  const best: LevelResult = {
-    stars: Math.max(old?.stars ?? 0, result.stars),
-    bestTimeMs: Math.min(old?.bestTimeMs ?? Infinity, result.time),
-    bestScore: Math.max(old?.bestScore ?? 0, result.score),
-  }
-  const stats = countPlay(before.games[id], { ...result, elapsed: Math.round(result.time) })
-  update({ levels: { ...levels, [id]: best }, stats: { ...stats, trackLaid: stats.trackLaid + piecesOf(id) } })
-  // Only better if you can see it: the screen shows whole seconds.
-  return { previous: old?.bestTimeMs ?? null, isBest: !!old && seconds(result.time) < seconds(old.bestTimeMs), tickets: earnedTickets(getSave()) - earnedTickets(before) }
+  const old = before.levels[id]
+  update({ levels: { ...before.levels, [id]: bestOf(old, result) }, stats: countSolved(before.games[id], result, piecesOf(id)) })
+  return outcome(before, old?.bestTimeMs, result.time)
+}
+
+/** Keeps the unfinished game of a daily puzzle; null forgets it. */
+export function saveDaily(id: string, game: SavedGame | null): void {
+  const { daily } = getSave()
+  const { [id]: old, ...others } = daily.games
+  if (game) update({ daily: { ...daily, games: { ...others, [id]: game } }, stats: countPlay(old, game) })
+  else if (old) update({ daily: { ...daily, games: others } })
+}
+
+/**
+ * Like `recordResult`, for the puzzle of a date. It counts for the streak when it was solved on that date, also when
+ * midnight came while playing. Once it does, solving it again later doesn't change that.
+ */
+export function recordDaily(day: Day, result: Solved, at = Date.now()): Outcome {
+  const before = getSave()
+  const { daily } = before
+  const old = daily.solved[day]
+  const level = dailyLevel(dailyOn(day)!)
+  const onDay = old?.onDay || [at, at - result.time].some((time) => dayOf(new Date(time)) === day)
+  update({
+    daily: { ...daily, solved: { ...daily.solved, [day]: { ...bestOf(old, result), onDay } } },
+    stats: countSolved(daily.games[level.id], result, routeCells(level).length),
+  })
+  return outcome(before, old?.bestTimeMs, result.time)
 }
 
 /** Best times in Endless are kept for every size and difficulty. */
@@ -376,7 +434,6 @@ export function recordEndless(result: Solved): Outcome {
   const { w, h, difficulty } = now.level
   const key = endlessKey(`${w}×${h}`, difficulty?.tier ?? 1)
   const old = bestTimeMs[key]
-  const stats = countPlay(now.game, { ...result, elapsed: Math.round(result.time) })
   update({
     endless: {
       ...endless,
@@ -385,9 +442,9 @@ export function recordEndless(result: Solved): Outcome {
       bestTimeMs: { ...bestTimeMs, [key]: Math.min(old ?? Infinity, result.time) },
       now: { ...now, game: null, stars: Math.max(now.stars, result.stars) },
     },
-    stats: { ...stats, trackLaid: stats.trackLaid + routeCells(now.level).length },
+    stats: countSolved(now.game, result, routeCells(now.level).length),
   })
-  return { previous: old ?? null, isBest: old !== undefined && seconds(result.time) < seconds(old), tickets: earnedTickets(getSave()) - earnedTickets(before) }
+  return outcome(before, old, result.time)
 }
 
 export function changeSettings(change: Partial<Settings>): void {

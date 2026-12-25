@@ -9,7 +9,8 @@ const day = (at: Date) => at.toLocaleDateString('en-GB', { day: 'numeric', month
 function contents(save: Save): string {
   const solved = Object.keys(save.levels).length
   const stars = totalStars(save)
-  return `${solved} level${solved === 1 ? '' : 's'} solved, ${stars} star${stars === 1 ? '' : 's'}`
+  const days = Object.keys(save.daily.solved).length
+  return `${solved} level${solved === 1 ? '' : 's'} solved, ${stars} star${stars === 1 ? '' : 's'}${days > 0 ? `, ${days} daily puzzle${days === 1 ? '' : 's'}` : ''}`
 }
 
 function MakeBackup() {

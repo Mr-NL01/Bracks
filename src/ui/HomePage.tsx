@@ -1,11 +1,15 @@
 import { useState, type CSSProperties } from 'react'
 import { INTRO } from '../data/config'
+import { dailyOn } from '../data/daily'
 import { addressOf, colourOf, idAt, LEVEL_COUNT, pageOf, sizeAt } from '../data/levels'
+import { dayOf } from '../engine/calendar'
 import { formatTime } from '../engine/clock'
+import { DailyCard } from './DailyCard'
 import { CogIcon, StarIcon, Tickets } from './icons'
 import { InstallTip } from './InstallTip'
 import { hasNavigated } from './navigation'
-import { continuePlace } from './progress'
+import { useNow } from './now'
+import { continuePlace, knowsTheGame } from './progress'
 import { ticketCount, totalStars, useSave } from './save'
 import { UpdateNotice } from './UpdateNotice'
 
@@ -37,6 +41,12 @@ export function HomePage() {
   const results = Object.values(save.levels)
   const stars = totalStars(save)
   const fresh = results.length === 0 && !game
+  const today = dayOf(useNow())
+  /** Who is still learning starts with level 1; the daily puzzle is then a button like the others. */
+  const daily = knowsTheGame(save) && dailyOn(today) !== undefined
+  /** The daily puzzle comes first: its button is the big one, and no other button says "Play". */
+  const dailyFirst = daily && !save.daily.solved[today]
+  const verb = game ? 'Continue' : !fresh ? 'Next level' : dailyFirst ? 'Start' : 'Play'
   return (
     <main
       className={intro ? 'screen home intro' : 'screen home'}
@@ -56,11 +66,12 @@ export function HomePage() {
       </header>
       <UpdateNotice />
       <Logo />
-      <InstallTip closable />
-      <nav className={place ? 'home-buttons' : 'home-buttons all'}>
+      <InstallTip closable short={daily} />
+      {daily && <DailyCard />}
+      <nav className={place || dailyFirst ? 'home-buttons' : 'home-buttons all'}>
         {place ? (
-          <a href={addressOf(place)} className="big-button" data-zoom>
-            <strong>{fresh ? 'Play' : 'Continue'}</strong>
+          <a href={addressOf(place)} className={dailyFirst ? 'game-button wide next-up' : 'big-button wide'} data-zoom>
+            <strong>{verb}</strong>
             <span>
               Level {place.number} · {sizeAt(place).join('×')}
               {place.pack.size && ` · ${place.pack.pages[page!]}`}
@@ -68,15 +79,20 @@ export function HomePage() {
             </span>
           </a>
         ) : (
-          <p className="all-solved">All {LEVEL_COUNT.toLocaleString('en')} levels solved!</p>
+          <p className="all-solved wide">All {LEVEL_COUNT.toLocaleString('en')} levels solved!</p>
         )}
-        <a href="/levels" className={place ? 'game-button' : 'big-button'}>
+        <a href="/levels" className={place || dailyFirst ? 'game-button' : 'big-button'}>
           Levels
         </a>
         <a href="/endless" className="game-button">
           Endless
         </a>
-        <a href="/stats" className="game-button">
+        {!daily && (
+          <a href="/daily" className="game-button">
+            Daily puzzle
+          </a>
+        )}
+        <a href="/stats" className={daily ? 'game-button wide' : 'game-button'}>
           Your stats
         </a>
       </nav>

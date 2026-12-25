@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { parseLevel, parseSolution, type Level } from '../engine/level'
+import { parseLevel, type Level } from '../engine/level'
 import { boardFromLevel } from '../engine/setup'
 import { validateLevel } from '../engine/validate'
+import { shape } from '../generator/shape'
 import { countSolutions } from '../solver/exact'
 import { findHint } from '../solver/hint'
 import { solveByRules } from '../solver/rules'
@@ -32,23 +33,14 @@ it('has 100 different levels, all from the pool and none that were rejected', ()
 
 it('never changes or moves a level that is released, because players would lose their progress', () => {
   // Empty until the first release; `npm run levels -- --lock` fills it.
-  for (const [key, marks] of Object.entries(released as Record<string, string[]>)) {
-    const pack = PACKS.find((p) => p.key === key)!
-    expect(marks.map((_, i) => mark(levelAt({ pack, number: i + 1 }))), key).toEqual(marks)
+  for (const pack of PACKS) {
+    const marks = (released as Record<string, string[]>)[pack.key] ?? []
+    expect(marks.map((_, i) => mark(levelAt({ pack, number: i + 1 }))), pack.key).toEqual(marks)
   }
 })
 
 it('has no level that is another one mirrored or turned', () => {
-  const shapes = LEVELS.map((l) => {
-    let grid = parseSolution(l.solution, l.w, l.h).map((row) => row.map((p) => (p ? '#' : '.')))
-    const forms: string[] = []
-    for (let turn = 0; turn < 4; turn++) {
-      forms.push(grid.map((row) => row.join('')).join('/'), grid.map((row) => [...row].reverse().join('')).join('/'))
-      grid = grid[0]!.map((_, c) => grid.map((row) => row[c]!).reverse())
-    }
-    return forms.sort()[0]
-  })
-  expect(new Set(shapes).size).toBe(LEVELS.length)
+  expect(new Set(LEVELS.map(shape)).size).toBe(LEVELS.length)
 })
 
 // Small groups, so a slow computer stays within the time of one test.
