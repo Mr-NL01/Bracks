@@ -4,7 +4,9 @@ import { boardUnitsWide } from '../board/geometry'
 import { TEST_LEVELS } from '../data/testLevels'
 import { boardFromLevel } from '../engine/setup'
 import { validateLevel } from '../engine/validate'
-import { pretendSolved } from './save'
+import { DAILY_DAYS } from '../data/daily'
+import { addDays, dayOf } from '../engine/calendar'
+import { pretendSolved, recordDaily } from './save'
 
 /** Measures the rendered width of an element, live. */
 function useWidth(): [(el: Element | null) => void, number] {
@@ -19,6 +21,16 @@ function useWidth(): [(el: Element | null) => void, number] {
   return [useCallback((e: Element | null) => setEl(e), []), width]
 }
 
+/** As if the puzzles of the last days were solved: all on their own date, except the one of six days ago. */
+function pretendStreak() {
+  const today = dayOf(new Date())
+  for (const back of [1, 2, 3, 4, 6, 7, 8]) {
+    const day = addDays(today, -back)
+    if (!DAILY_DAYS.includes(day)) continue
+    recordDaily(day, { stars: 3 - (back % 3 === 0 ? 1 : 0), time: (60 + back * 13) * 1000, score: 800, hints: 0, bestCombo: 5 }, back === 6 ? Date.now() : new Date(`${day}T12:00:00`).getTime())
+  }
+}
+
 export function DebugPage() {
   const [index, setIndex] = useState(0)
   const [solved, setSolved] = useState(false)
@@ -26,7 +38,7 @@ export function DebugPage() {
   const board = useMemo(() => boardFromLevel(level, { solved }), [level, solved])
   const check = useMemo(() => validateLevel(level), [level])
   const [svgRef, width] = useWidth()
-  const [pretended, setPretended] = useState(0)
+  const [done, setDone] = useState('This changes your own progress.')
   const cellPx = width ? Math.round(width / boardUnitsWide(level.w)) : null
 
   return (
@@ -50,14 +62,23 @@ export function DebugPage() {
             type="button"
             onClick={() => {
               pretendSolved(count)
-              setPretended(count)
+              setDone(`Done: levels 1 to ${count} count as solved, and nothing else.`)
             }}
           >
             Pretend 1 to {count} are solved
           </button>
         ))}
+        <button
+          type="button"
+          onClick={() => {
+            pretendStreak()
+            setDone('Done: you have a streak of 4 daily puzzles.')
+          }}
+        >
+          Pretend a streak of 4 days
+        </button>
       </div>
-      <p className="busy">{pretended > 0 ? `Done: levels 1 to ${pretended} count as solved.` : 'This replaces your own progress.'}</p>
+      <p className="busy">{done}</p>
 
       <div className="segmented" role="tablist" aria-label="Level">
         {TEST_LEVELS.map((l, i) => (

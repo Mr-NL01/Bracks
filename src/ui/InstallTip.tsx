@@ -17,16 +17,22 @@ function Steps({ way, settingsHere }: { way: InstallWay; settingsHere: boolean }
   )
 }
 
-/** How to put the game on the home screen. On Home until it is closed; it stays in Settings. */
-export function InstallTip({ closable = false }: { closable?: boolean }) {
+/** How to put the game on the home screen. On Home until it is closed; it stays in Settings. `short` is one line that leads there. */
+export function InstallTip({ closable = false, short = false }: { closable?: boolean; short?: boolean }) {
   const way = useInstallWay()
   const { tipClosed } = useSave().settings
   if (!way || (closable && tipClosed)) return null
   return (
-    <section className="install-tip" aria-label="Install Bracks">
-      <h2>{closable ? 'Install Bracks first' : 'Install Bracks'}</h2>
-      <Steps way={way} settingsHere={!closable} />
-      {way === 'button' && (
+    <section className={short ? 'install-tip short' : 'install-tip'} aria-label="Install Bracks">
+      {short ? (
+        <a href="/settings">Put Bracks on your home screen ›</a>
+      ) : (
+        <>
+          <h2>{closable ? 'Install Bracks first' : 'Install Bracks'}</h2>
+          <Steps way={way} settingsHere={!closable} />
+        </>
+      )}
+      {way === 'button' && !short && (
         <button type="button" className="game-button" onClick={askInstall}>
           Install
         </button>

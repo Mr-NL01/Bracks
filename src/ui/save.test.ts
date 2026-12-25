@@ -1,13 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { dailyLevel, dailyOn, LAST_DAY } from '../data/daily'
 import { LEVELS } from '../data/levels'
+import { TUTORIAL_LEVELS } from '../data/tutorial'
+import { addDays } from '../engine/calendar'
 import { routeCells } from '../engine/route'
 import type { SavedGame } from '../engine/saved'
 import { DEFAULT_ENDLESS, settingsKey } from '../generator/endless'
 import {
-  changeSettings, endlessKey, keepEndless, nextEndless, recordEndless, saveEndless, getSave, pretendSolved, recordResult, reloadSave, resetProgress, saveGame,
-  protectSave, spendTickets, ticketCount,
+  changeSettings, endlessKey, finishTutorial, skipTutorial, keepEndless, nextEndless, recordEndless, saveEndless, getSave, pretendSolved, recordResult, reloadSave, resetProgress, saveGame,
+  protectSave, recordDaily, saveDaily, spendTickets, ticketCount,
 } from './save'
-import { continuePlace } from './progress'
+import { continuePlace, dailyStreak, knowsTheGame } from './progress'
 import released from './saves/v1.0.json'
 
 const GAME: SavedGame = {
@@ -164,6 +167,82 @@ describe('endless', () => {
   })
 })
 
+describe('daily puzzles', () => {
+  /** A moment on this phone. */
+  const at = (day: string, time = '12:00') => new Date(`${day}T${time}:00`).getTime()
+  const solved = () => getSave().daily.solved
+  const days = (today: string) => dailyStreak(getSave(), today)
+
+  it('count for the streak only when they are solved on their own date', () => {
+    for (const day of ['2026-12-07', '2026-12-08', '2026-12-09']) recordDaily(day, result(60_000), at(day))
+    expect(days('2026-12-09')).toEqual({ now: 3, best: 3 })
+    // Missed the 10th, and solved it later: stars, but no streak.
+    recordDaily('2026-12-11', result(60_000), at('2026-12-11'))
+    recordDaily('2026-12-10', result(60_000), at('2026-12-11', '20:00'))
+    expect(solved()['2026-12-10']).toMatchObject({ stars: 3, onDay: false })
+    expect(days('2026-12-11')).toEqual({ now: 1, best: 3 })
+    // Playing one again doesn't change anything about that.
+    recordDaily('2026-12-08', result(50_000), at('2026-12-20'))
+    recordDaily('2026-12-10', result(50_000), at('2026-12-20'))
+    reloadSave()
+    expect(solved()['2026-12-08']).toMatchObject({ bestTimeMs: 50_000, onDay: true })
+    expect(days('2026-12-20')).toEqual({ now: 0, best: 3 })
+  })
+
+  it('still count when midnight comes while you play', () => {
+    recordDaily('2026-12-07', result(10 * 60_000), at('2026-12-08', '00:06'))
+    recordDaily('2026-12-14', result(5 * 60_000), at('2026-12-15', '00:06'))
+    expect(solved()).toMatchObject({ '2026-12-07': { onDay: true }, '2026-12-14': { onDay: false } })
+  })
+
+  it('earn tickets with their stars, and keep unfinished games', () => {
+    const before = ticketCount(getSave())
+    const { id } = dailyLevel(dailyOn('2026-12-07')!)
+    saveDaily(id, { ...GAME, elapsed: 5000 })
+    reloadSave()
+    expect(getSave().daily.games[id]).toMatchObject({ elapsed: 5000 })
+    expect(recordDaily('2026-12-07', result(8000), at('2026-12-07'))).toMatchObject({ previous: null, isBest: false, tickets: 1 })
+    saveDaily(id, null)
+    expect(ticketCount(getSave())).toBe(before + 1)
+    expect(getSave().daily.games).toEqual({})
+    expect(getSave().stats.totalTimeMs).toBe(8000)
+    // Again: only stars that are new count.
+    expect(recordDaily('2026-12-07', result(7000), at('2026-12-07'))).toMatchObject({ previous: 8000, isBest: true, tickets: 0 })
+  })
+
+  it('leave the streak as it was after the very last puzzle', () => {
+    for (const day of [addDays(LAST_DAY, -1), LAST_DAY]) recordDaily(day, result(1000), at(day))
+    expect(days(addDays(LAST_DAY, 40)).now).toBe(2)
+  })
+
+  it('survive damaged data', () => {
+    const good = { stars: 2, bestTimeMs: 1, bestScore: 1, onDay: true }
+    localStorage.setItem('bracks', JSON.stringify({ daily: { solved: { '2026-12-07': good, '2026-12-08': { stars: 1 } }, games: { a: 3 } } }))
+    reloadSave()
+    expect(getSave().daily).toEqual({ solved: { '2026-12-07': good }, games: {} })
+    localStorage.setItem('bracks', JSON.stringify({ daily: 5 }))
+    reloadSave()
+    expect(getSave().daily).toEqual({ solved: {}, games: {} })
+  })
+})
+
+it('knows when a player is done learning', () => {
+  const knows = () => knowsTheGame(getSave())
+  expect(knows()).toBe(false)
+  recordResult(TUTORIAL_LEVELS[0]!, result(1000))
+  finishTutorial([TUTORIAL_LEVELS[1]!])
+  expect(knows()).toBe(false)
+  finishTutorial([TUTORIAL_LEVELS[2]!])
+  expect(knows()).toBe(true)
+  resetProgress()
+  skipTutorial()
+  expect(knows()).toBe(true)
+  resetProgress()
+  // Enough other levels, without the tutorial.
+  for (const number of [4, 5, 6]) recordResult(id(number), result(1000))
+  expect(knows()).toBe(true)
+})
+
 describe('storage', () => {
   it('keeps the settings when the progress is reset', () => {
     changeSettings({ theme: 'dark' })
@@ -171,7 +250,7 @@ describe('storage', () => {
     saveGame('b', GAME)
     resetProgress()
     reloadSave()
-    expect(getSave()).toEqual({ version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], skipped: false, stats: NOTHING, endless: { played: 0, stars: 0, bestTimeMs: {}, now: null, next: null }, settings: { theme: 'dark', motion: 'auto', generator: DEFAULT_ENDLESS, tipClosed: false } })
+    expect(getSave()).toEqual({ version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], skipped: false, stats: NOTHING, endless: { played: 0, stars: 0, bestTimeMs: {}, now: null, next: null }, daily: { solved: {}, games: {} }, settings: { theme: 'dark', motion: 'auto', generator: DEFAULT_ENDLESS, tipClosed: false } })
   })
 
   it('survives damaged data, and keeps what still makes sense', () => {

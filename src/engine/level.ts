@@ -38,7 +38,7 @@ export interface Level {
 /** Solution grid: `grid[r][c]` is a piece, or null for an empty cell. */
 export type SolutionGrid = (Piece | null)[][]
 
-export const SIZE_LIMITS = { minW: 8, maxW: 12, minH: 8, maxH: 16 } as const
+export const SIZE_LIMITS = { minW: 6, maxW: 12, minH: 6, maxH: 16 } as const
 
 /**
  * Solution string format: rows top to bottom separated by " / ",

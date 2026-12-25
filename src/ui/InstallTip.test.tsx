@@ -50,6 +50,15 @@ it('points to the backup code when there is progress in the browser already', ()
   expect(tip()!.textContent).toContain('backup code')
 })
 
+it('is one line above the daily puzzle, which leads to the steps in Settings', () => {
+  vi.stubGlobal('navigator', { userAgent: IPHONE, maxTouchPoints: 5, standalone: false })
+  render(<InstallTip closable short />)
+  expect(screen.getByRole('link', { name: /Put Bracks on your home screen/ }).getAttribute('href')).toBe('/settings')
+  expect(tip()!.textContent).not.toContain('Add to Home Screen')
+  fireEvent.click(screen.getByRole('button', { name: 'Close this tip' }))
+  expect(tip()).toBeNull()
+})
+
 it('has a button on Android once the browser allows it, and disappears after installing', () => {
   on(ANDROID)
   expect(tip()!.textContent).toContain('menu of your browser')

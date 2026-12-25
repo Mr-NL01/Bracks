@@ -1,7 +1,10 @@
 import { idAt, numbersOn, PACKS, PAGE_SIZE, pageOf, placeOf, type Pack, type Place } from '../data/levels'
+import { LAST_DAY } from '../data/daily'
+import { TUTORIAL_LEVELS } from '../data/tutorial'
+import { streak, type Day } from '../engine/calendar'
 import type { Save } from './save'
 
-/** Which levels are open, and what "Continue" does (SPEC §6.3). */
+/** Which levels are open, and what "Continue" does (SPEC §6.3); and the streak of daily puzzles (SPEC §6.5). */
 
 const isSolved = (save: Save, place: Place) => save.levels[idAt(place)!] !== undefined
 
@@ -49,4 +52,19 @@ export function pageToShow(save: Save, pack: Pack): number {
   const pages = pack.pages.map((_, page) => resultsOn(save, pack, page))
   const busy = pages.findIndex((p) => p.solved > 0 && p.solved < p.total)
   return busy >= 0 ? busy : Math.max(0, pages.findIndex((p) => p.solved < p.total))
+}
+
+/**
+ * Done learning: the tutorial is finished or skipped, or enough was solved without it. Until then, Home leads to
+ * level 1 instead of to the daily puzzle.
+ */
+export function knowsTheGame(save: Save): boolean {
+  const solved = Object.keys(save.levels).length + Object.keys(save.daily.solved).length + save.endless.played
+  return solved >= TUTORIAL_LEVELS.length || TUTORIAL_LEVELS.every((id) => save.taught.includes(id) || save.levels[id])
+}
+
+/** Days in a row with the puzzle solved on its own date. After the very last puzzle, the streak stays as it was. */
+export function dailyStreak(save: Save, today: Day): { now: number; best: number } {
+  const days = Object.entries(save.daily.solved).flatMap(([day, { onDay }]) => (onDay ? [day] : []))
+  return streak(days, today > LAST_DAY ? LAST_DAY : today)
 }

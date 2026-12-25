@@ -37,6 +37,8 @@ const PAIRS: [string, string, number][] = [
   ['on-pack', 'pack', 4.5],
   ['pack', 'bg', 3],
   ...[1, 2, 3, 4, 5, 6].map((i): [string, string, number] => [`combo-${i}`, 'bg', 4.5]),
+  ['pack', 'surface', 3],
+  ['flame', 'surface', 4.5],
   ['pack', 'cell', 3],
   ['pack', 'border', 3],
   ['rail', 'cell', 3],

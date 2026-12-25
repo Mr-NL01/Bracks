@@ -23,7 +23,7 @@ describe('validateLevel', () => {
     expect(validateLevel(good)).toEqual({ ok: true, errors: [], trackCells: 16 })
   })
 
-  it('rejects sizes outside 8–12 × 8–16', () => {
+  it('rejects sizes outside 6–12 × 6–16', () => {
     const small = levelFromPath({ id: 's', w: 3, h: 3, entry: { r: 0, c: 0, side: 'W' }, moves: 'EE', exitSide: 'E' })
     expectError(small, /outside/)
   })

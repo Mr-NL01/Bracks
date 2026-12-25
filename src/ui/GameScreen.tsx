@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { GameBoard } from '../board/GameBoard'
 import { createPicker, createTouch } from '../board/touch'
 import { COMBO_MS, MOTION, TICKETS } from '../data/config'
@@ -45,6 +45,8 @@ export interface GameScreenProps {
   number: number
   /** Instead of "Level" and the number. */
   title?: string
+  /** Daily puzzles only: shown before the size. */
+  date?: string
   /** Easy to Expert, shown after the size. */
   difficulty?: string
   /** Colour 1 to 4 of theme.css. */
@@ -58,6 +60,10 @@ export interface GameScreenProps {
   /** Endless only: where to choose another kind of level, in the pause menu. */
   choiceHref?: string
   nextHref?: string
+  /** Instead of "Next level": the button goes back to a screen higher up. */
+  nextLabel?: string
+  /** Something extra on the stats card. */
+  note?: ReactNode
   /** Shows the next level in place. Without it, the button is a normal link to `nextHref`. */
   onNext?: () => void
   /** This level came right after another one: it slides in. */
@@ -159,7 +165,7 @@ function useRoom() {
 
 /** The game screen (SPEC §8): one level from the first move to the stats card. */
 export function GameScreen(props: GameScreenProps) {
-  const { level, number, title = `Level ${number}`, difficulty, levelsLabel, pack = 1, scene = pack, backHref, levelsHref = backHref, choiceHref, nextHref, onNext, arriving = false, tickets, tutorial: steps, onTutorialEnd, onTutorialSkip, practice = false, coached = false, tunable = false } = props
+  const { level, number, title = `Level ${number}`, date, difficulty, levelsLabel, pack = 1, scene = pack, backHref, levelsHref = backHref, choiceHref, nextHref, nextLabel, note, onNext, arriving = false, tickets, tutorial: steps, onTutorialEnd, onTutorialSkip, practice = false, coached = false, tunable = false } = props
   const [{ game, touch, hints, result, pieces }] = useState(() => createSession(props))
   const view = useSyncExternalStore(game.subscribe, game.view)
   const [tuning, setTuning] = useState(false)
@@ -234,7 +240,7 @@ export function GameScreen(props: GameScreenProps) {
   const solved = result()
   /** A card at the bottom: the board moves up, over what is above it. */
   const moved = help?.kind === 'smart' || phase === 'card'
-  const about = [`${level.w}×${level.h}`, difficulty].filter(Boolean).join(' · ')
+  const about = [date, `${level.w}×${level.h}`, difficulty].filter(Boolean).join(' · ')
   const classes = ['game', arriving ? 'arriving' : 'opening', leaving && 'leaving'].filter(Boolean).join(' ')
   return (
     <main className={classes} data-pack={pack} data-finish={phase ?? undefined} style={{ ...MOTION_STYLE, '--above': `${above}px` } as CSSProperties}>
@@ -346,7 +352,9 @@ export function GameScreen(props: GameScreenProps) {
           levelsHref={levelsHref}
           levelsLabel={levelsLabel}
           nextHref={nextHref}
+          nextLabel={nextLabel}
           onNext={next}
+          note={note}
         />
       )}
     </main>

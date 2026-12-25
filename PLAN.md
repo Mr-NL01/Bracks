@@ -343,12 +343,22 @@ The texts of finished steps say what was planned and built **at that time**. Pla
 
 ### Step 21: Daily puzzle and go-live
 
-- One puzzle a day, the same for everyone, made on the phone from the date; a streak.
+**Goal**: a reason to open Bracks every day, and then the release for family.
+
+**Built**
+- One puzzle for every date from 1 December 2026 to the end of 2027, the same for everyone, made in advance (`npm run daily`).
+- Every day of the week its own kind of level, from Monday (small and easy) to Sunday (hard), at most 10×12 (SPEC §6.5).
+- A streak for puzzles solved on their own date. Older ones can still be played, for stars.
+- Home starts with the daily puzzle; a calendar shows all of them.
+
+**After the test checkpoint**
 - **Go-live of v1.0** with `[release]`: set the version to 1.0.0, lock the levels (`npm run levels -- --lock`), check that `src/ui/saves/v1.0.json` matches the final save, and send the address to family.
 
 **Test checkpoint**
+- [ ] Home: is it clear what to do first, and do the words on the buttons make sense, before and after solving the daily puzzle?
+- [ ] Play today's puzzle: is the streak clear, and do you like the end?
+- [ ] Open the calendar and play a few older ones, each of another day of the week. Does every kind feel different, and is Sunday not too hard for the family?
 - [ ] Two phones show the same puzzle on the same day; the next day there is a new one, and the streak goes up.
-- [ ] Play over a few days; report anything odd in a session.
 - [ ] Sign off on v1.0. 🎉
 
 ---

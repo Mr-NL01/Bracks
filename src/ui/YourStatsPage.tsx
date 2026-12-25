@@ -1,9 +1,13 @@
 import { LEVEL_COUNT } from '../data/levels'
+import { dayOf } from '../engine/calendar'
 import { DIFFICULTIES, SQUARE, TALL } from '../data/sizePacks'
 import { formatTime } from '../engine/clock'
+import { dayCount } from './dates'
 import { StarIcon } from './icons'
+import { useNow } from './now'
 import { overall, playTime } from './overall'
-import { endlessKey, useSave } from './save'
+import { dailyStreak } from './progress'
+import { dailyStars, endlessKey, useSave } from './save'
 
 const big = (n: number) => n.toLocaleString('en')
 const SIZES = [...SQUARE, ...TALL].sort((a, b) => a[0] * a[1] - b[0] * b[1]).map(([w, h]) => `${w}×${h}`)
@@ -11,7 +15,8 @@ const SIZES = [...SQUARE, ...TALL].sort((a, b) => a[0] * a[1] - b[0] * b[1]).map
 /** Everything the player did so far, added up (SPEC §8). */
 export function YourStatsPage() {
   const save = useSave()
-  const { endless } = save
+  const { endless, daily } = save
+  const streak = dailyStreak(save, dayOf(useNow()))
   const { solved, stars, perfect, sizes } = overall(save)
   const best = SIZES.map((size) => ({ size, times: DIFFICULTIES.map((_, i) => endless.bestTimeMs[endlessKey(size, i + 1)]) })).filter(({ times }) => times.some(Boolean))
   const { totalTimeMs, hintsUsed, trackLaid, bestCombo } = save.stats
@@ -74,6 +79,27 @@ export function YourStatsPage() {
         ) : (
           <p>Solve a level to see your time for each board size.</p>
         )}
+        <h2>Daily puzzles</h2>
+        <dl className="overall-rows">
+          <div>
+            <dt>Solved</dt>
+            <dd>{big(Object.keys(daily.solved).length)}</dd>
+          </div>
+          <div>
+            <dt>Stars</dt>
+            <dd>
+              <StarIcon /> {big(dailyStars(save))}
+            </dd>
+          </div>
+          <div>
+            <dt>Streak</dt>
+            <dd>{dayCount(streak.now)}</dd>
+          </div>
+          <div>
+            <dt>Best streak</dt>
+            <dd>{dayCount(streak.best)}</dd>
+          </div>
+        </dl>
         <h2>Endless</h2>
         <dl className="overall-rows">
           <div>

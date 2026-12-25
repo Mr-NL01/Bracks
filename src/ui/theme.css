@@ -44,6 +44,9 @@
   --combo-5: light-dark(#b8460f, #ffa566);
   --combo-6: light-dark(#8a5a00, #ffd25e);
 
+  /* The streak of daily puzzles */
+  --flame: light-dark(#b8460f, #ffa566);
+
   /* Light that sweeps over the progress bar */
   --shine: light-dark(#ffcf4d, #ffe2a0);
 

@@ -1,4 +1,4 @@
-import type { CSSProperties, MouseEvent, Ref } from 'react'
+import type { CSSProperties, MouseEvent, ReactNode, Ref } from 'react'
 import { STATS } from '../data/config'
 import { formatTime } from '../engine/clock'
 import { STAR, Tickets } from './icons'
@@ -29,12 +29,16 @@ export interface StatsCardProps {
   levelsHref: string
   levelsLabel?: string
   nextHref?: string
+  /** The big button; with another text it goes back to a screen higher up. */
+  nextLabel?: string
   onNext: (e: MouseEvent) => void
+  /** Something extra to celebrate, above the big button. */
+  note?: ReactNode
   ref?: Ref<HTMLElement>
 }
 
 /** The end of a level (SPEC §9.4): readable in a few seconds, with one big button to go on. */
-export function StatsCard({ stats, record, onReplay, levelsHref, levelsLabel = 'Levels', nextHref, onNext, ref }: StatsCardProps) {
+export function StatsCard({ stats, record, onReplay, levelsHref, levelsLabel = 'Levels', nextHref, nextLabel, onNext, note, ref }: StatsCardProps) {
   const facts: [string, number, ((v: number) => string)?][] = [
     ['Mistakes', stats.mistakes],
     ['Hints', stats.hints],
@@ -80,9 +84,10 @@ export function StatsCard({ stats, record, onReplay, levelsHref, levelsLabel = '
         </strong>
         {record.tickets > 0 && <Tickets count={record.tickets} plus />}
       </p>
+      {note}
       {nextHref && (
-        <a className="game-button main" href={nextHref} onClick={onNext}>
-          Next level
+        <a className="game-button main" href={nextHref} onClick={onNext} data-up={nextLabel && ''}>
+          {nextLabel ?? 'Next level'}
         </a>
       )}
       <div className="game-card-buttons">

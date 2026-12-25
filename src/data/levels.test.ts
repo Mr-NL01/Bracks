@@ -32,9 +32,9 @@ it('has 100 different levels, all from the pool and none that were rejected', ()
 
 it('never changes or moves a level that is released, because players would lose their progress', () => {
   // Empty until the first release; `npm run levels -- --lock` fills it.
-  for (const [key, marks] of Object.entries(released as Record<string, string[]>)) {
-    const pack = PACKS.find((p) => p.key === key)!
-    expect(marks.map((_, i) => mark(levelAt({ pack, number: i + 1 }))), key).toEqual(marks)
+  for (const pack of PACKS) {
+    const marks = (released as Record<string, string[]>)[pack.key] ?? []
+    expect(marks.map((_, i) => mark(levelAt({ pack, number: i + 1 }))), pack.key).toEqual(marks)
   }
 })
 

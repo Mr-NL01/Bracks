@@ -23,6 +23,7 @@ npm run gen -- --size 8x8 --tier 1 --count 10   # only techniques up to tier 1 (
 npm run pool                                    # remake the candidate pool for the Level lab
 npm run levels                                  # pick and order the 100 levels of the Journey from that pool
 npm run packs                                   # make the 1,000 levels per size (about 20 minutes)
+npm run daily -- --to 2028-12-31                # add daily puzzles up to that date (a few minutes per year)
 ```
 
 Hosting: Netlify, configured in `netlify.toml`. Every pull request gets a preview link. The main address is only

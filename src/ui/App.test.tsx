@@ -52,16 +52,17 @@ function touch(level: Level, cells: { r: number; c: number }[]) {
 }
 
 describe('home', () => {
-  it('starts with level 1, and later continues with the next one', () => {
+  it('starts with level 1, and later goes to the next one', () => {
+    localStorage.clear()
     open()
     expect(heading('Bracks')).toBeTruthy()
     expect(link(/^Play/).getAttribute('href')).toBe('/level/1')
     act(() => pretendSolved(30))
-    expect(link(/^Continue/).textContent).toContain('Level 31')
+    expect(link(/^Next level/).textContent).toContain('Level 31')
     // After the Journey come the packs per size.
     act(() => pretendSolved(100))
-    expect(link(/^Continue/).getAttribute('href')).toBe('/level/8x8/1')
-    expect(link(/^Continue/).textContent).toContain('Level 1 · 8×8 · Easy')
+    expect(link(/^Next level/).getAttribute('href')).toBe('/level/8x8/1')
+    expect(link(/^Next level/).textContent).toContain('Level 1 · 8×8 · Easy')
   })
 
   it('goes to the levels and back without loading a page', async () => {
@@ -103,7 +104,8 @@ describe('level menu', () => {
     // On the page of that level.
     expect(screen.getByRole('button', { name: 'Medium' }).getAttribute('aria-pressed')).toBe('true')
     open()
-    expect(link(/^Play|^Continue/).getAttribute('href')).toBe('/level/10x14/26')
+    // Opened, but without a move.
+    expect(link(/Level 26 · 10×14 · Medium$/).getAttribute('href')).toBe('/level/10x14/26')
   })
 })
 
@@ -365,7 +367,7 @@ describe('hints', () => {
     click(/^Hint/)
     expect(button(/^Smart Hint/).disabled).toBe(true)
     expect(button(/^Reveal/).disabled).toBe(true)
-    expect(screen.getByText('No tickets left. You get one for every 3 new stars, also in Endless.')).toBeTruthy()
+    expect(screen.getByText('No tickets left. You get one for every 3 new stars, also in the daily puzzle and Endless.')).toBeTruthy()
   })
 
   it('is free in the first three levels, also without tickets', () => {

@@ -35,4 +35,5 @@ Bracks is a train-tracks logic puzzle, built as a web app / PWA for the iPhone f
 - Run all four before pushing.
 - `npm run pool` · remake the candidate levels; `npm run levels` · pick and order the 100 of the Journey from them
 - `npm run packs` · remake the 1,000 levels per size (about 20 minutes)
+- `npm run daily -- --to 2028-12-31` · add daily puzzles up to that date (a few minutes per year)
 - `node tools/icons.cjs` · redraw the app icon and launch screens (needs Playwright)
