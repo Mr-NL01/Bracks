@@ -45,6 +45,8 @@ export interface Slide {
   finger: SlidePoint
   /** The finger ran ahead past something in the way; it has to come back to the last cell first. */
   lost: boolean
+  /** The finger is on the complete piece on this side, but not far enough to change it. */
+  held: { side: Side; aside: number } | null
   /** The first wrong step. That step is not made. */
   mistake: Mistake | null
   /** Ended by a mistake or because the level is solved: the finger does nothing any more. */
@@ -76,6 +78,7 @@ export function startSlide(board: Board, at: Cell, finger: SlidePoint, fixed: Bo
     moved: false,
     finger,
     lost: false,
+    held: null,
     mistake: null,
     over: false,
     check,
@@ -99,6 +102,14 @@ function follow(s: Slide, p: SlidePoint, tuning: SlideTuning): void {
     if (pickUp(s, p)) continue
     if (s.lost && far > FOUND_AT) return
     s.lost = false
+    s.held = hold(s, dx, dy, tuning)
+    if (s.held) {
+      const { side, aside } = s.held
+      const { on, off } = place(side, dx, dy)
+      if (on <= tuning.step + PASS && Math.abs(off) <= tuning.step) return
+      s.held = null
+      if (step(s, side, aside)) continue
+    }
     // The side the finger is furthest over goes first; if that way is closed, the other one may do.
     const ways = [
       { side: (dx > 0 ? 'E' : 'W') as Side, d: Math.abs(dx), aside: Math.abs(dy) },
@@ -112,6 +123,33 @@ function follow(s: Slide, p: SlidePoint, tuning: SlideTuning): void {
       return
     }
   }
+}
+
+/** How far the finger is to this side, and next to the straight line to it, in cells. */
+function place(side: Side, dx: number, dy: number): { on: number; off: number } {
+  const { dr, dc } = DELTA[side]
+  return dc ? { on: dx * dc, off: dy } : { on: dy * dr, off: dx }
+}
+
+/**
+ * A complete piece only changes once the finger is well over it (`PASS`), so shooting past the end does nothing.
+ * But a finger that goes on from there to yet another cell with track did mean it, also when it cuts the corner.
+ * So the slide holds on to such a piece from the moment the finger enters it, until it goes back or on.
+ */
+function hold(s: Slide, dx: number, dy: number, tuning: SlideTuning): Slide['held'] {
+  if (s.kind !== 'track') return null
+  const side = s.held?.side ?? (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'E' : 'W') : dy > 0 ? 'S' : 'N')
+  const { on, off } = place(side, dx, dy)
+  const { dr, dc } = DELTA[side]
+  const piece = { r: s.at.r + dr, c: s.at.c + dc }
+  if (s.held) {
+    const beside = { r: piece.r + (dc ? Math.sign(off) : 0), c: piece.c + (dc ? 0 : Math.sign(off)) }
+    return on > 0.5 && (Math.abs(off) <= tuning.step || isTrack(s.board, beside)) ? s.held : null
+  }
+  const turn = s.dir && side !== s.dir ? tuning.turn : 0
+  if (on <= tuning.step + turn || Math.abs(off) > STRAIGHT || extra(s, side, tuning) < PASS) return null
+  if (!isTrack(s.board, piece) || !connectTo(s, side)) return null
+  return { side, aside: Math.abs(off) }
 }
 
 /**
@@ -133,6 +171,10 @@ function hasLaid(s: Slide): boolean {
   return s.board !== s.start
 }
 
+function isTrack(b: Board, cell: Cell): boolean {
+  return inBounds(b, cell.r, cell.c) && hasTrack(b, cell)
+}
+
 function isFull(b: Board, { r, c }: Cell): boolean {
   return trackSides(b, r, c).length >= 2
 }
@@ -145,6 +187,11 @@ function extra(s: Slide, side: Side, tuning: SlideTuning): number {
   const next = { r: s.at.r + DELTA[side].dr, c: s.at.c + DELTA[side].dc }
   const full = isFull(s.board, s.at) || (inBounds(s.board, next.r, next.c) && isFull(s.board, next))
   return full ? Math.max(turn, PASS) : turn
+}
+
+/** The board with the last cell connected to the one on this side, keeping where the slide came from. Null if it can't. */
+function connectTo(s: Slide, side: Side): Board | null {
+  return connect(s.board, s.at, side, s.fixed, s.dir ? OPPOSITE[s.dir] : undefined)
 }
 
 /** `aside` is how far the finger is off the straight line, in cells. */
@@ -194,7 +241,7 @@ function lay(s: Slide, side: Side, next: Cell, aside: number): Board | null {
   const turns = s.dir !== null && side !== s.dir
   // Nothing laid yet: the finger may just be cutting a corner on its way to the loose end.
   if (full && !hasLaid(s) && (aside > STRAIGHT || (turns && !hasTrack(s.board, next)))) return null
-  const connected = connect(s.board, s.at, side, s.fixed, s.dir ? OPPOSITE[s.dir] : undefined)
+  const connected = connectTo(s, side)
   if (!connected && full && turns) return null
   if (s.check?.track(next) === false) {
     s.mistake = { cell: next, side: connected ? OPPOSITE[side] : null }

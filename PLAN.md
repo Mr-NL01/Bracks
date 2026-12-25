@@ -334,10 +334,12 @@ The texts of finished steps say what was planned and built **at that time**. Pla
 - The sliders of step 16 are under **Advanced**, no longer in Settings.
 - Stars in Endless earn tickets by the same rule as other levels: 3 stars is 1 ticket.
 - Your stats shows the best time for every size and difficulty.
+- From the playtest: one swipe can go through several complete pieces, such as a closed ring, and they all take its shape.
 
 **Test checkpoint**
 - [ ] Choose a size and difficulty and play a few: do they fit your choice, and is it still chosen the next time?
 - [ ] Does the number of tickets feel right, now that they also buy new hearts?
+- [ ] Swipe in one go from a piece through a closed ring: does it follow your finger, and does the rest still feel the same?
 
 ### Step 21: Daily puzzle and go-live
 
