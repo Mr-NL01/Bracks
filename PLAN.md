@@ -326,8 +326,14 @@ The texts of finished steps say what was planned and built **at that time**. Pla
 
 ### Step 20: Better Endless
 
-- Choose a preferred size and difficulty instead of sliders; the sliders move to "Advanced".
-- Endless levels earn tickets.
+**Goal**: new levels without end, in the size and difficulty you like.
+
+**Built**
+- **Endless** opens a choice: 10 sizes, and Easy, Medium, Hard or Expert. It is remembered.
+- An unfinished level stays: **Continue**, or **New level**.
+- The sliders of step 16 are under **Advanced**, no longer in Settings.
+- Stars in Endless earn tickets by the same rule as other levels: 3 stars is 1 ticket.
+- Your stats shows the best time for every size and difficulty.
 
 **Test checkpoint**
 - [ ] Choose a size and difficulty and play a few: do they fit your choice, and is it still chosen the next time?

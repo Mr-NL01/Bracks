@@ -1,4 +1,4 @@
-/** Grid sizes used by the 4 packs (SPEC §6.1). */
+/** Grid sizes of the pool for the Journey (SPEC §6.1), and of the debug pages. The level menu and Endless use `sizePacks.ts`. */
 export const SIZES: [number, number][] = [
   [8, 8],
   [9, 9],

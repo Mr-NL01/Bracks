@@ -365,7 +365,7 @@ describe('hints', () => {
     click(/^Hint/)
     expect(button(/^Smart Hint/).disabled).toBe(true)
     expect(button(/^Reveal/).disabled).toBe(true)
-    expect(screen.getByText('No tickets left. You get one for every 3 new stars.')).toBeTruthy()
+    expect(screen.getByText('No tickets left. You get one for every 3 new stars, also in Endless.')).toBeTruthy()
   })
 
   it('is free in the first three levels, also without tickets', () => {
@@ -529,7 +529,8 @@ describe('out of hearts', () => {
 })
 
 describe('your stats', () => {
-  const row = (name: RegExp | string) => screen.getByText(name, { selector: 'dt' }).parentElement!.textContent
+  // The part about Endless comes last.
+  const row = (name: RegExp | string) => screen.getAllByText(name, { selector: 'dt' })[0]!.parentElement!.textContent
 
   it('adds up all results', () => {
     pretendSolved(30)
@@ -567,7 +568,7 @@ describe('pause menu', () => {
     fireEvent.click(button('Pause'))
     expect(button('Restart').disabled).toBe(true)
     expect(screen.queryByText('Reset progress')).toBeNull()
-    expect(screen.queryByText('Level generator')).toBeNull()
+    expect(screen.queryByText('Change level')).toBeNull()
     expect(link('Home').getAttribute('href')).toBe('/')
     fireEvent.click(button('Resume'))
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -597,14 +598,13 @@ describe('pause menu', () => {
     expect(getSave().games[FOUR.id]).toBeUndefined()
   })
 
-  it('leads to the generator from an endless level, and back', async () => {
+  it('leads from an endless level to the choice of another one', async () => {
     changeSettings({ generator: { ...DEFAULT_ENDLESS, w: 8, h: 8 } })
-    open('/endless')
+    open('/endless/play')
     await waitFor(() => heading('Endless 1'), { timeout: 8000 })
     fireEvent.click(button('Pause'))
-    fireEvent.click(link('Level generator'))
-    expect(heading('Level generator')).toBeTruthy()
-    expect(link('Back').getAttribute('href')).toBe('/endless')
+    fireEvent.click(link('Change level'))
+    expect(button('8×8').getAttribute('aria-pressed')).toBe('true')
   }, 20_000)
 })
 
@@ -613,66 +613,90 @@ describe('endless', () => {
   const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name })
   const now = () => getSave().endless.now!.level
   const started = (name: string) => waitFor(() => heading(name), { timeout: 8000 })
+  const pressed = () => screen.getAllByRole('button', { pressed: true }).map((b) => b.textContent)
   const solve = () => {
     touch(now(), routeCells(now()))
     fireEvent.click(button('Tap to skip'))
   }
 
-  it('makes one level after another, and keeps its own results', async () => {
-    changeSettings({ generator: small })
+  it('plays the size and difficulty you choose, and remembers them', async () => {
     open()
     fireEvent.click(link('Endless'))
+    expect(pressed()).toEqual(['10×10', 'Easy'])
+    fireEvent.click(button('8×8'))
+    fireEvent.click(button('Hard'))
+    fireEvent.click(link(/^Play.*8×8 · Hard$/))
     expect(screen.getByText('Making a new level')).toBeTruthy()
     await started('Endless 1')
+    expect(now()).toMatchObject({ w: 8, h: 8, difficulty: { tier: 3 } })
+    expect(screen.getByText('8×8 · Hard')).toBeTruthy()
+    expect(document.querySelector('.landscape')!.getAttribute('data-scene')).toBe('3')
+    open('/endless')
+    expect(pressed()).toEqual(['8×8', 'Hard'])
+  }, 20_000)
+
+  it('makes one level after another, with stars, tickets and best times', async () => {
+    changeSettings({ generator: small })
+    open('/endless/play')
+    await started('Endless 1')
     const first = now()
-    expect([first.w, first.h]).toEqual([8, 8])
     solve()
     expect(screen.getByRole('dialog', { name: 'Solved' })).toBeTruthy()
-    expect(link('Home').getAttribute('href')).toBe('/')
+    expect(ticketCount(getSave())).toBe(6)
+    expect(link('Change level').getAttribute('href')).toBe('/endless')
     fireEvent.click(link('Next level'))
     await started('Endless 2')
     expect(now().id).not.toBe(first.id)
     expect(getSave().levels).toEqual({})
     open('/stats')
-    expect(screen.getByText('Best time 8×8').parentElement!.textContent).toMatch(/0:0\d$/)
+    expect(screen.getByRole('row', { name: /^8×8/ }).textContent).toMatch(/^8×80:0\d–––$/)
   }, 20_000)
 
-  it('goes on with an unfinished level, and asks when the settings are different now', async () => {
+  it('goes on with an unfinished level, also after choosing another kind', async () => {
     changeSettings({ generator: small })
     open('/endless')
+    fireEvent.click(link(/^Play/))
     await started('Endless 1')
     const first = now()
     const free = boardFromLevel(first)
     const cells = Array.from({ length: 64 }, (_, i) => ({ r: Math.floor(i / 8), c: i % 8 }))
     touch(first, [cells.find((cell) => !createCheck(first).track(cell) && cellView(free, cell.r, cell.c).kind === 'empty')!])
     await settle()
+
     open('/endless')
+    fireEvent.click(button('9×9'))
+    fireEvent.click(link(/^Continue.*8×8 · Easy · 0:0\d$/))
     expect(heading('Endless 1')).toBeTruthy()
+    expect(now().id).toBe(first.id)
     expect(document.querySelectorAll('[data-mark="x"]')).toHaveLength(1)
 
-    open('/settings/generator')
-    fireEvent.click(button('9×9'))
-    expect(screen.getByText('This replaces your unfinished endless level.')).toBeTruthy()
-    open('/endless')
-    fireEvent.click(button('Go on'))
-    expect(now().id).toBe(first.id)
-    open('/endless')
-    fireEvent.click(button('New level'))
+    fireEvent.click(link('Back'))
+    await waitFor(() => heading('Endless'))
+    fireEvent.click(link('New level · 9×9 · Easy'))
     await started('Endless 1')
     expect(now().w).toBe(9)
+    // Not started yet: it waits, and there is nothing to go on with.
+    const second = now()
+    open('/endless')
+    expect(screen.queryByRole('link', { name: /^Continue/ })).toBeNull()
+    fireEvent.click(link(/^Play/))
+    expect(now().id).toBe(second.id)
   }, 20_000)
 
-  it('keeps the generator settings, and can put them back', () => {
-    open('/settings/generator')
+  it('has sliders under Advanced, and can put them back', () => {
+    changeSettings({ generator: { ...small, difficulty: 2 } })
+    open('/endless')
+    expect(screen.queryByRole('img', { name: 'changed' })).toBeNull()
+    fireEvent.click(link('Advanced'))
     const longest = () => screen.getByRole<HTMLInputElement>('slider', { name: /^Longest straight/ })
     expect(button('Reset to defaults').disabled).toBe(true)
     fireEvent.change(longest(), { target: { value: '4' } })
-    fireEvent.click(button('12×16'))
-    open('/settings/generator')
+    open('/endless')
+    expect(screen.getByRole('img', { name: 'changed' })).toBeTruthy()
+    open('/endless/advanced')
     expect(longest().value).toBe('4')
-    expect(button('12×16').getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(button('Reset to defaults'))
-    expect(getSave().settings.generator).toEqual(DEFAULT_ENDLESS)
+    expect(getSave().settings.generator).toEqual({ ...small, difficulty: 2 })
   })
 })
 

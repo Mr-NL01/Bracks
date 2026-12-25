@@ -1,17 +1,19 @@
 import { LEVEL_COUNT } from '../data/levels'
+import { DIFFICULTIES, SQUARE, TALL } from '../data/sizePacks'
 import { formatTime } from '../engine/clock'
 import { StarIcon } from './icons'
 import { overall, playTime } from './overall'
-import { useSave } from './save'
-import { SIZES } from './sizes'
+import { endlessKey, useSave } from './save'
 
 const big = (n: number) => n.toLocaleString('en')
+const SIZES = [...SQUARE, ...TALL].sort((a, b) => a[0] * a[1] - b[0] * b[1]).map(([w, h]) => `${w}×${h}`)
 
 /** Everything the player did so far, added up (SPEC §8). */
 export function YourStatsPage() {
   const save = useSave()
   const { endless } = save
   const { solved, stars, perfect, sizes } = overall(save)
+  const best = SIZES.map((size) => ({ size, times: DIFFICULTIES.map((_, i) => endless.bestTimeMs[endlessKey(size, i + 1)]) })).filter(({ times }) => times.some(Boolean))
   const { totalTimeMs, hintsUsed, trackLaid, bestCombo } = save.stats
   const facts: [string, string][] = [
     ['With 3 stars', perfect === null ? '–' : `${Math.round(perfect * 100)}%`],
@@ -76,17 +78,40 @@ export function YourStatsPage() {
         <dl className="overall-rows">
           <div>
             <dt>Solved</dt>
-            <dd>{endless.played}</dd>
+            <dd>{big(endless.played)}</dd>
           </div>
-          {SIZES.map(([w, h]) => `${w}×${h}`)
-            .filter((size) => endless.bestTimeMs[size] !== undefined)
-            .map((size) => (
-              <div key={size}>
-                <dt>Best time {size}</dt>
-                <dd>{formatTime(endless.bestTimeMs[size]!)}</dd>
-              </div>
-            ))}
+          <div>
+            <dt>Stars</dt>
+            <dd>
+              <StarIcon /> {big(endless.stars)}
+            </dd>
+          </div>
         </dl>
+        {best.length > 0 && (
+          <table className="best-times">
+            <caption>Best times</caption>
+            <thead>
+              <tr>
+                <td />
+                {DIFFICULTIES.map((name) => (
+                  <th key={name} scope="col">
+                    {name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {best.map(({ size, times }) => (
+                <tr key={size}>
+                  <th scope="row">{size}</th>
+                  {times.map((time, i) => (
+                    <td key={i}>{time === undefined ? '–' : formatTime(time)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </main>
   )

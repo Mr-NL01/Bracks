@@ -55,8 +55,8 @@ export interface GameScreenProps {
   /** Where "Levels" on the stats card goes; without it, back. */
   levelsHref?: string
   levelsLabel?: string
-  /** Endless only: the settings for new levels, in the pause menu. */
-  generatorHref?: string
+  /** Endless only: where to choose another kind of level, in the pause menu. */
+  choiceHref?: string
   nextHref?: string
   /** Shows the next level in place. Without it, the button is a normal link to `nextHref`. */
   onNext?: () => void
@@ -159,7 +159,7 @@ function useRoom() {
 
 /** The game screen (SPEC §8): one level from the first move to the stats card. */
 export function GameScreen(props: GameScreenProps) {
-  const { level, number, title = `Level ${number}`, difficulty, levelsLabel, pack = 1, scene = pack, backHref, levelsHref = backHref, generatorHref, nextHref, onNext, arriving = false, tickets, tutorial: steps, onTutorialEnd, onTutorialSkip, practice = false, coached = false, tunable = false } = props
+  const { level, number, title = `Level ${number}`, difficulty, levelsLabel, pack = 1, scene = pack, backHref, levelsHref = backHref, choiceHref, nextHref, onNext, arriving = false, tickets, tutorial: steps, onTutorialEnd, onTutorialSkip, practice = false, coached = false, tunable = false } = props
   const [{ game, touch, hints, result, pieces }] = useState(() => createSession(props))
   const view = useSyncExternalStore(game.subscribe, game.view)
   const [tuning, setTuning] = useState(false)
@@ -320,7 +320,7 @@ export function GameScreen(props: GameScreenProps) {
           // Not during the tutorial, which goes step by step, nor before the first move.
           onRestart={tutorial || !game.save() ? undefined : restart}
           onResume={() => setPaused(false)}
-          generatorHref={generatorHref}
+          choiceHref={choiceHref}
         />
       )}
       {view.status === 'outOfHearts' && <OutOfHeartsCard tickets={tickets} onKeepGoing={keepGoing} onRetry={game.retry} />}
