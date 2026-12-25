@@ -68,8 +68,8 @@ export const GUIDE = {
   /** After a step is done. */
   pause: 600,
   /** No move for this long in levels 1 to 3: shows where to look, and later also the move and why. */
-  look: 20_000,
-  help: 40_000,
+  look: 15_000,
+  help: 30_000,
 }
 
 /** Endless mode (SPEC §6.4). */

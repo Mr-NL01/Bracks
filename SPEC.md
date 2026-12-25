@@ -14,7 +14,7 @@ This file says what the game **is now**. Parts that are planned but not built ye
 |---|---|
 | **Genre** | Logic puzzle ("train tracks" family), single player |
 | **Platform** | Web app / PWA: plays in the browser and installs to the iPhone home screen, works offline |
-| **Orientation** | Portrait only on phones; also works on tablet and desktop. An iPhone app can't lock its direction, so a phone on its side shows "Turn your phone upright" and the clock stops |
+| **Orientation** | Portrait only on phones; also works on tablet and desktop, in both directions: the bars, the cards and the landscape stay in a column of at most 640 px, and cells are at most 60 px. An iPhone app can't lock its direction, so a phone on its side shows "Turn your phone upright" and the clock stops |
 | **Language** | English only |
 | **Session length** | About 1 to 12 minutes per level (8×8 → 12×16) |
 | **Business model** | None: no ads, no shop, no accounts |
@@ -240,7 +240,7 @@ As built (step 14):
 - Level 1: what the numbers mean, tap, slide of X, slide of track. Level 2: a 0, a line that needs every cell that is left, double tap, laying a corner. Level 3: every piece needs two openings, changing connections, hearts, hints.
 - The steps lay part of the track, so the levels got no extra given pieces.
 - Mistakes in levels 1–3 cost a heart as always, but when the last one is gone you get three new ones, without a dialog. Hints there never cost a ticket, so everyone starts level 4 with at least 5 tickets. Mistakes and hints do count for the stars.
-- **Help for a stuck player** (step 19 playtest): after the steps, 20 seconds without a move lights up the row, column or cell to look at, and says so above the board. After 40 seconds the finger shows the move, with a short reason. The rest of the board stays bright and can be used; any move takes the help away, and the wait starts again. The player always makes the move: 12 to 16 hints in a row solve such a level, so otherwise waiting would finish it.
+- **Help for a stuck player** (step 19 playtest): after the steps, 15 seconds without a move lights up the row, column or cell to look at, and says so above the board. After 30 seconds the finger shows the move, with a short reason. The rest of the board stays bright and can be used; any move takes the help away, and the wait starts again. The player always makes the move: 12 to 16 hints in a row solve such a level, so otherwise waiting would finish it.
   - It is free: no ticket, and it doesn't count for the stars, because the player didn't ask for it.
   - It looks at the player's own board, like a Smart Hint, but it first has the player cross off the rest of a line with a green number when the next step depends on it. The logic is in `src/board/coach.ts`, the texts and times in `src/data/tutorial.ts` and `GUIDE` in `src/data/config.ts`.
   - Not in a level that is solved already (except when playing the tutorial again), and not after "Skip tutorial". It waits while the game is paused or a hint is open.
@@ -677,6 +677,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-25 | 1,000 more levels in packs per size. Every page of 25 is open from the start, also in the Journey, and the levels on it open one by one. After a finished page, Continue goes to the next page, and then to the next pack (step 19) |
 | 2026-12-25 | Bigger *All track cells found!* prompt, in the free space above the board. Out of hearts has only its two buttons. The clock also stands still while a hint is open. On the home screen the top bar moves down another 12 px, because its title was still a bit blurred (step 19 playtest) |
 | 2026-12-25 | A landscape above the board, one for each difficulty, to fill the free space on square boards. Levels 1 to 3 help a player who makes no move for a while, for free (step 19 playtest) |
+| 2026-12-25 | Tablets and computers: the bars, the cards and the landscape no longer stretch over the whole screen, and small boards get bigger. The help for a stuck player comes after 15 and 30 seconds, was 20 and 40 (step 19 playtest) |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).
 
