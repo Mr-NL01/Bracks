@@ -149,7 +149,7 @@ describe('storage', () => {
     saveGame('b', GAME)
     resetProgress()
     reloadSave()
-    expect(getSave()).toEqual({ version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], stats: NOTHING, endless: { played: 0, bestTimeMs: {}, now: null, next: null }, settings: { theme: 'dark', motion: 'auto', generator: DEFAULT_ENDLESS, tipClosed: false } })
+    expect(getSave()).toEqual({ version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], skipped: false, stats: NOTHING, endless: { played: 0, bestTimeMs: {}, now: null, next: null }, settings: { theme: 'dark', motion: 'auto', generator: DEFAULT_ENDLESS, tipClosed: false } })
   })
 
   it('survives damaged data, and keeps what still makes sense', () => {

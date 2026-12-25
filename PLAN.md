@@ -316,11 +316,13 @@ The texts of finished steps say what was planned and built **at that time**. Pla
   - *Tall*: 8×12, 10×12, 10×14, 12×14, 12×16.
 - Every size has 100 levels: 25 each of Easy, Medium, Hard and Expert. All packs and difficulties are open; the levels inside open one by one.
 - A test checks all 1,100 levels, and the app still opens quickly.
+- From the playtest: a landscape above the board for each difficulty, and in levels 1 to 3 help that comes by itself when a player is stuck.
 
 **Test checkpoint**
 - [ ] Find your way: open a pack, choose a difficulty, play a level, go back.
 - [ ] Continue opens the level you played last, also from a size pack.
 - [ ] Play an Easy and an Expert level of a few sizes: does the difficulty fit the name?
+- [ ] Play the tutorial again (Settings) and wait after its steps: is the help clear, and does it come at the right moment?
 
 ### Step 20: Better Endless
 

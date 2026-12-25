@@ -4,7 +4,7 @@ import { pathCells } from '../board/guide'
 import { fitView } from '../board/view'
 import { GUIDE, MOTION } from '../data/config'
 import { LEVELS } from '../data/levels'
-import { TUTORIAL } from '../data/tutorial'
+import { COACH, TUTORIAL } from '../data/tutorial'
 import { cellView } from '../engine/board'
 import { createCheck } from '../engine/check'
 import type { Level } from '../engine/level'
@@ -14,7 +14,7 @@ import html from '../../index.html?raw'
 import { DEFAULT_ENDLESS } from '../generator/endless'
 import { App } from './App'
 import { makeBackup } from './backup'
-import { changeSettings, finishTutorial, getSave, pretendSolved, reloadSave, ticketCount } from './save'
+import { changeSettings, finishTutorial, getSave, pretendSolved, reloadSave, skipTutorial, ticketCount } from './save'
 
 /** Opens the app at an address, as if the phone starts it: only the storage is left. */
 function open(path = '/') {
@@ -380,6 +380,107 @@ describe('hints', () => {
     expect(button(/^Reveal.*Free/).disabled).toBe(false)
     expect(getSave().spent).toBe(7)
     expect(getSave().games[LEVELS[2]!.id]!.hints).toBe(6)
+  })
+})
+
+describe('help for a stuck player', () => {
+  const tip = () => document.querySelector('.tip')?.textContent ?? null
+  const finger = () => screen.queryByTestId('guide')
+  const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
+  const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name })
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    return () => vi.useRealTimers()
+  })
+
+  it('first shows where to look, then the move and why, and costs nothing', () => {
+    open('/level/1')
+    wait(GUIDE.look - 100)
+    expect(tip()).toBeNull()
+    wait(100)
+    expect(tip()?.trim()).toBe(COACH.lookLine({ kind: 'row', index: 0 }))
+    expect(finger()).toBeNull()
+    wait(GUIDE.help - GUIDE.look)
+    expect(tip()).toBe(`${COACH.full} ${COACH.action.tap}`)
+    expect(finger()).toBeTruthy()
+    // The player makes the move, and the wait starts again.
+    touch(LEVELS[0]!, [{ r: 0, c: 0 }])
+    expect(tip()).toBeNull()
+    wait(GUIDE.look - 100)
+    expect(tip()).toBeNull()
+    wait(100)
+    expect(tip()).not.toBeNull()
+    expect(getSave().games[LEVELS[0]!.id]).toMatchObject({ hints: 0, mistakes: 0 })
+    expect(getSave().spent).toBe(0)
+  })
+
+  it('waits while the game is paused or a hint is open', () => {
+    open('/level/1')
+    for (const [show, hide] of [['Pause', 'Resume'], [/^Hint/, 'Cancel']] as const) {
+      wait(GUIDE.look)
+      expect(tip()).not.toBeNull()
+      fireEvent.click(button(show))
+      wait(GUIDE.help)
+      expect(tip()).toBeNull()
+      fireEvent.click(button(hide))
+      expect(tip()).toBeNull()
+    }
+  })
+
+  it('is only there while you learn: not later, not once solved, and not without the tutorial', () => {
+    const helps = (path: string) => {
+      open(path)
+      wait(GUIDE.help)
+      return tip() !== null
+    }
+    expect(helps('/level/2')).toBe(false) // still locked
+    pretendSolved(1)
+    expect(helps('/level/1')).toBe(false)
+    expect(helps('/level/2')).toBe(true)
+    skipTutorial()
+    expect(helps('/level/2')).toBe(false)
+    pretendSolved(3)
+    expect(helps('/level/4')).toBe(false)
+    // Playing the tutorial again: help after its steps, also in a solved level.
+    open('/settings')
+    fireEvent.click(button('Play the tutorial again'))
+    expect(getSave().skipped).toBe(false)
+    wait(GUIDE.help)
+    expect(tip()).toBeNull()
+    act(() => finishTutorial([LEVELS[0]!.id]))
+    wait(GUIDE.help)
+    expect(tip()).not.toBeNull()
+    touch(LEVELS[0]!, routeCells(LEVELS[0]!))
+    // The end of the level, one part after the other.
+    for (let i = 0; i < 5; i++) wait(4000)
+    fireEvent.click(button('Replay'))
+    wait(GUIDE.help)
+    expect(tip()).toBeNull()
+  })
+})
+
+describe('the landscape above the board', () => {
+  it('belongs to the part of the Journey, or to the difficulty', () => {
+    pretendSolved(100)
+    const scene = (path: string) => {
+      open(path)
+      return document.querySelector<HTMLElement>('.landscape')!.dataset.scene
+    }
+    expect([1, 26, 51, 76].map((n) => scene(`/level/${n}`))).toEqual(['1', '2', '3', '4'])
+    expect([1, 26, 51, 76].map((n) => scene(`/level/9x9/${n}`))).toEqual(['1', '2', '3', '4'])
+  })
+
+  it('makes way for a Smart Hint', () => {
+    pretendSolved(3)
+    open('/level/4')
+    const hidden = () => document.querySelector('.landscape')!.classList.contains('hidden')
+    expect(hidden()).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: /^Hint/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Smart Hint/ }))
+    expect(hidden()).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Got it' }))
+    expect(hidden()).toBe(false)
   })
 })
 

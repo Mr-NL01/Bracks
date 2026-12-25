@@ -6,12 +6,14 @@ import type { Level } from '../engine/level'
 import { DELTA } from '../engine/pieces'
 import { boardFromLevel } from '../engine/setup'
 import { applyDeduction, isConflict, nextDeduction, onlyWay, type Change, type Deduction } from './rules'
-import { TECHNIQUES, hintText, type LineRef } from './techniques'
+import { TECHNIQUES, hintText, type LineRef, type TechniqueId } from './techniques'
 
 /** A Smart Hint (SPEC §5): the easiest next step on the player's own board, with the reason. */
 export interface Hint {
   title: string
   text: string
+  /** The rule behind it, if there is one. */
+  technique?: TechniqueId
   /** The row or column the reasoning is about. */
   line?: LineRef
   /** The grid line just before this row or column. */
@@ -107,6 +109,7 @@ function stepHint(level: Level, b: Board): Hint | null {
   const { line, cut, focus } = step
   return {
     title: TECHNIQUES[step.technique].title,
+    technique: step.technique,
     text: needsEmpty ? `${step.text} ${hintText.fullLines}` : step.text,
     ...{ line, cut, focus },
     cells: changedCells(step.changes),

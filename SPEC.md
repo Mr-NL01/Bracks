@@ -240,6 +240,10 @@ As built (step 14):
 - Level 1: what the numbers mean, tap, slide of X, slide of track. Level 2: a 0, a line that needs every cell that is left, double tap, laying a corner. Level 3: every piece needs two openings, changing connections, hearts, hints.
 - The steps lay part of the track, so the levels got no extra given pieces.
 - Mistakes in levels 1–3 cost a heart as always, but when the last one is gone you get three new ones, without a dialog. Hints there never cost a ticket, so everyone starts level 4 with at least 5 tickets. Mistakes and hints do count for the stars.
+- **Help for a stuck player** (step 19 playtest): after the steps, 20 seconds without a move lights up the row, column or cell to look at, and says so above the board. After 40 seconds the finger shows the move, with a short reason. The rest of the board stays bright and can be used; any move takes the help away, and the wait starts again. The player always makes the move: 12 to 16 hints in a row solve such a level, so otherwise waiting would finish it.
+  - It is free: no ticket, and it doesn't count for the stars, because the player didn't ask for it.
+  - It looks at the player's own board, like a Smart Hint, but it first has the player cross off the rest of a line with a green number when the next step depends on it. The logic is in `src/board/coach.ts`, the texts and times in `src/data/tutorial.ts` and `GUIDE` in `src/data/config.ts`.
+  - Not in a level that is solved already (except when playing the tutorial again), and not after "Skip tutorial". It waits while the game is paused or a hint is open.
 - "Skip tutorial" skips it in all three levels. Players who already played a level don't get its steps, unless they choose "Play the tutorial again" in Settings.
 - The texts and steps are in `src/data/tutorial.ts` and belong to exactly these three levels: another level there needs new steps. A test guards this.
 
@@ -436,6 +440,7 @@ Every screen fills the phone exactly. Only long lists scroll (Settings, Your sta
 - **Style: Warm wood** (chosen in the step 9 playtest over a flat *Clean modern* one): rounded cream tiles on a wooden base, navy rails on wooden sleepers, font Baloo 2.
 - **Pack colours**: 1 orange, 2 teal, 3 blue, 4 purple, each with a lighter version for dark mode. Used for the progress bar, the main button and a soft glow behind the board. Red and green are kept for mistakes and finished clues.
 - **App icon**: one track in the shape of a capital B, on the dark blue of dark mode.
+- **Landscape** (step 19 playtest): a quiet landscape in the free space above the board, in the pack's colour: *Meadow* (hills and trees), *Valley* (mountains and a railway bridge), *Harbour* (cranes, a sailing boat and a lighthouse) and *Night* (moon and stars). They belong to the parts of the Journey, and the packs per size use the same four for Easy to Expert. The sky needs some room, so on tall boards only the land shows, and without any room nothing. It stands still, fades out behind the numbers, and makes way for a Smart Hint and the stats card. Endless takes the landscape that goes with its colour.
 - A test checks the contrast of all text and track colours, in light and dark.
 - **Dark mode** (required): "night railway" palette (deep blue board, warm lamp glow on sleepers).
   - **Default = Auto**: the theme follows the phone/OS system setting (`prefers-color-scheme`). If the phone switches between light and dark (e.g. automatically at sunset), the app follows **live**, without a reload.
@@ -576,6 +581,7 @@ The **engine, solver and generator have no UI dependencies**, so the game, the g
   games: { [id]: { board, past /* for undo */, hearts, mistakes, hints, keptGoing, points, bestCombo, scored, elapsed } },  // unfinished levels
   last: levelId | null,   // opened last
   taught: levelId[],      // tutorial done or skipped (step 14)
+  skipped: boolean,       // chose "Skip tutorial": no help by itself either (step 19)
   spent: number,          // tickets spent on hints and new hearts; what was earned follows from `levels` (step 13)
   settings: { theme: 'auto' | 'light' | 'dark', motion: 'auto' | 'full' | 'less',  // both 'auto' at first
               generator: { w, h, coverage, straightness, maxStraight, extraGivens, lookAhead },   // step 16
@@ -670,6 +676,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-24 | Keep going without hearts costs 10 tickets. Screens no longer bounce when you pull them (step 18 playtest) |
 | 2026-12-25 | 1,000 more levels in packs per size. Every page of 25 is open from the start, also in the Journey, and the levels on it open one by one. After a finished page, Continue goes to the next page, and then to the next pack (step 19) |
 | 2026-12-25 | Bigger *All track cells found!* prompt, in the free space above the board. Out of hearts has only its two buttons. The clock also stands still while a hint is open. On the home screen the top bar moves down another 12 px, because its title was still a bit blurred (step 19 playtest) |
+| 2026-12-25 | A landscape above the board, one for each difficulty, to fill the free space on square boards. Levels 1 to 3 help a player who makes no move for a while, for free (step 19 playtest) |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).
 

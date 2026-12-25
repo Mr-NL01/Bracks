@@ -70,12 +70,14 @@ interface StatusBarProps {
   refilled?: boolean
   /** There is room above the board for a message of two lines. */
   roomy?: boolean
+  /** Help for a player who is stuck: where to look, or why and what to do. */
+  tip?: { text: string; action?: string } | null
   /** No messages now: the board moves up over their place. */
   quiet?: boolean
 }
 
 /** Hearts, progress and score. Below it the combo word, a message, or the piece count once the light runs. */
-export function StatusBar({ view, light, refilled = false, roomy = false, quiet = false }: StatusBarProps) {
+export function StatusBar({ view, light, refilled = false, roomy = false, tip = null, quiet = false }: StatusBarProps) {
   const { hearts, progress, score, missed, onlyConnect, gain } = view
   const percent = Math.floor(progress * 100)
   const word = COMBO_WORDS[score.combo - 2]
@@ -97,7 +99,11 @@ export function StatusBar({ view, light, refilled = false, roomy = false, quiet 
       </div>
       {/* Always there, so screen readers announce the text when it appears. */}
       <div className={roomy ? 'message roomy' : 'message'} role="status">
-        {quiet ? null : onlyConnect ? (
+        {quiet ? null : tip ? (
+          <p key={tip.text} className="tip">
+            <strong>{tip.text}</strong> {tip.action && <span>{tip.action}</span>}
+          </p>
+        ) : onlyConnect ? (
           <p>
             <strong>All track cells found!</strong> <span>Now connect them.</span>
           </p>
@@ -110,7 +116,7 @@ export function StatusBar({ view, light, refilled = false, roomy = false, quiet 
         )}
       </div>
       {light && <PieceCount {...light} />}
-      {word && !onlyConnect && !refilled && view.status !== 'solved' && (
+      {word && !tip && !onlyConnect && !refilled && view.status !== 'solved' && (
         // The word pops with every step up; the inner key restarts the fade with every new track cell.
         <div className="combo" key={score.combo} data-tier={score.combo - 1}>
           <span key={score.points}>

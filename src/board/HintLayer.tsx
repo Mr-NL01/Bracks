@@ -2,8 +2,15 @@ import { crossStrokes } from './geometry'
 import type { Level } from '../engine/level'
 import type { Hint } from '../solver/hint'
 
+interface HintLayerProps {
+  level: Level
+  hint: Pick<Hint, 'line' | 'cut' | 'focus' | 'cells' | 'empty'>
+  /** The rest of the board doesn't get darker; the row or column lights up instead. */
+  soft?: boolean
+}
+
 /** Points out a hint or a step of the tutorial (SPEC §5), in cell units: what it is about stays bright, the rest gets darker. */
-export function HintLayer({ level, hint }: { level: Level; hint: Pick<Hint, 'line' | 'cut' | 'focus' | 'cells' | 'empty'> }) {
+export function HintLayer({ level, hint, soft = false }: HintLayerProps) {
   const { w, h } = level
   const { line, cut, focus, cells, empty } = hint
   const bright = (r: number, c: number) =>
@@ -14,7 +21,8 @@ export function HintLayer({ level, hint }: { level: Level; hint: Pick<Hint, 'lin
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) if (!bright(r, c)) dark += `M${c} ${r}h1v1h-1z`
   return (
     <g className="hint-layer" data-testid="hint">
-      <path className="hint-dark" d={dark} />
+      {!soft && <path className="hint-dark" d={dark} />}
+      {soft && line && <path className="hint-line" d={line.kind === 'row' ? `M0 ${line.index}h${w}v1H0z` : `M${line.index} 0v${h}h1V0z`} />}
       {empty.map(({ r, c }) => (
         <path key={`${r},${c}`} className="hint-empty" d={crossStrokes(r, c).join('')} />
       ))}

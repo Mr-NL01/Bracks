@@ -86,6 +86,8 @@ export interface Save {
   spent: number
   /** Levels whose tutorial is done or skipped. */
   taught: string[]
+  /** The player chose to skip the tutorial: no help by itself either. */
+  skipped: boolean
   stats: Totals
   endless: Endless
   settings: Settings
@@ -93,7 +95,7 @@ export interface Save {
 
 const NO_TOTALS: Totals = { totalTimeMs: 0, hintsUsed: 0, trackLaid: 0, bestCombo: 0 }
 const NO_ENDLESS: Endless = { played: 0, bestTimeMs: {}, now: null, next: null }
-const EMPTY: Save = { version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], stats: NO_TOTALS, endless: NO_ENDLESS, settings: { theme: 'auto', motion: 'auto', generator: DEFAULT_ENDLESS, tipClosed: false } }
+const EMPTY: Save = { version: 1, levels: {}, games: {}, last: null, spent: 0, taught: [], skipped: false, stats: NO_TOTALS, endless: NO_ENDLESS, settings: { theme: 'auto', motion: 'auto', generator: DEFAULT_ENDLESS, tipClosed: false } }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const areNumbers = (...list: unknown[]) => list.every((v) => typeof v === 'number' && Number.isFinite(v))
@@ -191,6 +193,7 @@ export function readSave(raw: unknown): Save | null {
     spent,
     // Saved before there was a tutorial: not for levels that were already played.
     taught: Array.isArray(raw.taught) ? raw.taught.filter((id) => typeof id === 'string') : TUTORIAL_LEVELS.filter((id) => levels[id] || games[id]),
+    skipped: raw.skipped === true,
     stats: isTotals(raw.stats) ? raw.stats : guessTotals(levels, games, spent),
     endless: readEndless(raw.endless),
     settings: {
@@ -273,15 +276,20 @@ export function saveGame(id: string, game: SavedGame | null): void {
   else if (old) update({ games: others })
 }
 
-/** The tutorial of these levels is done or skipped. */
+/** The tutorial of these levels is done. */
 export function finishTutorial(ids: string[] = TUTORIAL_LEVELS): void {
   update({ taught: [...new Set([...getSave().taught, ...ids])] })
+}
+
+/** No tutorial in any level. */
+export function skipTutorial(): void {
+  update({ taught: TUTORIAL_LEVELS, skipped: true })
 }
 
 /** The first levels show the tutorial again, from their start. Their results stay. */
 export function replayTutorial(): void {
   const { games } = getSave()
-  update({ taught: [], games: Object.fromEntries(Object.entries(games).filter(([id]) => !TUTORIAL_LEVELS.includes(id))) })
+  update({ taught: [], skipped: false, games: Object.fromEntries(Object.entries(games).filter(([id]) => !TUTORIAL_LEVELS.includes(id))) })
 }
 
 export const totalStars = (save: Save): number =>

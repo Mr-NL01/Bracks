@@ -43,6 +43,8 @@ export interface GameBoardProps {
   hint?: Hint | null
   /** A step of the tutorial to show. */
   guide?: TutorialStep | null
+  /** Help for a player who is stuck: like a step of the tutorial, but the whole board can still be used. */
+  help?: TutorialStep | null
   /** Height that is left above a card at the bottom: the board shrinks to fit in it. */
   room?: number | null
   /** Tells how much height is free above the board, for messages. */
@@ -68,7 +70,7 @@ function useFlash(missed: Mistake | null | undefined) {
 }
 
 /** The board you play on: fills its container, zooms with two fingers, clues stay in view (SPEC §6.2). */
-export function GameBoard({ level, board, touch, missed, at = null, gain = null, finished = false, light = null, hint = null, guide = null, room = null, onAbove }: GameBoardProps) {
+export function GameBoard({ level, board, touch, missed, at = null, gain = null, finished = false, light = null, hint = null, guide = null, help = null, room = null, onAbove }: GameBoardProps) {
   const [ref, el, measured] = useElementSize()
   const size = measured ?? FALLBACK
   const { view, zoomed, fit } = usePinch(el, level, size)
@@ -87,7 +89,7 @@ export function GameBoard({ level, board, touch, missed, at = null, gain = null,
   useEffect(() => onAbove?.(Math.round(top)), [onAbove, top])
   const right = Math.min(size.width, x + cell * level.w + cell)
   const bottom = Math.min(size.height, y + cell * level.h + cell)
-  const line = hint?.line ?? guide?.line
+  const line = (hint ?? guide ?? help)?.line
   const digit = 0.7 * Math.min(17, Math.max(13, cell * 0.5))
   const font = digit / DIGIT_HEIGHT
 
@@ -139,6 +141,7 @@ export function GameBoard({ level, board, touch, missed, at = null, gain = null,
             <BoardLayer level={level} board={board} fresh={news.cells} />
             {hint && <HintLayer level={level} hint={hint} />}
             {guide && <GuideLayer level={level} step={guide} />}
+            {help && <GuideLayer key={help.text} level={level} step={help} soft />}
             {light !== null && <LightRun level={level} ms={light} />}
             {flash.missed && (
               <MistakeMark key={flash.id} mistake={flash.missed} crossed={cellView(board, flash.missed.cell.r, flash.missed.cell.c).kind === 'x'} />

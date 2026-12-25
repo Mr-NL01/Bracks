@@ -60,8 +60,17 @@ export const TICKETS = {
   keepGoing: 10,
 }
 
-/** The tutorial, in milliseconds: how long the finger shows a move (longer for each cell), and the pause after one is done. */
-export const GUIDE = { show: 1500, perCell: 130, pause: 600 }
+/** The tutorial, in milliseconds. */
+export const GUIDE = {
+  /** How long the finger shows a move, longer for each cell. */
+  show: 1500,
+  perCell: 130,
+  /** After a step is done. */
+  pause: 600,
+  /** No move for this long in levels 1 to 3: shows where to look, and later also the move and why. */
+  look: 20_000,
+  help: 40_000,
+}
 
 /** Endless mode (SPEC §6.4). */
 export const ENDLESS = {

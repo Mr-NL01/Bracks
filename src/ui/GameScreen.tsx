@@ -15,6 +15,7 @@ import { StatusBar, Timer } from './GameStatus'
 import { HintMenu, SmartHintCard } from './HintCards'
 import { createHints } from './hints'
 import { PauseIcon, Tickets } from './icons'
+import { Landscape } from './Landscape'
 import { PauseMenu } from './PauseMenu'
 import { reducedMotion } from './reducedMotion'
 import type { Outcome, Solved } from './save'
@@ -25,14 +26,17 @@ import { TuningPanel } from './TuningPanel'
 import { getTuning } from './tuning'
 import { runTime, useFinish } from './useFinish'
 import { useTutorial } from './useTutorial'
+import { useCoach } from './useCoach'
 
 /** The animation times for app.css: `--ms-draw` and so on. */
 const MOTION_STYLE = Object.fromEntries(
   Object.entries({ ...MOTION, comboLasts: COMBO_MS }).map(([name, ms]) => [`--ms-${name}`, `${ms}ms`]),
 ) as CSSProperties
 
-/** From this much free height above the board, its messages get two lines. */
+/** From this much free height above the board, its messages get two lines, and the landscape gets a sky. */
 const ROOMY = 70
+/** Below this, there is no place for a landscape. */
+const NARROW = 24
 
 export interface GameScreenProps {
   level: Level
@@ -45,6 +49,8 @@ export interface GameScreenProps {
   difficulty?: string
   /** Colour 1 to 4 of theme.css. */
   pack?: number
+  /** Landscape 1 to 4 above the board; without it, the one that belongs to the colour. */
+  scene?: number
   backHref: string
   /** Where "Levels" on the stats card goes; without it, back. */
   levelsHref?: string
@@ -68,6 +74,8 @@ export interface GameScreenProps {
   onSpend?: (price: number) => boolean
   /** Hearts come back when they are gone, and hints cost no tickets. */
   practice?: boolean
+  /** After a while without a move, shows by itself what to do. */
+  coached?: boolean
   /** What to show before the player goes on alone. */
   tutorial?: TutorialStep[]
   onTutorialEnd?: () => void
@@ -151,7 +159,7 @@ function useRoom() {
 
 /** The game screen (SPEC §8): one level from the first move to the stats card. */
 export function GameScreen(props: GameScreenProps) {
-  const { level, number, title = `Level ${number}`, difficulty, levelsLabel, pack = 1, backHref, levelsHref = backHref, generatorHref, nextHref, onNext, arriving = false, tickets, tutorial: steps, onTutorialEnd, onTutorialSkip, practice = false, tunable = false } = props
+  const { level, number, title = `Level ${number}`, difficulty, levelsLabel, pack = 1, scene = pack, backHref, levelsHref = backHref, generatorHref, nextHref, onNext, arriving = false, tickets, tutorial: steps, onTutorialEnd, onTutorialSkip, practice = false, coached = false, tunable = false } = props
   const [{ game, touch, hints, result, pieces }] = useState(() => createSession(props))
   const view = useSyncExternalStore(game.subscribe, game.view)
   const [tuning, setTuning] = useState(false)
@@ -177,6 +185,7 @@ export function GameScreen(props: GameScreenProps) {
   const sideways = useSideways()
   /** Free height between the status bar and the board. */
   const [above, setAbove] = useState(0)
+  const tip = useCoach(coached && !tutorial && !helping && !paused && !sideways && view.status === 'playing', level, game, view)
 
   useEffect(() => {
     const update = () => game.setActive(!paused && !helping && !sideways && document.visibilityState === 'visible')
@@ -223,10 +232,13 @@ export function GameScreen(props: GameScreenProps) {
   }
 
   const solved = result()
+  /** A card at the bottom: the board moves up, over what is above it. */
+  const moved = help?.kind === 'smart' || phase === 'card'
   const about = [`${level.w}×${level.h}`, difficulty].filter(Boolean).join(' · ')
   const classes = ['game', arriving ? 'arriving' : 'opening', leaving && 'leaving'].filter(Boolean).join(' ')
   return (
     <main className={classes} data-pack={pack} data-finish={phase ?? undefined} style={{ ...MOTION_STYLE, '--above': `${above}px` } as CSSProperties}>
+      <Landscape scene={scene} sky={above >= ROOMY} hidden={above < NARROW || moved} />
       <header className="game-top">
         <a href={backHref} className="game-back" aria-label="Back" data-up>
           ‹
@@ -244,7 +256,7 @@ export function GameScreen(props: GameScreenProps) {
           )}
         </div>
       </header>
-      <StatusBar view={view} light={lit === null ? null : { pieces, ms: lit }} roomy={above >= ROOMY} quiet={help?.kind === 'smart'} refilled={refilled && view.status === 'playing'} />
+      <StatusBar view={view} light={lit === null ? null : { pieces, ms: lit }} roomy={above >= ROOMY} tip={tip} quiet={moved} refilled={refilled && view.status === 'playing'} />
       <GameBoard
         level={level}
         board={view.board}
@@ -256,6 +268,7 @@ export function GameScreen(props: GameScreenProps) {
         light={lit}
         hint={help?.kind === 'smart' ? help.hint : null}
         guide={tutorial && !tutorial.done ? tutorial.step : null}
+        help={tip}
         room={room ?? hintRoom}
         onAbove={setAbove}
       />
