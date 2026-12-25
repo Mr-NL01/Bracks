@@ -39,7 +39,7 @@ The texts of finished steps say what was planned and built **at that time**. Pla
 | 17 | The 100 levels | 5 · Content | ✅ |
 | 18 | Polish: logo, backup, install tip | 5 · Content | ✅ |
 | 19 | Level menu + 1,000 new levels | 6 · More to play | ✅ |
-| 20 | Better Endless | 6 · More to play | ⬜ |
+| 20 | Better Endless | 6 · More to play | ✅ |
 | 21 | Daily puzzle + go-live of v1.0 | 6 · More to play | ⬜ |
 
 ---
