@@ -308,6 +308,7 @@ The texts of finished steps say what was planned and built **at that time**. Pla
 
 **Goal**: enough levels for weeks, sorted by size and difficulty.
 
+**Built**
 - **Continue** on Home stays: it goes on with the last level, in any pack.
 - **Levels** opens a menu with a row per pack and how much of it is solved:
   - *Journey*: Meadow, Valley, Harbour, Night (the 100 levels of step 17).

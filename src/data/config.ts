@@ -52,8 +52,8 @@ export const TICKETS = {
   start: 5,
   /** One ticket for this many stars, counting the best result of every level. */
   starsPerTicket: 3,
-  /** For solving all 25 levels of a pack. */
-  packBonus: 3,
+  /** For solving all 25 levels of a page: a part of the Journey, or one difficulty of a size. */
+  pageBonus: 3,
   /** What one Smart Hint or one Reveal costs. */
   hint: 1,
   /** What "Keep going" costs when the hearts are gone. */

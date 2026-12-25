@@ -1,9 +1,11 @@
-import { LEVELS } from '../data/levels'
+import { LEVEL_COUNT } from '../data/levels'
 import { formatTime } from '../engine/clock'
 import { StarIcon } from './icons'
 import { overall, playTime } from './overall'
 import { useSave } from './save'
 import { SIZES } from './sizes'
+
+const big = (n: number) => n.toLocaleString('en')
 
 /** Everything the player did so far, added up (SPEC §8). */
 export function YourStatsPage() {
@@ -16,7 +18,7 @@ export function YourStatsPage() {
     ['Play time', playTime(totalTimeMs)],
     ['Hints used', String(hintsUsed)],
     ['Best combo', bestCombo > 0 ? `×${bestCombo}` : '–'],
-    ['Track laid', trackLaid === 1 ? '1 piece' : `${trackLaid} pieces`],
+    ['Track laid', trackLaid === 1 ? '1 piece' : `${big(trackLaid)} pieces`],
   ]
   return (
     <main className="screen overall">
@@ -32,15 +34,15 @@ export function YourStatsPage() {
           <div>
             <dt>Levels solved</dt>
             <dd>
-              {solved}
-              <small>/{LEVELS.length}</small>
+              {big(solved)}
+              <small>/{big(LEVEL_COUNT)}</small>
             </dd>
           </div>
           <div>
             <dt>Stars</dt>
             <dd>
-              <StarIcon /> {stars}
-              <small>/{LEVELS.length * 3}</small>
+              <StarIcon /> {big(stars)}
+              <small>/{big(LEVEL_COUNT * 3)}</small>
             </dd>
           </div>
         </dl>

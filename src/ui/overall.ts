@@ -1,4 +1,4 @@
-import { LEVELS } from '../data/levels'
+import { placeOf, sizeAt } from '../data/levels'
 import { totalStars, type Save } from './save'
 
 export interface Overall {
@@ -12,9 +12,11 @@ export interface Overall {
 
 /** What the results of all levels add up to (SPEC §8, Your stats). */
 export function overall(save: Save): Overall {
-  const done = LEVELS.flatMap((l) => {
-    const result = save.levels[l.id]
-    return result ? [{ size: `${l.w}×${l.h}`, cells: l.w * l.h, ...result }] : []
+  const done = Object.entries(save.levels).flatMap(([id, result]) => {
+    const place = placeOf(id)
+    if (!place) return []
+    const [w, h] = sizeAt(place)
+    return [{ size: `${w}×${h}`, cells: w * h, ...result }]
   })
   const sizes = [...new Set([...done].sort((a, b) => a.cells - b.cells).map((d) => d.size))].map((size) => {
     const times = done.filter((d) => d.size === size).map((d) => d.bestTimeMs)

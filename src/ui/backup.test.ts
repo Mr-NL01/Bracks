@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { LEVELS } from '../data/levels'
+import { PACKS } from '../data/levels'
 import { makeBackup, readBackup } from './backup'
 import { readSave } from './save'
 import released from './saves/v1.0.json'
@@ -15,9 +15,12 @@ it('gives back everything that was in it', async () => {
   expect(await readBackup(code)).toEqual({ at, save })
 })
 
-it('stays short enough for one message, also with every level solved', async () => {
-  const levels = Object.fromEntries(LEVELS.map((l, i) => [l.id, { stars: 1 + (i % 3), bestTimeMs: 61_234 + i * 7919, bestScore: 900 + ((i * 337) % 2000) }]))
-  expect((await makeBackup({ ...save, levels, games: {} }, at)).length).toBeLessThan(4000)
+it.each([
+  ['the Journey', PACKS.slice(0, 1), 4000],
+  ['all 1,100 levels', PACKS, 40_000],
+])('stays short enough for one message, also with %s solved', async (_, packs, most) => {
+  const levels = Object.fromEntries(packs.flatMap((p) => p.ids).map((id, i) => [id, { stars: 1 + (i % 3), bestTimeMs: 61_234 + i * 7919, bestScore: 900 + ((i * 337) % 2000) }]))
+  expect((await makeBackup({ ...save, levels, games: {} }, at)).length).toBeLessThan(most)
 })
 
 it('survives messaging apps: other words around it, and new lines in it', async () => {

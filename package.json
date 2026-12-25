@@ -1,7 +1,7 @@
 {
   "name": "bracks",
   "private": true,
-  "version": "0.18.0",
+  "version": "0.19.0",
   "description": "Bram's Tracks game",
   "type": "module",
   "scripts": {
@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "gen": "tsx tools/generate.ts",
     "pool": "tsx tools/pool.ts",
-    "levels": "tsx tools/levels.ts"
+    "levels": "tsx tools/levels.ts",
+    "packs": "tsx tools/packs.ts"
   },
   "dependencies": {
     "@fontsource-variable/baloo-2": "^5.3.1",

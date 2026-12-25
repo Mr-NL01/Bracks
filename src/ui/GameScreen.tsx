@@ -38,7 +38,9 @@ export interface GameScreenProps {
   number: number
   /** Instead of "Level" and the number. */
   title?: string
-  /** Pack 1 to 4: gives the screen its colour. */
+  /** Easy to Expert, shown after the size. */
+  difficulty?: string
+  /** Colour 1 to 4 of theme.css. */
   pack?: number
   backHref: string
   /** Where "Levels" on the stats card goes; without it, back. */
@@ -146,7 +148,7 @@ function useRoom() {
 
 /** The game screen (SPEC §8): one level from the first move to the stats card. */
 export function GameScreen(props: GameScreenProps) {
-  const { level, number, title = `Level ${number}`, levelsLabel, pack = 1, backHref, levelsHref = backHref, generatorHref, nextHref, onNext, arriving = false, tickets, tutorial: steps, onTutorialEnd, onTutorialSkip, practice = false, tunable = false } = props
+  const { level, number, title = `Level ${number}`, difficulty, levelsLabel, pack = 1, backHref, levelsHref = backHref, generatorHref, nextHref, onNext, arriving = false, tickets, tutorial: steps, onTutorialEnd, onTutorialSkip, practice = false, tunable = false } = props
   const [{ game, touch, hints, result, pieces }] = useState(() => createSession(props))
   const view = useSyncExternalStore(game.subscribe, game.view)
   const [tuning, setTuning] = useState(false)
@@ -215,6 +217,7 @@ export function GameScreen(props: GameScreenProps) {
   }
 
   const solved = result()
+  const about = [`${level.w}×${level.h}`, difficulty].filter(Boolean).join(' · ')
   const classes = ['game', arriving ? 'arriving' : 'opening', leaving && 'leaving'].filter(Boolean).join(' ')
   return (
     <main className={classes} data-pack={pack} data-finish={phase ?? undefined} style={MOTION_STYLE}>
@@ -224,9 +227,7 @@ export function GameScreen(props: GameScreenProps) {
         </a>
         <div className="game-title">
           <h1>{title}</h1>
-          <span>
-            {level.w}×{level.h}
-          </span>
+          <span>{about}</span>
         </div>
         <div className="game-top-right">
           <Timer game={game} done={phase !== null} />
@@ -295,7 +296,7 @@ export function GameScreen(props: GameScreenProps) {
       {tuning && <TuningPanel onClose={() => setTuning(false)} />}
       {paused && (
         <PauseMenu
-          title={`${title} · ${level.w}×${level.h}`}
+          title={`${title} · ${about}`}
           // Not during the tutorial, which goes step by step, nor before the first move.
           onRestart={tutorial || !game.save() ? undefined : restart}
           onResume={() => setPaused(false)}

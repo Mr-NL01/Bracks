@@ -2,7 +2,7 @@
 
 > **Bracks** (tracks + Bram) is a relaxing logic puzzle about laying a railway. The player uses number clues to work out where the track runs.
 >
-> Status: **built up to step 18** of [PLAN.md](PLAN.md), last checked against the game on 2026-12-24 · Repo: `github.com/Mr-NL01/Bracks` · Address: `brackss.netlify.app`
+> Status: **built up to step 19** of [PLAN.md](PLAN.md), last checked against the game on 2026-12-24 · Repo: `github.com/Mr-NL01/Bracks` · Address: `brackss.netlify.app`
 
 This file says what the game **is now**. Parts that are planned but not built yet say so, with their step. Why something changed is in the decisions log (§14).
 
@@ -21,7 +21,7 @@ This file says what the game **is now**. Parts that are planned but not built ye
 | **Audio** | None in v1 |
 | **Not included** | Multiplayer, leaderboards, fake social stats ("68% of players…"), ads, mascots |
 | **Endless mode** | New levels generated on the phone, with generator settings in Settings (§6.4) |
-| **Coming** | Level menu with packs per size, better Endless, daily puzzle (PLAN steps 19–21) |
+| **Coming** | Better Endless, daily puzzle (PLAN steps 20–21) |
 | **Later** | Bridges, portals, sound (§13) |
 
 **Design pillars**
@@ -171,7 +171,7 @@ Details that matter:
 - **Tickets 🎟** pay for hints (1 each, §5) and for keeping going without hearts (10, §4.3):
   - Start with **5 tickets**.
   - Earn **+1 ticket for every 3 new stars** (stars counted once per level, at your best result).
-  - **+3 tickets bonus** for finishing a pack of 25 levels.
+  - **+3 tickets bonus** for solving all 25 levels of a page: a part of the Journey, or one difficulty of a size.
   - Endless levels earn none yet; that comes in step 20.
   - All numbers live in `TICKETS` in `src/data/config.ts`, so they are easy to tune.
 
@@ -204,13 +204,23 @@ As built in step 13:
 
 ## 6. Levels
 
-### 6.1 The 100 levels
+### 6.1 The 1,100 levels
 
-Step 19 adds 1,000 more, in packs per size; these 100 then become the *Journey*.
+| Group | Packs | Levels |
+|---|---|---|
+| **Journey** | Meadow, Valley, Harbour, Night | 100 in total: a bit of everything, from easy to hard |
+| **Square** | 8×8, 9×9, 10×10, 11×11, 12×12 | 100 each: 25 Easy, Medium, Hard and Expert |
+| **Tall** | 8×12, 10×12, 10×14, 12×14, 12×16 | 100 each: 25 Easy, Medium, Hard and Expert |
 
-Levels come in **4 packs of 25**. Each pack is one page of the level grid (§6.3), has its own accent colour, and is a clear step up in size and logic. Size makes a level *longer*; the technique tier (§7.4) makes it *harder*. Both rise together, with a few easier "breather" levels in each pack.
+**The packs per size** (step 19)
+- Easy, Medium, Hard and Expert are tier 1 to 4 of the solver (§7.4). Within a difficulty the score rises from the first to the last level.
+- `npm run packs` makes them. For every size and difficulty it makes 40 good levels and keeps the 25 with the fewest and best spread given pieces. It takes about 20 minutes.
+- They are stored as one short line of text each (`src/engine/packed.ts`), about 100 KB in total, so the app still opens quickly.
+- A test checks all 1,000: valid, one solution, the right difficulty, no guessing, not dull, and none twice (also not mirrored or turned, or in the Journey).
 
-| Pack | Levels | Grid sizes | Techniques (§7.4) |
+**The Journey** comes in **4 parts of 25**. Each part is one page of the level grid (§6.3), has its own accent colour, and is a clear step up in size and logic. Size makes a level *longer*; the technique tier (§7.4) makes it *harder*. Both rise together, with a few easier "breather" levels in each part.
+
+| Part | Levels | Grid sizes | Techniques (§7.4) |
 |---|---|---|---|
 | 1 · Meadow | 1–25 | 8×8 → 9×9 → 10×10 | Tier 1 (levels 1–3 are the tutorial) |
 | 2 · Valley | 26–50 | 10×10 → 10×12 | Tier 1–2 |
@@ -218,9 +228,9 @@ Levels come in **4 packs of 25**. Each pack is one page of the level grid (§6.3
 | 4 · Night | 76–100 | 12×14 → 12×16 | Tier 3 (a few tier 4) |
 
 As built (step 17):
-- Every place in the game asks for a size, a tier and a difficulty score (§7.4), and `npm run levels` gives it the best fitting level of the pool. Levels approved in the Level lab go first; many given pieces, or given pieces in one clump or on one side of the board, count against a level.
-- Within a pack the score rises steadily, and the last level of a pack is its hardest. From pack 2 on, every fifth level is a breather with an easier tier (in pack 4 even a big tier 1 board). A new size may start a bit easier than the last level before it.
-- 8 of the 100 levels need tier 4, all in pack 4.
+- Every place in the Journey asks for a size, a tier and a difficulty score (§7.4), and `npm run levels` gives it the best fitting level of the pool. Levels approved in the Level lab go first; many given pieces, or given pieces in one clump or on one side of the board, count against a level.
+- Within a part the score rises steadily, and its last level is the hardest. From part 2 on, every fifth level is a breather with an easier tier (in part 4 even a big tier 1 board). A new size may start a bit easier than the last level before it.
+- 8 of the 100 levels need tier 4, all in part 4.
 - To swap a level: reject it in `src/data/picks.json`, or approve another one, then run `npm run pool` and `npm run levels`. A test checks all 100: valid, one solution according to two different solvers, no guessing, and the climb.
 
 **Tutorial (levels 1–3, 8×8)**: interactive overlays show each gesture (tap = X, double tap = track, slide from track = lay track, slide from empty = chain of X) and one rule per level. Hearts never run out. It can be replayed from settings.
@@ -255,13 +265,13 @@ Design decisions:
 
 ### 6.3 Level select
 
-Step 19 puts a menu with all packs in front of this grid (PLAN.md).
-
-- Home stays minimal: **Continue · Level N** is the big button; secondary **Levels** (opens the grid) and **Endless** (§6.4) buttons.
-- The grid has **4 pages, one per pack, each a 5 × 5 grid of 25 tiles**. Swipe left/right between pages; dots show which page you're on, and the page title shows the pack name with its total stars (e.g. *Meadow · 61/75 ★*).
-- Each tile shows the level number, its stars and its best time. Solved tiles can be replayed. The next unsolved level pulses. Later levels are locked (dimmed with a small lock) and unlock in order.
-- Opening the grid jumps straight to the page with your current level.
-- **Continue** goes on with the level you opened last if it is unfinished, and otherwise with the next unsolved level. Every unfinished level is kept, so opening another one loses nothing.
+- Home stays minimal: **Continue** is the big button; below it **Levels**, **Endless** (§6.4) and **Your stats**.
+- **Levels** opens the level menu: a row per pack with its name, a bar, and how many levels are solved (*31 / 100*). The four parts of the Journey each have a row of their own.
+- A row opens the pack: **4 pages, each a 5 × 5 grid of 25 tiles**. Swipe, or tap a name at the top: Easy, Medium, Hard, Expert, or the parts of the Journey. The stars of that page are in the corner (*61/75 ★*).
+- Each tile shows the level number, its stars and its best time. Solved tiles can be replayed. **Every page is open from the start**; the levels on it unlock in order. The next one pulses, later ones are dimmed with a small lock.
+- A pack opens on the page of the level you played last, or else on a page that was started. Going back from a level shows the page of that level.
+- **Continue** goes on with the level you opened last, in any pack, until it is solved. Then it is the next one on that page, then the next page, then the next pack in the menu. Every unfinished level is kept, so opening another one loses nothing.
+- During a level, the size and the difficulty are below its number (*10×12 · Hard*).
 
 ### 6.4 Endless mode and generator settings
 
@@ -362,7 +372,7 @@ This solver works on the edge model from §4.1 and applies **human techniques**,
 | T9 | **No early finish** | Connecting entrance to exit before all clues are met is impossible | 2 |
 | T10 | **Parity** | Any cut through the grid is crossed an odd/even number of times depending on which side entrance and exit are on | 3 |
 | T11 | **Line budget** | A row's remaining count forces a segment to turn (or not) | 3 |
-| T12 | **Short look-ahead** | "If this were track, a clue would break in 1–2 steps" → so it's X | 4 (only a few levels in pack 4) |
+| T12 | **Short look-ahead** | "If this were track, a clue would break in 1–2 steps" → so it's X | 4 (Expert, and a few levels at the end of the Journey) |
 
 Difficulty score = weighted sum of technique uses + a bonus for how often the solver had no easy move. Packs pick levels by **tier + score range + size**, so difficulty rises smoothly.
 
@@ -372,7 +382,7 @@ Difficulty score = weighted sum of technique uses + a bonus for how often the so
 
 - `npm run gen -- --size 12x14 --tier 3 --count 200` produces candidates.
 - `npm run pool` makes the candidate pool in `src/data/pool.json`: 30 levels for each of the 8 sizes and 4 tiers (960 in total), after the quality filter (§7.2 step 6). It takes about a minute. The pool is only for the Level lab, so the installed app doesn't keep it for offline use.
-- `npm run levels` picks and orders the 100 levels from the pool (§6.1).
+- `npm run levels` picks and orders the 100 levels of the Journey from the pool, and `npm run packs` makes the packs per size (§6.1).
 - **Level lab page** (`/debug/lab`, in previews through Settings → Debug): view any level of the pool or a new one, step through the rule solver move by move, see the techniques used, and approve or reject with a note. Votes are kept on the phone; picks that were sent back are saved in `src/data/picks.json` and show up on every device; **Copy my picks** turns them into text to paste in a comment.
 - **Automated tests** check every shipped level: unique, rule-solvable at its tier, clues match the solution, entrance and exit on the border.
 
@@ -393,7 +403,7 @@ Difficulty score = weighted sum of technique uses + a bonus for how often the so
 ```
 Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next level (Game)
             │        └─▶ Pause menu (resume · home · restart · dark mode · reduced motion)
-            ├─▶ Levels (4 pages × 25)
+            ├─▶ Levels (all packs) ─▶ Pack (4 pages × 25) ─▶ Game
             ├─▶ Endless (§6.4)
             ├─▶ Your stats
             └─▶ Settings
@@ -402,15 +412,16 @@ Splash ─▶ Home ─▶ Game ─▶ Finish animation ─▶ Stats ─▶ Next 
 | Screen | Contents |
 |---|---|
 | **Splash** | Logo animates in (rails draw left → right, sleepers drop in) and fades into Home. Under 1.5 s. |
-| **Home** | Bracks logo (animated rails underline), in a phone browser a tip to install the game first (until it is closed), big **Continue · Level N** button, **Levels**, **Endless** and **Your stats** buttons, ticket + star counters, settings cog. Clean and typographic, with no characters. |
-| **Levels** | §6.3: 4 pages × 25 tiles (5 × 5), with stars and best time. |
+| **Home** | Bracks logo (animated rails underline), in a phone browser a tip to install the game first (until it is closed), big **Continue** button with the level, size and difficulty, **Levels**, **Endless** and **Your stats** buttons, ticket + star counters, settings cog. Clean and typographic, with no characters. |
+| **Levels** | §6.3: a row per pack, in the groups Journey, Square and Tall, with a bar and how many levels are solved. |
+| **Pack** | §6.3: 4 pages × 25 tiles (5 × 5), with stars and best time. |
 | **Game** | Top bar: back · Level N with the board size below it · **timer** · pause. Second row: hearts · progress bar · score. Board with clues. Under the board: **Undo** and **Hint** with the number of tickets; Hint opens the choice between Smart Hint and Reveal (§5). |
 | **Pause menu** | Opens with the pause button in a level; the clock stops. Resume, Home, Restart (right away, without asking; not during the tutorial), dark mode and reduced motion. In endless also Level generator. Nothing about the whole game, such as reset progress. |
 | **Level stats** | §9.4: short stats card + **Next level**. |
 | **Your stats** | Overall: levels solved, total stars, 3-star rate, total play time, hints used, best combo, track laid, and the average best time per board size. Endless has its own part (§6.4). Opens from Home. |
 | **Settings** | Dark mode (**auto** = follow system, default / light / dark), reduced motion, level generator (§6.4), replay tutorial, backup (§11), reset progress (with confirm), the version. In a phone browser also how to install the game; in previews also Debug. Opens only from Home. |
 
-Every screen fills the phone exactly. Only long lists scroll (Settings, Your stats), and nothing bounces when you pull it.
+Every screen fills the phone exactly. Only long lists scroll (Settings, Your stats, and Levels on a small phone), and nothing bounces when you pull it.
 
 ---
 
@@ -485,7 +496,7 @@ A short card, readable in about 3 seconds:
 - Numbers **count up** quickly (300 ms each, staggered); stars pop in one at a time.
 - As built (step 11): the level's name and size stay in the top bar, so they are not repeated on the card.
 - **New best!** badge only appears when replaying and beating a previous time.
-- Tickets earned (if any) stand behind the score, such as *+1 🎟*. The +3 for finishing a pack is part of that number.
+- Tickets earned (if any) stand behind the score, such as *+1 🎟*. The +3 for finishing 25 levels is part of that number.
 
 ### 9.5 Screen transitions
 
@@ -537,11 +548,12 @@ A short card, readable in about 3 seconds:
   /board       SVG board, pieces, gestures, zoom, light run
   /ui          screens, save, theme (theme.css, app.css)
   /ui/saves    a save of every released version, for the tests
-  /data        levels.json, pool.json, picks.json, tutorial, config.ts (tunable numbers)
+  /data        levels.json (Journey), packs.json, pool.json, picks.json, tutorial, config.ts (tunable numbers)
 /tools
   generate.ts  makes levels on the command line (npm run gen)
   pool.ts      makes the candidate pool (npm run pool)
-  levels.ts    picks and orders the 100 levels (npm run levels)
+  levels.ts    picks and orders the Journey (npm run levels)
+  packs.ts     makes the packs per size (npm run packs)
   icons.cjs    draws the app icon and launch screens
 ```
 
@@ -577,12 +589,12 @@ The **engine, solver and generator have no UI dependencies**, so the game, the g
 As built (step 12): one entry `bracks` in `localStorage`, written after every move and when the app goes to the background. Damaged parts are left out, the rest stays. Results belong to the level itself, not to its number. Every web address has its own storage: progress in a preview does not move to the main site.
 
 **Updates never cost progress** (step 18). The rules for every version after 1.0:
-- Released levels never change or move; new levels come after them. `npm run levels -- --lock` puts a mark of each one in `src/data/released.json`, just before a release. From then on a test compares them, and `npm run levels` refuses to change them. Nothing is locked before the go-live (step 21).
+- Released levels never change or move; new levels come after them in their pack, or in a new pack. `npm run levels -- --lock` puts a mark of each one, in every pack, in `src/data/released.json`, just before a release. From then on a test compares them, and `npm run levels` and `npm run packs` refuse to change them. Nothing is locked before the go-live (step 21).
 - `src/ui/saves/` has a save as every released version wrote it, and a test reads them all. When the saved data changes: add a file, never edit one.
 - Before a new version touches the save, it keeps a copy (`bracks-before`) of how the last version left it. The copy is used when the save can't be read.
 - The address of the game must stay the same: another address starts with an empty storage.
 
-**Backup code** (step 18): Settings → Backup shows everything above as one line of text, `BRACKS1.….`, to copy or share. Pasting it on another phone, or at another address, first shows what is in it and what it replaces. A code that is damaged, cut off or from a newer version changes nothing. All 100 levels solved is less than 4,000 characters.
+**Backup code** (step 18): Settings → Backup shows everything above as one line of text, `BRACKS1.….`, to copy or share. Pasting it on another phone, or at another address, first shows what is in it and what it replaces. A code that is damaged, cut off or from a newer version changes nothing. With all 1,100 levels solved it is about 16,000 characters.
 
 ---
 
@@ -656,6 +668,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-24 | The go-live for family moves to step 21, after the level menu, better Endless and the daily puzzle. The address becomes brackss.netlify.app. New B logo, backup code, install tip and portrait only (step 18) |
 | 2026-12-24 | The size packs come in two rows, Square and Tall. 11×11 leaves the 100 levels, where it sat oddly between 10×12 and 12×12, and gets its own pack (PLAN step 19) |
 | 2026-12-24 | Keep going without hearts costs 10 tickets. Screens no longer bounce when you pull them (step 18 playtest) |
+| 2026-12-25 | 1,000 more levels in packs per size. Every page of 25 is open from the start, also in the Journey, and the levels on it open one by one. After a finished page, Continue goes to the next page, and then to the next pack (step 19) |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).
 

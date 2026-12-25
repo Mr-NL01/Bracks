@@ -58,8 +58,10 @@ describe('home', () => {
     expect(link(/^Play/).getAttribute('href')).toBe('/level/1')
     act(() => pretendSolved(30))
     expect(link(/^Continue/).textContent).toContain('Level 31')
+    // After the Journey come the packs per size.
     act(() => pretendSolved(100))
-    expect(screen.getByText('All 100 levels solved!')).toBeTruthy()
+    expect(link(/^Continue/).getAttribute('href')).toBe('/level/8x8/1')
+    expect(link(/^Continue/).textContent).toContain('Level 1 · 8×8 · Easy')
   })
 
   it('goes to the levels and back without loading a page', async () => {
@@ -72,24 +74,66 @@ describe('home', () => {
   })
 })
 
+describe('level menu', () => {
+  it('shows every pack and how much of it is solved', () => {
+    pretendSolved(30)
+    const { container } = open('/levels')
+    expect(container.querySelectorAll('.pack-row')).toHaveLength(14)
+    expect(link('Meadow, 25 of 25 solved').getAttribute('href')).toBe('/levels/journey?page=1')
+    expect(link('Valley, 5 of 25 solved').getAttribute('href')).toBe('/levels/journey?page=2')
+    expect(link('12×16, 0 of 100 solved').getAttribute('href')).toBe('/levels/12x16')
+  })
+
+  it('opens a pack, plays a level in it, and comes back the same way', async () => {
+    open('/levels')
+    fireEvent.click(link(/^Harbour/))
+    expect(heading('Journey')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Harbour' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(link('Back'))
+    await waitFor(() => heading('Levels'))
+    fireEvent.click(link(/^10×14/))
+    expect(heading('10×14')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Easy' }).getAttribute('aria-pressed')).toBe('true')
+    // Every difficulty is open.
+    fireEvent.click(link('Level 26, not solved yet'))
+    expect(heading('Level 26')).toBeTruthy()
+    expect(screen.getByText('10×14 · Medium')).toBeTruthy()
+    fireEvent.click(link('Back'))
+    await waitFor(() => heading('10×14'))
+    // On the page of that level.
+    expect(screen.getByRole('button', { name: 'Medium' }).getAttribute('aria-pressed')).toBe('true')
+    open()
+    expect(link(/^Play|^Continue/).getAttribute('href')).toBe('/level/10x14/26')
+  })
+})
+
 describe('level grid', () => {
   it('shows stars, best times, the next level and locks', () => {
     pretendSolved(30)
-    const { container } = open('/levels')
+    const { container } = open('/levels/journey')
     expect(container.querySelectorAll('.tile')).toHaveLength(100)
     expect(link('Level 1, 3 of 3 stars, best time 0:45').getAttribute('href')).toBe('/level/1')
-    expect(container.querySelectorAll('.tile.next')).toHaveLength(1)
+    // One on every page that is not finished.
+    expect(container.querySelectorAll('.tile.next')).toHaveLength(3)
     expect(link('Level 31, not solved yet').className).toContain('next')
     expect(screen.getByRole('img', { name: 'Level 32, locked' })).toBeTruthy()
     // It opens at the pack with that level.
-    expect(screen.getByRole('button', { name: 'Valley' }).getAttribute('aria-current')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Valley' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('img', { name: /of 75 stars/ })).toBeTruthy()
   })
 
   it('does not open a locked level', () => {
     open('/level/2')
     expect(screen.getByText('Level 2 is still locked.')).toBeTruthy()
-    open('/level/101')
-    expect(screen.getByText('This level does not exist.')).toBeTruthy()
+    open('/level/8x12/27')
+    expect(screen.getByText('Level 27 is still locked.')).toBeTruthy()
+    for (const path of ['/level/101', '/level/12x16/0']) {
+      open(path)
+      expect(screen.getByText('This level does not exist.')).toBeTruthy()
+    }
+    // An unknown pack: Home.
+    open('/levels/7x7')
+    expect(heading('Bracks')).toBeTruthy()
   })
 })
 
@@ -359,9 +403,9 @@ describe('your stats', () => {
     open()
     fireEvent.click(link('Your stats'))
     expect(heading('Your stats')).toBeTruthy()
-    expect(row('Levels solved')).toContain('30/100')
+    expect(row('Levels solved')).toContain('30/1,100')
     const solved = Object.values(getSave().levels)
-    expect(row('Stars')).toContain(`${solved.reduce((sum, l) => sum + l.stars, 0)}/300`)
+    expect(row('Stars')).toContain(`${solved.reduce((sum, l) => sum + l.stars, 0)}/3,300`)
     expect(row('With 3 stars')).toContain(`${Math.round((solved.filter((l) => l.stars === 3).length / 30) * 100)}%`)
     expect(row('Hints used')).toContain('0')
     expect(row(/^8×8/)).toMatch(/\d+ levels\d+:\d\d$/)
@@ -369,7 +413,7 @@ describe('your stats', () => {
 
   it('has something to say before the first level', () => {
     open('/stats')
-    expect(row('Levels solved')).toContain('0/100')
+    expect(row('Levels solved')).toContain('0/1,100')
     expect(row('Play time')).toContain('0 sec')
     expect(screen.getByText(/^Solve a level/)).toBeTruthy()
   })

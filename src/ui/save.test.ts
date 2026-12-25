@@ -4,9 +4,10 @@ import { routeCells } from '../engine/route'
 import type { SavedGame } from '../engine/saved'
 import { DEFAULT_ENDLESS, settingsKey } from '../generator/endless'
 import {
-  changeSettings, continueNumber, dropEndless, keepEndless, nextEndless, recordEndless, saveEndless, getSave, isOpen, nextNumber, openLevel, pretendSolved, recordResult, reloadSave, resetProgress, saveGame,
+  changeSettings, dropEndless, keepEndless, nextEndless, recordEndless, saveEndless, getSave, pretendSolved, recordResult, reloadSave, resetProgress, saveGame,
   protectSave, spendTickets, ticketCount,
 } from './save'
+import { continuePlace } from './progress'
 import released from './saves/v1.0.json'
 
 const GAME: SavedGame = {
@@ -38,33 +39,6 @@ describe('results', () => {
   })
 })
 
-describe('which level is next', () => {
-  it('opens the levels in order', () => {
-    expect([1, 2].map((n) => isOpen(getSave(), n))).toEqual([true, false])
-    recordResult(id(1), result(1000))
-    expect([0, 1, 2, 3].map((n) => isOpen(getSave(), n))).toEqual([false, true, true, false])
-    expect(continueNumber(getSave())).toBe(2)
-  })
-
-  it('continues the last level that was left halfway', () => {
-    pretendSolved(10)
-    openLevel(id(3))
-    expect(continueNumber(getSave())).toBe(11)
-    saveGame(id(3), GAME)
-    expect(continueNumber(getSave())).toBe(3)
-    saveGame(id(3), null)
-    expect(continueNumber(getSave())).toBe(11)
-  })
-
-  it('has nothing to continue when all levels are solved', () => {
-    pretendSolved(100)
-    expect(continueNumber(getSave())).toBeNull()
-    expect(nextNumber(getSave())).toBe(101)
-    expect(isOpen(getSave(), 100)).toBe(true)
-    expect(isOpen(getSave(), 101)).toBe(false)
-  })
-})
-
 describe('tickets', () => {
   const tickets = () => ticketCount(getSave())
 
@@ -79,7 +53,7 @@ describe('tickets', () => {
     expect(recordResult(id(2), result(1000, 3)).tickets).toBe(1)
   })
 
-  it('gives extra for finishing a pack', () => {
+  it('gives extra for finishing 25 levels', () => {
     pretendSolved(24)
     const before = tickets()
     expect(recordResult(id(25), result(1000, 1)).tickets).toBeGreaterThanOrEqual(3)
@@ -200,8 +174,7 @@ describe('progress survives updates (SPEC §11)', () => {
   it('reads everything from a save of version 1.0', () => {
     store(released)
     expect(getSave()).toMatchObject(released)
-    expect(nextNumber(getSave())).toBe(4)
-    expect(continueNumber(getSave())).toBe(4)
+    expect(continuePlace(getSave())).toMatchObject({ pack: { key: 'journey' }, number: 4 })
   })
 
   it('keeps a copy from before every new version, and uses it when the save can no longer be read', () => {

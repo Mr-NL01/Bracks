@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LEVELS, PACKS, PACK_SIZE } from '../data/levels'
+import { JOURNEY, levelAt, LEVELS, numbersOn, PACKS } from '../data/levels'
 import { reveal } from '../engine/assist'
 import { CellMark, EdgeState, cellView, cloneBoard, setEdge, setMark, type Board } from '../engine/board'
 import { createCheck } from '../engine/check'
@@ -36,10 +36,13 @@ function partly(level: Level, seed: number): Board {
 }
 
 describe('Smart Hint', () => {
-  // Per pack and with extra time: this is a lot of work when all tests run at once.
-  it.each(PACKS)('solves every level of %s, one right step at a time', { timeout: 30_000 }, (name) => {
-    const from = PACKS.indexOf(name) * PACK_SIZE
-    for (const level of LEVELS.slice(from, from + PACK_SIZE)) {
+  // In groups and with extra time: this is a lot of work when all tests run at once.
+  it.each([
+    ...JOURNEY.pages.map((name, page) => ({ name: `every level of ${name}`, places: numbersOn(page).map((number) => ({ pack: JOURNEY, number })) })),
+    // The last level of a page is its hardest.
+    ...JOURNEY.pages.map((_, page) => ({ name: `a level of every size, difficulty ${page + 1}`, places: PACKS.slice(1).map((pack) => ({ pack, number: 25 * (page + 1) })) })),
+  ])('solves $name, one right step at a time', { timeout: 30_000 }, ({ places }) => {
+    for (const level of places.map(levelAt)) {
       const check = createCheck(level)
       let board = boardFromLevel(level)
       for (let n = 0; !check.solved(board); n++) {

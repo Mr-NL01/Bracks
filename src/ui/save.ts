@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { TICKETS } from '../data/config'
-import { LEVELS, PACKS, PACK_SIZE } from '../data/levels'
+import { levelAt, LEVELS, PACKS, PAGE_SIZE, placeOf } from '../data/levels'
 import { TUTORIAL_LEVELS } from '../data/tutorial'
 import { routeCells } from '../engine/route'
 import { parseLevel, type Level } from '../engine/level'
@@ -114,8 +114,8 @@ function keep<T>(list: unknown, fits: (v: unknown) => v is T): Record<string, T>
 }
 
 const piecesOf = (id: string): number => {
-  const level = LEVELS.find((l) => l.id === id)
-  return level ? routeCells(level).length : 0
+  const place = placeOf(id)
+  return place ? routeCells(levelAt(place)).length : 0
 }
 
 /** A save from before the totals were kept: at least what the results and unfinished games show. */
@@ -284,12 +284,13 @@ export function replayTutorial(): void {
   update({ taught: [], games: Object.fromEntries(Object.entries(games).filter(([id]) => !TUTORIAL_LEVELS.includes(id))) })
 }
 
-export const totalStars = (save: Save): number => LEVELS.reduce((sum, l) => sum + (save.levels[l.id]?.stars ?? 0), 0)
+export const totalStars = (save: Save): number =>
+  Object.entries(save.levels).reduce((sum, [id, { stars }]) => sum + (placeOf(id) ? stars : 0), 0)
 
 /** Tickets earned so far, with the ones everybody starts with (SPEC §4.6). */
 function earnedTickets(save: Save): number {
-  const packs = PACKS.filter((_, p) => LEVELS.slice(p * PACK_SIZE, (p + 1) * PACK_SIZE).every((l) => save.levels[l.id]))
-  return TICKETS.start + Math.floor(totalStars(save) / TICKETS.starsPerTicket) + packs.length * TICKETS.packBonus
+  const pages = PACKS.flatMap(({ ids, pages }) => pages.filter((_, p) => ids.slice(p * PAGE_SIZE, (p + 1) * PAGE_SIZE).every((id) => save.levels[id])))
+  return TICKETS.start + Math.floor(totalStars(save) / TICKETS.starsPerTicket) + pages.length * TICKETS.pageBonus
 }
 
 export const ticketCount = (save: Save): number => Math.max(0, earnedTickets(save) - save.spent)
@@ -391,7 +392,7 @@ export function resetProgress(): void {
   update({ ...EMPTY, settings: getSave().settings })
 }
 
-/** Debug: as if the first levels are solved, to try out the level grid. */
+/** Debug: as if the first levels of the Journey are solved, to try out the level grid. */
 export function pretendSolved(count: number): void {
   const levels = LEVELS.slice(0, count).map((l, i): [string, LevelResult] => [
     l.id,
@@ -399,21 +400,4 @@ export function pretendSolved(count: number): void {
   ])
   const solved = Object.fromEntries(levels)
   update({ levels: solved, games: {}, last: null, spent: 0, taught: TUTORIAL_LEVELS, stats: guessTotals(solved, {}, 0) })
-}
-
-/** The first level that is not solved; levels up to this number are open. One past the end if all are solved. */
-export function nextNumber(save: Save): number {
-  const at = LEVELS.findIndex((l) => !save.levels[l.id])
-  return at < 0 ? LEVELS.length + 1 : at + 1
-}
-
-export const isOpen = (save: Save, number: number): boolean =>
-  number >= 1 && number <= LEVELS.length && (number <= nextNumber(save) || !!save.levels[LEVELS[number - 1]!.id])
-
-/** What "Continue" opens: the unfinished game of the last visit, or the next level. Null if all are solved. */
-export function continueNumber(save: Save): number | null {
-  const last = LEVELS.findIndex((l) => l.id === save.last) + 1
-  if (last > 0 && save.last && save.games[save.last] && isOpen(save, last)) return last
-  const next = nextNumber(save)
-  return next <= LEVELS.length ? next : null
 }
