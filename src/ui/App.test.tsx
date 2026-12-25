@@ -190,7 +190,7 @@ describe('playing', () => {
     }
     await act(() => new Promise((done) => setTimeout(done, MOTION.refill)))
     expect(hearts()).toBe('3 of 3 hearts')
-    expect(screen.getByText('Three new hearts! Keep practising.')).toBeTruthy()
+    expect(screen.getByText('Three new hearts!')).toBeTruthy()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
@@ -329,6 +329,36 @@ describe('hints', () => {
     expect(getSave().levels[level.id]).toMatchObject({ stars: 2 })
   })
 
+  it('stops the clock until the hint is closed', () => {
+    vi.useFakeTimers()
+    try {
+      open('/level/4')
+      const time = () => document.querySelector('.game-timer')!.textContent
+      const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
+      click(/^Hint/)
+      click(/^Smart Hint/)
+      click('Apply')
+      wait(3000)
+      const before = time()
+      expect(before).toBe('0:03')
+      // Choosing, reading the hint, and choosing a cell to reveal.
+      click(/^Hint/)
+      wait(20_000)
+      click(/^Smart Hint/)
+      wait(20_000)
+      click('Got it')
+      click(/^Hint/)
+      click(/^Reveal/)
+      wait(20_000)
+      expect(time()).toBe(before)
+      click('Cancel')
+      wait(2000)
+      expect(time()).toBe('0:05')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('explains how to get tickets when there are none', () => {
     localStorage.setItem('bracks', JSON.stringify({ ...getSave(), spent: 7 }))
     open('/level/4')
@@ -375,7 +405,8 @@ describe('out of hearts', () => {
     pretendSolved(30)
     const before = ticketCount(getSave())
     loseAll(31)
-    expect(screen.getByRole('dialog').textContent).toContain(`You have ${before}.`)
+    // Only the two buttons, without any explanation.
+    expect(screen.getByRole('dialog').textContent).toBe('Out of heartsKeep going 10Retry')
     fireEvent.click(keepGoing())
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(hearts()).toBe('3 of 3 hearts')
@@ -387,8 +418,9 @@ describe('out of hearts', () => {
     const before = ticketCount(getSave())
     expect(before).toBeLessThan(10)
     loseAll(4)
-    expect(screen.getByRole('dialog').textContent).toContain(`You have ${before}, and new hearts cost 10.`)
     expect(keepGoing().disabled).toBe(true)
+    expect(keepGoing().textContent).toBe(`Keep going ${before}/10`)
+    expect(screen.getByRole('img', { name: `${before} of 10 tickets` })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(hearts()).toBe('3 of 3 hearts')
     expect(ticketCount(getSave())).toBe(before)

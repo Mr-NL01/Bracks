@@ -31,6 +31,9 @@ const MOTION_STYLE = Object.fromEntries(
   Object.entries({ ...MOTION, comboLasts: COMBO_MS }).map(([name, ms]) => [`--ms-${name}`, `${ms}ms`]),
 ) as CSSProperties
 
+/** From this much free height above the board, its messages get two lines. */
+const ROOMY = 70
+
 export interface GameScreenProps {
   level: Level
   /** The board to start from. For another level, render a new GameScreen (with a key). */
@@ -163,6 +166,7 @@ export function GameScreen(props: GameScreenProps) {
   const [card, room] = useRoom()
   const tutorial = useTutorial(steps, game, touch, onTutorialEnd)
   const [help, setHelp] = useState<Help | null>(null)
+  const helping = help !== null
   const [hintCard, hintRoom] = useRoom()
   const picker = useMemo(
     () => createPicker(level, (cell) => setHelp(hints.reveal(cell) ? null : { kind: 'reveal', refused: true })),
@@ -171,9 +175,11 @@ export function GameScreen(props: GameScreenProps) {
   const [leaving, setLeaving] = useState(false)
   const [paused, setPaused] = useState(false)
   const sideways = useSideways()
+  /** Free height between the status bar and the board. */
+  const [above, setAbove] = useState(0)
 
   useEffect(() => {
-    const update = () => game.setActive(!paused && !sideways && document.visibilityState === 'visible')
+    const update = () => game.setActive(!paused && !helping && !sideways && document.visibilityState === 'visible')
     update()
     document.addEventListener('visibilitychange', update)
     return () => {
@@ -181,7 +187,7 @@ export function GameScreen(props: GameScreenProps) {
       // Leaving the screen: stops the clock, and saves the time.
       game.setActive(false)
     }
-  }, [game, paused, sideways])
+  }, [game, paused, helping, sideways])
 
   useEffect(() => {
     if (!leaving || !onNext) return
@@ -220,7 +226,7 @@ export function GameScreen(props: GameScreenProps) {
   const about = [`${level.w}×${level.h}`, difficulty].filter(Boolean).join(' · ')
   const classes = ['game', arriving ? 'arriving' : 'opening', leaving && 'leaving'].filter(Boolean).join(' ')
   return (
-    <main className={classes} data-pack={pack} data-finish={phase ?? undefined} style={MOTION_STYLE}>
+    <main className={classes} data-pack={pack} data-finish={phase ?? undefined} style={{ ...MOTION_STYLE, '--above': `${above}px` } as CSSProperties}>
       <header className="game-top">
         <a href={backHref} className="game-back" aria-label="Back" data-up>
           ‹
@@ -238,7 +244,7 @@ export function GameScreen(props: GameScreenProps) {
           )}
         </div>
       </header>
-      <StatusBar view={view} light={lit === null ? null : { pieces, ms: lit }} refilled={refilled && view.status === 'playing'} />
+      <StatusBar view={view} light={lit === null ? null : { pieces, ms: lit }} roomy={above >= ROOMY} quiet={help?.kind === 'smart'} refilled={refilled && view.status === 'playing'} />
       <GameBoard
         level={level}
         board={view.board}
@@ -251,6 +257,7 @@ export function GameScreen(props: GameScreenProps) {
         hint={help?.kind === 'smart' ? help.hint : null}
         guide={tutorial && !tutorial.done ? tutorial.step : null}
         room={room ?? hintRoom}
+        onAbove={setAbove}
       />
       <div className={tutorial ? 'game-actions teaching' : 'game-actions'}>
         {tutorial ? (

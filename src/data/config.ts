@@ -103,6 +103,8 @@ export const MOTION = {
   clue: 350,
   /** "All track cells found!" coming in above the board. */
   hint: 600,
+  /** A light glides over it once every this long. */
+  reminder: 4000,
   /** The light that sweeps along the progress bar. */
   barLight: 600,
   /** `+40` floating up, and the score counting up. */

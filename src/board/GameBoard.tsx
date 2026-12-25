@@ -45,6 +45,8 @@ export interface GameBoardProps {
   guide?: TutorialStep | null
   /** Height that is left above a card at the bottom: the board shrinks to fit in it. */
   room?: number | null
+  /** Tells how much height is free above the board, for messages. */
+  onAbove?: (height: number) => void
 }
 
 /** Moves the board up and makes it smaller, to stay in view above the card. */
@@ -66,7 +68,7 @@ function useFlash(missed: Mistake | null | undefined) {
 }
 
 /** The board you play on: fills its container, zooms with two fingers, clues stay in view (SPEC §6.2). */
-export function GameBoard({ level, board, touch, missed, at = null, gain = null, finished = false, light = null, hint = null, guide = null, room = null }: GameBoardProps) {
+export function GameBoard({ level, board, touch, missed, at = null, gain = null, finished = false, light = null, hint = null, guide = null, room = null, onAbove }: GameBoardProps) {
   const [ref, el, measured] = useElementSize()
   const size = measured ?? FALLBACK
   const { view, zoomed, fit } = usePinch(el, level, size)
@@ -82,6 +84,7 @@ export function GameBoard({ level, board, touch, missed, at = null, gain = null,
   const { cell, x, y } = view
   const left = pinned(x)
   const top = pinned(y)
+  useEffect(() => onAbove?.(Math.round(top)), [onAbove, top])
   const right = Math.min(size.width, x + cell * level.w + cell)
   const bottom = Math.min(size.height, y + cell * level.h + cell)
   const line = hint?.line ?? guide?.line

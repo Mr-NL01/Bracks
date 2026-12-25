@@ -28,7 +28,7 @@ export function SettingsPage() {
         <section>
           <h2>Dark mode</h2>
           <ThemeChoice />
-          <p>Auto follows your phone.</p>
+          <p>Auto follows your phone settings.</p>
         </section>
         <section>
           <MotionSwitch />

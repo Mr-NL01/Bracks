@@ -135,16 +135,16 @@ Details that matter:
 - **Connections are never checked.** Two track cells can be connected in a way that isn't in the solution. It costs nothing and the game doesn't tell; the player finds out from the clues and the route, and changes it (§4.2).
 - **X marks are the player's own notes** and are never checked: a wrong one costs nothing, and the game doesn't tell. That is also why X marks give no points and don't count for the progress bar.
 - Not a mistake, just not possible: track onto an X, or a change to a given piece.
-- At 0 hearts the **Out of hearts** dialog offers:
+- At 0 hearts the **Out of hearts** dialog offers two buttons, without any explanation:
   - **Retry**: clean board, hearts restored, timer reset.
-  - **Keep going** for **10 tickets**: board kept, hearts restored, timer goes on, but the level can now earn at most ★. With fewer than 10 tickets the button is off, and the dialog says how many you have. It costs 10 tickets again each time the hearts run out.
+  - **Keep going** for **10 tickets**: board kept, hearts restored, timer goes on. (Three mistakes already mean ★ at most, §4.6.) With fewer than 10 tickets the button is off and shows how many you have, as *8/10*. It costs 10 tickets again each time the hearts run out.
 - In levels 1–3 the hearts come back by themselves (§6.1).
 - Setting **Purist mode** (later, optional): no instant checking, just a "Check" button. Not in v1.
 
 ### 4.4 Time
 
 - The timer **starts at your first move** (not when the board appears) and **stops when the last piece is placed**.
-- It **pauses** when the pause menu is open, the app goes to the background, or the phone is on its side.
+- It **pauses** when the pause menu is open, while you choose, read or place a hint, when the app goes to the background, or when the phone is on its side.
 - The timer is **always shown at the top of the game screen** (`mm:ss`, tabular figures so it doesn't jitter).
 - It also stands still while the Out of hearts dialog is open. That dialog is in the middle of the screen, with the rest a bit darker.
 - Time doesn't affect stars. It's a personal record to beat on replay.
@@ -153,7 +153,7 @@ Details that matter:
 
 - **Clue states**: neutral → **green** with a small pop when exactly satisfied → **red** if the line has too many track cells (can't happen in normal play, because a wrong `?` is refused too; kept for a possible Purist mode). A line under the number also marks a clue with too many.
 - **Progress bar**: percentage of the track laid (a loose end or `?` counts for half), from 0 at the start of the level. The level is solved when the whole route is laid, with or without X, and the bar then jumps to 100 %. With all cells laid but wrong connections, it stops at 99 %.
-- **All track cells found**: as soon as every track cell is on the board but the route isn't connected yet, a text above the board says *All track cells found! Now connect them.* It fades and rises in gently, and stays until the level is solved.
+- **All track cells found**: as soon as every track cell is on the board but the route isn't connected yet, a text above the board says *All track cells found! Now connect them.* It is in the middle of the free space there: two big lines on a small board, one line on a big one. It fades and rises in gently, a light glides over it every 4 seconds, and it stays until the level is solved. It makes way while you read a Smart Hint.
 - **Score**: each new track cell gives points. Quick consecutive correct moves (within ~2.5 s) build a **combo**: ×1 → ×2 → … The combo word appears briefly above the board:
   *Nice → Smooth → On Track! → Full Steam! → Express! → Bullet Train!*
   As built: 10 points per track cell, times the combo (×7 at most). A slide counts as one move, a mistake ends the combo, and every cell scores once per game, so undo and redo earn nothing.
@@ -533,7 +533,7 @@ A short card, readable in about 3 seconds:
 - The service worker stores all files on the phone after the first visit, so everything works without internet. The launch pictures are left out: the iPhone gets those when the app is installed.
 - A new version is downloaded quietly and waits. Home and Settings then show "There is a new version · Update"; never during a level. Without a tap it starts by itself once the app was fully closed.
 - The game looks for a new version when it opens, and when the player comes back after half an hour or more.
-- On the home screen everything starts 20 px lower than in Safari: iOS blurs a strip below its status bar there.
+- On the home screen everything starts 32 px lower than in Safari: iOS blurs a strip below its status bar there.
 - The iPhone fetches the icon without being logged in. Previews are behind a Netlify login, so an app installed from a preview gets a letter as its icon.
 - Icon and launch screens are drawn by `tools/icons.cjs`; a new iPhone screen size goes in `tools/launch.json`.
 - On an iPhone the installed app has its own storage: progress made in Safari only moves along with a backup code (§11). A tip on Home says to install first (step 18).
@@ -669,6 +669,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-24 | The size packs come in two rows, Square and Tall. 11×11 leaves the 100 levels, where it sat oddly between 10×12 and 12×12, and gets its own pack (PLAN step 19) |
 | 2026-12-24 | Keep going without hearts costs 10 tickets. Screens no longer bounce when you pull them (step 18 playtest) |
 | 2026-12-25 | 1,000 more levels in packs per size. Every page of 25 is open from the start, also in the Journey, and the levels on it open one by one. After a finished page, Continue goes to the next page, and then to the next pack (step 19) |
+| 2026-12-25 | Bigger *All track cells found!* prompt, in the free space above the board. Out of hearts has only its two buttons. The clock also stands still while a hint is open. On the home screen the top bar moves down another 12 px, because its title was still a bit blurred (step 19 playtest) |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).
 
