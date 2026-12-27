@@ -42,6 +42,8 @@ The texts of finished steps say what was planned and built **at that time**. Pla
 | 20 | Better Endless | 6 · More to play | ✅ |
 | 21 | Daily puzzle + go-live of v1.0 | 6 · More to play | ✅ |
 | 22 | Version 1.1: notes from the first days | 7 · After the go-live | ⬜ |
+| 23 | Bridge levels | 8 · New kinds of levels | ⬜ |
+| 24 | Portal levels | 8 · New kinds of levels | ⬜ |
 
 ---
 
@@ -368,20 +370,91 @@ The texts of finished steps say what was planned and built **at that time**. Pla
 
 ### Step 22: Version 1.1: notes from the first days
 
-**Not decided yet**: this is the to-do list to discuss. More notes will follow. Building and testing on a preview is free; the release waits for new Netlify credits in January.
+**Goal**: solve what stood out in the first two days of playing version 1.0.
 
-| # | Note | What happens in 1.0 | Idea |
-|---|---|---|---|
-| 1 | A small buffer at the end of a swipe that fills a row | A finger that goes about 0.1 cell (0.6 mm) past the last cell already costs a heart | In a row or column with a green number, the finger has to go almost half a cell further. Nothing is given away: the player sees that number |
-| 2 | A swipe out of a corner between crosses should add crosses | The first other cell decides. It has a cross, so the swipe clears | The cell where the swipe starts decides: from an empty cell it adds, from a cross it clears |
-| 3 | The railway runs from start to finish, but pieces are missing | Nothing tells it | After 2 seconds without a move: *The railway is connected! Now add the missing pieces.* The numbers that are not green yet light up |
-| 4 | Show that connections can be changed | One sentence in level 3, without a picture | A card with a small animation in level 3, and once when *All track cells found!* shows for the first time |
-| 5 | A smoother *All track cells found!* | It comes while the finger is still on the board, and the combo word disappears at the same moment | Wait until the finger is lifted and the combo word is gone, then fade in slower |
-| 6 | Hints about track instead of crosses | Halfway a level, 2 to 3% of the Smart Hints on Easy give only crosses, but 30 to 47% on Expert | Every next step contains track; the crosses it needs come along. Pointing out something wrong stays |
-| 7 | What a hint placed is frozen | It can be changed like any other piece, and Undo takes it away | It works like a given piece, crosses too, and Undo leaves it. Has to be kept in the saved game |
-| 8 | Hints stay after a restart, until the level is solved | Restart takes the hints away and forgets that they were used, so 3 stars are still possible | The pieces stay, and so does their effect on the stars. After solving, a replay starts clean |
+**Status**: discussed and decided on 27 December 2026, not built yet. More notes from playing may follow; add them to this step. Building and testing on a preview is free. The release needs 15 Netlify credits, so it waits for the new ones in January.
 
-**To decide**: (2) can a swipe from an empty cell still clear crosses, (7) do hint pieces look like given pieces or get their own colour, (8) do the stars remember the hints after a restart.
+**Build**
+
+1. **A buffer at the end of a swipe.** In 1.0 a finger that goes about 0.1 cell (0.6 mm) past the last cell already costs a heart.
+   - In a row or column that has all its track (green number), the finger has to go almost half a cell past the edge before the next cell counts. The number may turn green during that same swipe.
+   - It depends only on numbers the player can see, never on the solution, so it gives nothing away. Everywhere else swipes feel the same as now.
+   - Where: `extra()` in `src/engine/slide.ts`, with the distance in `src/data/config.ts`.
+2. **Crosses: the cell where the swipe starts decides.** From an empty cell a swipe adds crosses and skips those that are there already; from a cross it clears them.
+   - This solves the swipe out of a corner between crosses, which now clears them. Clearing from an empty cell (step 7 playtest) goes away.
+   - Where: `decide()` and the kind `undecided` in `src/engine/slide.ts`, the tests in `src/board/touch.test.ts`, the table in SPEC §4.2.
+3. **The railway runs from start to finish, but pieces are missing.** After 2 seconds without a move a prompt says: *Add the missing track pieces.*
+   - The same place and style as *All track cells found!*. The numbers that are not green yet light up softly.
+   - It goes away as soon as the railway is no longer connected or every track cell is on the board. It makes way for a hint, and a new move starts the 2 seconds again.
+   - Where: `sameTrack()` from entrance to exit in `src/engine/game.ts` can tell; the prompt is in `src/ui/GameStatus.tsx`.
+4. **Show that connections can be changed.** Now it is one sentence in level 3, without a picture.
+   - A card in the middle of the screen: *Track can be changed*, a small animation, *Connected the wrong way? Swipe through it again and it takes the new way. That costs nothing.* and the button *Got it*.
+   - The animation, on a board of 4×2: track comes in from the left and turns down, with a loose piece to the right of it. A finger swipes straight on; the track now goes straight and joins the loose piece. It uses the real board drawing, so the colours are right in light and dark. With reduced motion: the pictures before and after.
+   - It shows in level 3, instead of that sentence, and once more the first time a player sees *All track cells found!*. Whether it was shown is kept in the saved data.
+5. **A smoother *All track cells found!*.** Now it comes while the finger is still on the board, and the combo word disappears in that same moment.
+   - It waits until the finger is lifted and the combo word has faded out, and then fades in slower. The same goes for the prompt of point 3.
+6. **Hints about track.** Measured halfway a level: 2 to 3% of the Smart Hints on Easy give only crosses, but 30 to 47% on Expert.
+   - Every Smart Hint about a next step gives at least one piece of track. Crosses that the step needs come along in the same hint, with the reason.
+   - **Hints no longer point out track that is connected the wrong way.** That is something for the end of a level. A hint reasons as if those connections are not there yet, and where it lays track, a wrong connection makes way without a word.
+   - Once every track cell is on the board and only connections are left, a hint does help with them: it shows the next right connection.
+   - Wrong crosses are still pointed out, because they hide a piece of track.
+   - The help that comes by itself in levels 1 to 3 follows the same rules.
+   - Where: `wrongHint()` and `stepHint()` in `src/solver/hint.ts`, `findWrong()` in `src/engine/assist.ts`, `src/board/coach.ts`.
+7. **What a hint placed is frozen.** This goes for Smart Hint and Reveal, and for track and crosses.
+   - It works exactly like a given piece, and looks the same: the darker cell. So darker always means: this can't change. (An own yellow was too much like the `?` cell.)
+   - Tapping, swiping and Undo leave it alone. Undo still takes back the player's own moves from before the hint.
+   - A hint that is only read (*Got it*) places nothing, so it freezes nothing.
+8. **Hint pieces stay after a restart**, also after *Retry* without hearts, until the level is solved. A replay after that starts without them.
+   - The stars do not remember the hints: a restart makes 3 stars possible again, as it does now. The player has invested in the level, so that is fine.
+   - Pieces that are kept give no points and don't count for the progress bar, like given pieces.
+   - They are also kept when the player leaves right after a restart, before the first move. In 1.0 there is nothing to save at that moment.
+
+**Saved data**: a game in progress also keeps which cells are frozen (points 7 and 8). Games saved by 1.0 have no frozen cells and must still load. Add `v1.1.json` to `src/ui/saves` (SPEC §11).
+
+**Still to decide**: does a hint cost a star when the player does *not* restart? Now one hint means 2 stars at most (SPEC §4.6). Until this is decided, it stays that way.
+
+**Test checkpoint**
+- [ ] Fill a row in one swipe and shoot a little past the end: no heart lost. And do normal swipes still feel the same?
+- [ ] Swipe crosses out of a corner that is closed in by crosses. Swipe from a cross to clear them.
+- [ ] Connect start and finish with pieces missing: does the prompt come at the right moment, and is it clear?
+- [ ] Is the card about changing track clear for somebody who never played before? In light and in dark.
+- [ ] *All track cells found!*: does it come in smoothly now?
+- [ ] Use hints halfway a Hard or Expert level, also with some track connected the wrong way: is every hint worth its ticket?
+- [ ] Try to change a hint piece, use Undo, restart, and leave and come back: it stays. Solve the level and play it again: it is gone.
+- [ ] An unfinished game from version 1.0 goes on where it was.
+
+**Release**: version 1.1.0, following the release rules in CLAUDE.md.
+
+---
+
+## Phase 8 · New kinds of levels
+
+Decided: Bracks gets levels with bridges, and after that levels with portals. One step each, and every step starts with a design to discuss before anything is built. The released levels don't change; these are new ones.
+
+### Step 23: Bridge levels
+
+**Goal**: levels where the railway crosses itself on a bridge: one cell with a straight track across and another one over it.
+
+**Discuss first**
+- Where they live: a new pack in Levels, and later also in Endless and the daily puzzle? How many, and in which sizes?
+- What the player sees at the start: are bridges given, or does the player find them?
+- How to lay one with the same swipes as now: straight across existing track makes a bridge?
+- How the numbers count a bridge. A logical choice: one cell, so it counts once in its row and once in its column.
+
+**What it touches**: the board model (now two connections make a complete cell, a bridge has four), the swipe rules, the solver that checks for one solution, the rule solver behind difficulty and hints, the generator, drawing the bridge, the light at the end, a short tutorial.
+
+### Step 24: Portal levels
+
+**Goal**: levels where the railway goes in at one cell and comes out at another.
+
+**Discuss first**
+- Portals in pairs, each pair with its own colour or sign? How many pairs on a board, and are they always given?
+- Does a portal cell count for the numbers of its row and column?
+- Can the player choose the side where the track comes out, or is it fixed?
+
+**What it touches**: the same parts as step 23, and everything that follows the track from cell to cell, because neighbours on the route are no longer always next to each other.
+
+---
 
 ## Later
 
@@ -389,4 +462,4 @@ Before the end of 2027: more daily puzzles (`npm run daily -- --to 2028-12-31`) 
 
 Look into another free host without a badge, such as Cloudflare Pages. A new address starts with an empty storage, so everybody then moves their progress with a backup code (Settings → Backup).
 
-Other game modes, one step each: first bridges (the track crosses itself), then portals. More ideas are in SPEC §13.
+More ideas are in SPEC §13.
