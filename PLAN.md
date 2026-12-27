@@ -41,6 +41,7 @@ The texts of finished steps say what was planned and built **at that time**. Pla
 | 19 | Level menu + 1,000 new levels | 6 · More to play | ✅ |
 | 20 | Better Endless | 6 · More to play | ✅ |
 | 21 | Daily puzzle + go-live of v1.0 | 6 · More to play | ✅ |
+| 22 | Version 1.1: notes from the first days | ⬜ |
 
 ---
 
@@ -362,6 +363,25 @@ The texts of finished steps say what was planned and built **at that time**. Pla
 **After merging**: open <https://brackss.netlify.app>, check that Settings says *Version 1.0.0*, and send the address to family.
 
 ---
+
+## Phase 7 · After the go-live
+
+### Step 22: Version 1.1: notes from the first days
+
+**Not decided yet**: this is the to-do list to discuss. More notes will follow. Building and testing on a preview is free; the release waits for new Netlify credits in January.
+
+| # | Note | What happens in 1.0 | Idea |
+|---|---|---|---|
+| 1 | A small buffer at the end of a swipe that fills a row | A finger that goes about 0.1 cell (0.6 mm) past the last cell already costs a heart | In a row or column with a green number, the finger has to go almost half a cell further. Nothing is given away: the player sees that number |
+| 2 | A swipe out of a corner between crosses should add crosses | The first other cell decides. It has a cross, so the swipe clears | The cell where the swipe starts decides: from an empty cell it adds, from a cross it clears |
+| 3 | The railway runs from start to finish, but pieces are missing | Nothing tells it | After 2 seconds without a move: *The railway is connected! Now add the missing pieces.* The numbers that are not green yet light up |
+| 4 | Show that connections can be changed | One sentence in level 3, without a picture | A card with a small animation in level 3, and once when *All track cells found!* shows for the first time |
+| 5 | A smoother *All track cells found!* | It comes while the finger is still on the board, and the combo word disappears at the same moment | Wait until the finger is lifted and the combo word is gone, then fade in slower |
+| 6 | Hints about track instead of crosses | Halfway a level, 2 to 3% of the Smart Hints on Easy give only crosses, but 30 to 47% on Expert | Every next step contains track; the crosses it needs come along. Pointing out something wrong stays |
+| 7 | What a hint placed is frozen | It can be changed like any other piece, and Undo takes it away | It works like a given piece, crosses too, and Undo leaves it. Has to be kept in the saved game |
+| 8 | Hints stay after a restart, until the level is solved | Restart takes the hints away and forgets that they were used, so 3 stars are still possible | The pieces stay, and so does their effect on the stars. After solving, a replay starts clean |
+
+**To decide**: (2) can a swipe from an empty cell still clear crosses, (7) do hint pieces look like given pieces or get their own colour, (8) do the stars remember the hints after a restart.
 
 ## Later
 
