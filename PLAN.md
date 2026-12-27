@@ -41,7 +41,7 @@ The texts of finished steps say what was planned and built **at that time**. Pla
 | 19 | Level menu + 1,000 new levels | 6 · More to play | ✅ |
 | 20 | Better Endless | 6 · More to play | ✅ |
 | 21 | Daily puzzle + go-live of v1.0 | 6 · More to play | ✅ |
-| 22 | Version 1.1: notes from the first days | ⬜ |
+| 22 | Version 1.1: notes from the first days | 7 · After the go-live | ⬜ |
 
 ---
 
