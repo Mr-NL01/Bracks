@@ -732,7 +732,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-25 | The daily puzzle comes first on Home, in a compact card without a picture of the board. The button to the levels says Continue or Next level, so there is never more than one Play (step 21) |
 | 2026-12-25 | Version 1.0, for family. All levels are locked, and the daily puzzles up to 25 March 2027. A link to the game shows its name and icon in a message, and nothing ends up under the badge that Netlify puts on free sites. A streak earns no tickets for now (step 21) |
 | 2026-12-27 | Planned, not built yet: version 1.1 with the notes from the first days (PLAN step 22), then levels with bridges and levels with portals (PLAN steps 23 and 24). This document changes when they are built |
-| 2026-12-28 | Planned for version 1.1: a page with the licences of the font and the code Bracks uses, with a line about the origin of the puzzle, and other names for two hints. The track keeps its look, and a hint keeps costing a star |
+| 2026-12-28 | Planned for version 1.1: a page with the licences of the font and the code Bracks uses, with a line about the origin of the puzzle, and other names for two hints (*Next step* and *Dead end*). The track keeps its look, and a hint keeps costing a star |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).
 

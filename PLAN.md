@@ -413,7 +413,7 @@ The texts of finished steps say what was planned and built **at that time**. Pla
    - The licence texts of everything that comes with the game: the font Baloo 2 (SIL Open Font License), React (MIT) and the parts for playing offline (MIT). Their licences ask for this, and 1.0 doesn't have it.
    - On the same page, one line about the puzzle: *Based on the classic Train Tracks puzzle, published by Philipp Hübner in 2008 as Dampfross, among others.*
    - A test checks that every package that ends up in the game is on the page.
-10. **Other names for two hints**, because Connect Tracks uses the same ones: *Smart Hint* (`src/ui/HintCards.tsx`) and *Only one opening* (`src/solver/techniques.ts`). The new names are still to be chosen.
+10. **Other names for two hints**, because Connect Tracks uses the same ones: *Smart Hint* becomes **Next step** (`src/ui/HintCards.tsx`) and *Only one opening* becomes **Dead end** (`src/solver/techniques.ts`). Chosen on 28 December 2026. Change them in SPEC.md too.
 
 **Saved data**: a game in progress also keeps which cells are frozen (points 7 and 8). Games saved by 1.0 have no frozen cells and must still load. Add `v1.1.json` to `src/ui/saves` (SPEC §11).
 
