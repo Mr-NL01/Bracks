@@ -409,9 +409,17 @@ The texts of finished steps say what was planned and built **at that time**. Pla
    - Pieces that are kept give no points and don't count for the progress bar, like given pieces.
    - They are also kept when the player leaves right after a restart, before the first move. In 1.0 there is nothing to save at that moment.
 
+9. **A small page *Licences***, with a link at the bottom of Settings.
+   - The licence texts of everything that comes with the game: the font Baloo 2 (SIL Open Font License), React (MIT) and the parts for playing offline (MIT). Their licences ask for this, and 1.0 doesn't have it.
+   - On the same page, one line about the puzzle: *Based on the classic Train Tracks puzzle, published by Philipp Hübner in 2008 as Dampfross, among others.*
+   - A test checks that every package that ends up in the game is on the page.
+10. **Other names for two hints**, because Connect Tracks uses the same ones: *Smart Hint* (`src/ui/HintCards.tsx`) and *Only one opening* (`src/solver/techniques.ts`). The new names are still to be chosen.
+
 **Saved data**: a game in progress also keeps which cells are frozen (points 7 and 8). Games saved by 1.0 have no frozen cells and must still load. Add `v1.1.json` to `src/ui/saves` (SPEC §11).
 
-**Still to decide**: does a hint cost a star when the player does *not* restart? Now one hint means 2 stars at most (SPEC §4.6). Until this is decided, it stays that way.
+**Decided on 28 December 2026**
+- A hint keeps costing a star when the player does not restart: one hint means 2 stars at most (SPEC §4.6).
+- The track keeps its look for now. Three others were compared (wooden toy track, gravel bed, coloured rails).
 
 **Test checkpoint**
 - [ ] Fill a row in one swipe and shoot a little past the end: no heart lost. And do normal swipes still feel the same?
@@ -422,6 +430,8 @@ The texts of finished steps say what was planned and built **at that time**. Pla
 - [ ] Use hints halfway a Hard or Expert level, also with some track connected the wrong way: is every hint worth its ticket?
 - [ ] Try to change a hint piece, use Undo, restart, and leave and come back: it stays. Solve the level and play it again: it is gone.
 - [ ] An unfinished game from version 1.0 goes on where it was.
+- [ ] Open *Licences* at the bottom of Settings: easy to find, easy to read, and easy to leave?
+- [ ] Do the new hint names feel right while playing?
 
 **Release**: version 1.1.0, following the release rules in CLAUDE.md.
 
@@ -461,5 +471,7 @@ Decided: Bracks gets levels with bridges, and after that levels with portals. On
 Before the end of 2027: more daily puzzles (`npm run daily -- --to 2028-12-31`) and a release, because they stop after 31 December 2027.
 
 Look into another free host without a badge, such as Cloudflare Pages. A new address starts with an empty storage, so everybody then moves their progress with a backup code (Settings → Backup).
+
+The project on GitHub stays public for now. On a private project Netlify only builds changes from people in the Netlify team, and the changes of a session carry the name Claude, so previews would wait for approval or be blocked. Look at this again together with another host.
 
 More ideas are in SPEC §13.
