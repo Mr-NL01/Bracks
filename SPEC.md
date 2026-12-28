@@ -22,7 +22,7 @@ This file says what the game **is now**. Parts that are planned but not built ye
 | **Not included** | Multiplayer, leaderboards, fake social stats ("68% of players…"), ads, mascots |
 | **Endless mode** | New levels generated on the phone, in the size and difficulty you choose (§6.4) |
 | **Daily puzzle** | A new one every day, each day of the week its own kind, with a streak (§6.5) |
-| **Later** | Bridges, portals, sound (§13) |
+| **Later** | Bridge levels and portal levels (planned: PLAN steps 23 and 24), sound (§13) |
 
 **Design pillars**
 
@@ -673,8 +673,8 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 - Wider zoom-first boards (14×14, 15×15).
 - **New mechanics** for later packs (each needs solver support):
   - *Stations*: cells the route must pass through.
-  - *Bridges* (first): a + piece where the route crosses itself.
-  - *Portals* (second): the route goes in at one cell and comes out at another.
+  - *Bridges* (planned, PLAN step 23): a + piece where the route crosses itself.
+  - *Portals* (planned, PLAN step 24): the route goes in at one cell and comes out at another.
   - *Rocks*: blocked cells.
   - *Two routes*: two separate railways with their own entrances.
 - Purist mode (no instant checking).
@@ -731,6 +731,7 @@ The detailed step-by-step build plan, with a test checkpoint after every step, i
 | 2026-12-25 | Daily puzzle: made in advance instead of on the phone, so every one is checked against all other levels. Every day of the week has its own kind, from small and easy to hard, at most 10×12. From 1 December 2026; older ones stay open, but only a puzzle solved on its own date counts for the streak (step 21) |
 | 2026-12-25 | The daily puzzle comes first on Home, in a compact card without a picture of the board. The button to the levels says Continue or Next level, so there is never more than one Play (step 21) |
 | 2026-12-25 | Version 1.0, for family. All levels are locked, and the daily puzzles up to 25 March 2027. A link to the game shows its name and icon in a message, and nothing ends up under the badge that Netlify puts on free sites. A streak earns no tickets for now (step 21) |
+| 2026-12-27 | Planned, not built yet: version 1.1 with the notes from the first days (PLAN step 22), then levels with bridges and levels with portals (PLAN steps 23 and 24). This document changes when they are built |
 
 **Confirmed in playtest** (PLAN.md step 7): the double-tap timing (~250 ms).
 
